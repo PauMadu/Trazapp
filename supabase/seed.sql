@@ -1,7 +1,7 @@
 -- =============================================================================
 --  TRAZAPP · 03 · DATOS SEMILLA DE DEMO  ·  "Reformas Castellón S.L."
 -- -----------------------------------------------------------------------------
---  Ejecutar DESPUÉS de los dos scripts de migración. Es re-ejecutable: borra la
+--  Ejecutar DESPUÉS de los scripts de migración. Es re-ejecutable: borra la
 --  empresa demo y la vuelve a crear con fechas relativas a HOY, así la demo
 --  siempre parece "viva" (fichajes de esta semana, un trabajador en pausa...).
 --
@@ -284,6 +284,11 @@ values
   -- Bajante comunitaria (Marcos)
   ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000005', 'f0000000-0000-4000-8000-000000000002',
    'e0000000-0000-4000-8000-000000000002', 3, null, now() - interval '1 day');
+
+-- Notas del operario en el parte en curso (columna añadida en la migración 03).
+update public.work_orders
+   set work_notes = 'Demolición terminada y escombro retirado. Plato de ducha colocado y nivelado; mañana se empieza a alicatar.'
+ where id = 'f0000000-0000-4000-8000-000000000001';
 
 commit;
 
