@@ -1,7 +1,7 @@
 // Informe de registro de jornada (art. 34.9 ET, RDL 8/2019) en CSV y PDF.
 import { downloadCsv } from './csv';
 import { slug } from './download';
-import { addFooters, hexToRgb, lastTableY, loadPdf } from './pdf';
+import { addFooters, hexToRgb, lastTableY, loadPdf, savePdf } from './pdf';
 import { decimalHours, type EmployeeSummary } from '../../lib/timesheet';
 import { formatDate, formatHM, formatTime, parseLocalDate } from '../../lib/time';
 import type { Company, TeamMember } from '../../types/database';
@@ -153,5 +153,5 @@ export async function exportTimesheetPdf(input: ReportInput) {
   }
 
   addFooters(doc, `${company.name} · Generado el ${formatDate(new Date())} a las ${formatTime(new Date().toISOString())}`);
-  doc.save(`${fileBase(input)}.pdf`);
+  savePdf(doc, `${fileBase(input)}.pdf`);
 }

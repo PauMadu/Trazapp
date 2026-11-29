@@ -95,8 +95,11 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 /** `?demo` fuerza la demo aunque haya credenciales (enseñar sin tocar datos reales). */
 const forceDemo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
 
+/** Build de demo de un solo archivo: constante en compilación, así supabase-js ni se empaqueta. */
+const DEMO_BUILD = import.meta.env.VITE_ARTIFACT === 'true';
+
 export const hasSupabaseCredentials = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-export const isDemoMode = forceDemo || !hasSupabaseCredentials;
+export const isDemoMode = DEMO_BUILD || forceDemo || !hasSupabaseCredentials;
 
 if (isDemoMode && import.meta.env.DEV) {
   console.info(
@@ -122,8 +125,8 @@ let instance: Promise<DataService> | null = null;
  * bajo demanda: en modo demo ni siquiera se pide al servidor.
  */
 export function loadDataService(): Promise<DataService> {
-  instance ??= demoService
-    ? Promise.resolve(demoService)
+  instance ??= DEMO_BUILD || demoService
+    ? Promise.resolve(demoService!)
     : import('./supabase/SupabaseService').then(({ SupabaseService }) => new SupabaseService(SUPABASE_URL!, SUPABASE_ANON_KEY!));
   return instance;
 }

@@ -1,6 +1,6 @@
 import { downloadCsv } from './csv';
 import { slug } from './download';
-import { addFooters, hexToRgb, lastTableY, loadPdf } from './pdf';
+import { addFooters, hexToRgb, lastTableY, loadPdf, savePdf } from './pdf';
 import { formatDate, formatMoney, formatQty } from '../../lib/time';
 import type { Company, InventoryItem } from '../../types/database';
 
@@ -84,5 +84,5 @@ export async function exportReorderPdf(company: Company, lines: ReorderLine[]) {
     y = lastTableY(doc) + 12;
   }
   addFooters(doc, `${company.name} · Lista de reposición`);
-  doc.save(`lista-reposicion_${slug(company.name)}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  savePdf(doc, `lista-reposicion_${slug(company.name)}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }

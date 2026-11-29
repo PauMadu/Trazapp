@@ -391,7 +391,19 @@ function ReorderDialog({ open, items, onClose }: { open: boolean; items: Invento
           <span className="mr-auto self-center text-sm text-slate-600">
             {lines.length} artículos · coste estimado <strong className="text-slate-900">{formatMoney(total)}</strong>
           </span>
-          <Button icon={<FileSpreadsheet className="size-4" />} onClick={() => exportReorderCsv(company, lines)} disabled={!lines.length}>CSV</Button>
+          <Button
+            icon={<FileSpreadsheet className="size-4" />}
+            disabled={!lines.length}
+            onClick={() => {
+              try {
+                exportReorderCsv(company, lines);
+              } catch (e) {
+                toast(errorMessage(e), 'error');
+              }
+            }}
+          >
+            CSV
+          </Button>
           <Button
             variant="primary"
             icon={<FileText className="size-4" />}

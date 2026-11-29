@@ -9,3 +9,4 @@ dev-dist
 *.tsbuildinfo
 .firebase/
 .firebaserc
+dist-artifact

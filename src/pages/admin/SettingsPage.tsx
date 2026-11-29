@@ -366,7 +366,12 @@ function NewEmployeeDialog({ open, onClose, onCreated }: { open: boolean; onClos
             <Button
               type="button"
               icon={<Copy className="size-4" />}
-              onClick={() => void navigator.clipboard?.writeText(`Usuario: ${f.email.trim()}\nContraseña: ${f.password}`).then(() => toast('Datos de acceso copiados'))}
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(`Usuario: ${f.email.trim()}\nContraseña: ${f.password}`)
+                  .then(() => toast('Datos de acceso copiados'))
+                  .catch(() => toast('No se pudo copiar. Cópialos a mano.', 'error'))
+              }
               title="Copiar email y contraseña"
             >
               <span className="sr-only">Copiar</span>
