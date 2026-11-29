@@ -64,7 +64,7 @@ export function TimesheetPage() {
     try {
       const input = { company, team, summaries: sheet.summaries, from, to };
       if (kind === 'pdf') await exportTimesheetPdf(input);
-      else exportTimesheetCsv(input);
+      else await exportTimesheetCsv(input);
       toast(kind === 'pdf' ? 'Informe PDF descargado' : 'CSV descargado');
     } catch (e) {
       toast(errorMessage(e), 'error');

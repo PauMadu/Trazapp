@@ -17,8 +17,8 @@ export function hexToRgb(hex: string): [number, number, number] {
 }
 
 /** Guarda el PDF pasando por downloadBlob (respeta el bloqueo de descargas de la demo). */
-export function savePdf(doc: JsPDF, filename: string) {
-  downloadBlob(doc.output('blob'), filename);
+export function savePdf(doc: JsPDF, filename: string): Promise<void> {
+  return downloadBlob(doc.output('blob'), filename);
 }
 
 /** Pie con número de página y fecha de generación en todas las páginas. */

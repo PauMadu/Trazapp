@@ -15,6 +15,6 @@ export function toCsv(header: string[], rows: Cell[][]): string {
   return [header, ...rows].map((r) => r.map(esc).join(';')).join('\r\n');
 }
 
-export function downloadCsv(filename: string, header: string[], rows: Cell[][]) {
-  downloadBlob(new Blob(['﻿', toCsv(header, rows)], { type: 'text/csv;charset=utf-8' }), filename);
+export function downloadCsv(filename: string, header: string[], rows: Cell[][]): Promise<void> {
+  return downloadBlob(new Blob(['﻿', toCsv(header, rows)], { type: 'text/csv;charset=utf-8' }), filename);
 }

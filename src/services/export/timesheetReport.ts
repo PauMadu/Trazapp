@@ -24,7 +24,7 @@ function observations(open: boolean, isToday: boolean, located: boolean) {
   return obs.join(' · ');
 }
 
-export function exportTimesheetCsv(input: ReportInput) {
+export function exportTimesheetCsv(input: ReportInput): Promise<void> {
   const emails = new Map(input.team.map((m) => [m.id, m.email ?? '']));
   const today = new Date().toDateString();
   const rows = input.summaries.flatMap((s) =>
@@ -41,7 +41,7 @@ export function exportTimesheetCsv(input: ReportInput) {
       observations(r.open, new Date(r.entry.clock_in).toDateString() === today, r.entry.lat !== null),
     ]),
   );
-  downloadCsv(
+  return downloadCsv(
     `${fileBase(input)}.csv`,
     ['Trabajador', 'Email', 'Fecha', 'Entrada', 'Salida', 'Pausas (min)', 'Horas trabajadas', 'Latitud', 'Longitud', 'Observaciones'],
     rows,
@@ -153,5 +153,5 @@ export async function exportTimesheetPdf(input: ReportInput) {
   }
 
   addFooters(doc, `${company.name} · Generado el ${formatDate(new Date())} a las ${formatTime(new Date().toISOString())}`);
-  savePdf(doc, `${fileBase(input)}.pdf`);
+  await savePdf(doc, `${fileBase(input)}.pdf`);
 }

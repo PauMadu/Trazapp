@@ -34,8 +34,8 @@ export function supplierMessage(company: Company, supplier: string, lines: Reord
   return `Hola${supplier === NO_SUPPLIER ? '' : `, ${supplier}`}. Somos ${company.name.replace(/\.+$/, '')}. Queremos hacer el siguiente pedido:\n\n${items}\n\n¿Nos confirmáis disponibilidad y plazo de entrega? Gracias.`;
 }
 
-export function exportReorderCsv(company: Company, lines: ReorderLine[]) {
-  downloadCsv(
+export function exportReorderCsv(company: Company, lines: ReorderLine[]): Promise<void> {
+  return downloadCsv(
     `lista-reposicion_${slug(company.name)}_${new Date().toISOString().slice(0, 10)}.csv`,
     ['Proveedor', 'Referencia', 'Artículo', 'Stock actual', 'Mínimo', 'Cantidad a pedir', 'Unidad', 'Coste unitario', 'Coste estimado'],
     groupBySupplier(lines).flatMap(([sup, ls]) =>
@@ -84,5 +84,5 @@ export async function exportReorderPdf(company: Company, lines: ReorderLine[]) {
     y = lastTableY(doc) + 12;
   }
   addFooters(doc, `${company.name} · Lista de reposición`);
-  savePdf(doc, `lista-reposicion_${slug(company.name)}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  await savePdf(doc, `lista-reposicion_${slug(company.name)}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }

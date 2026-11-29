@@ -394,9 +394,9 @@ function ReorderDialog({ open, items, onClose }: { open: boolean; items: Invento
           <Button
             icon={<FileSpreadsheet className="size-4" />}
             disabled={!lines.length}
-            onClick={() => {
+            onClick={async () => {
               try {
-                exportReorderCsv(company, lines);
+                await exportReorderCsv(company, lines);
               } catch (e) {
                 toast(errorMessage(e), 'error');
               }
