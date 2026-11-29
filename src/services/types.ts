@@ -1,5 +1,6 @@
 import type {
-  Coords, InventoryItem, MaterialUsage, SessionData, TimeEntry, WorkOrder, WorkOrderPatch,
+  Company, CompanyPatch, Coords, EntriesQuery, InventoryInput, InventoryItem, MaterialUsage, NewEmployeeInput,
+  SessionData, TeamMember, TeamMemberPatch, TimeEntry, WorkOrder, WorkOrderAdminPatch, WorkOrderInput, WorkOrderPatch,
 } from '../lib/types';
 
 /**
@@ -38,4 +39,31 @@ export interface DataService {
 
   // Material ---------------------------------------------------------------------
   listInventory(): Promise<InventoryItem[]>;
+
+  // ============ Panel de administración (solo rol admin; RLS lo impone) ============
+
+  // Equipo y empresa
+  listTeam(): Promise<TeamMember[]>;
+  createEmployee(input: NewEmployeeInput): Promise<void>;
+  updateTeamMember(id: string, patch: TeamMemberPatch): Promise<void>;
+  updateCompany(patch: CompanyPatch): Promise<Company>;
+  /** Sube el logo al bucket público `branding` y devuelve su URL. */
+  uploadCompanyLogo(image: Blob, ext: string): Promise<string>;
+
+  // Control horario
+  listCompanyEntries(q: EntriesQuery): Promise<TimeEntry[]>;
+
+  // Partes
+  /** Abiertos + completados desde `completedSince`. */
+  listOrders(completedSince: Date): Promise<WorkOrder[]>;
+  createOrder(input: WorkOrderInput): Promise<WorkOrder>;
+  updateOrderAdmin(id: string, patch: WorkOrderAdminPatch): Promise<WorkOrder>;
+  deleteOrder(id: string): Promise<void>;
+
+  // Inventario
+  createItem(input: InventoryInput): Promise<InventoryItem>;
+  updateItem(id: string, patch: Partial<InventoryInput>): Promise<InventoryItem>;
+  deleteItem(id: string): Promise<void>;
+  /** Entrada de mercancía: movimiento negativo (suma stock) con trazabilidad. */
+  restockItem(id: string, quantity: number, notes: string | null): Promise<void>;
 }

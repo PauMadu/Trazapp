@@ -290,6 +290,28 @@ update public.work_orders
    set work_notes = 'Demolición terminada y escombro retirado. Plato de ducha colocado y nivelado; mañana se empieza a alicatar.'
  where id = 'f0000000-0000-4000-8000-000000000001';
 
+-- Datos para el panel de administración (columnas de la migración 04).
+update public.companies set tax_id = 'B12345678', weekly_hours = 40
+ where id = 'c0000000-0000-4000-8000-000000000001';
+
+update public.inventory_items i
+   set supplier = v.supplier, unit_cost = v.unit_cost
+  from (values
+    ('CEM-C2TE-25',   'Materiales Plana S.A.',        9.80),
+    ('POR-6060-GR',   'Cerámicas del Mijares',        18.50),
+    ('PLA-DUC-12080', 'Cerámicas del Mijares',        189.00),
+    ('TUB-MC-16',     'Suministros Fontanería Grau',  1.35),
+    ('PVC-BAJ-110',   'Suministros Fontanería Grau',  14.20),
+    ('CAB-25-LH',     'Electro Castalia',             0.62),
+    ('DIF-40-30',     'Electro Castalia',             38.90),
+    ('PIN-BLA-15',    'Pinturas Maestrat',            42.00),
+    ('SIL-SAN-BL',    'Materiales Plana S.A.',        4.10),
+    ('TER-80L',       'Suministros Fontanería Grau',  215.00),
+    ('GRI-MON-LAV',   'Suministros Fontanería Grau',  36.50),
+    ('MAS-JUN-5',     'Materiales Plana S.A.',        7.25)
+  ) as v(sku, supplier, unit_cost)
+ where i.sku = v.sku and i.company_id = 'c0000000-0000-4000-8000-000000000001';
+
 commit;
 
 

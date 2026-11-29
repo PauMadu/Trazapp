@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useApp, useSession } from './context/AppContext';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useApp } from './context/AppContext';
 import { Header } from './components/Header';
 import { BottomNav, type TabId } from './components/BottomNav';
 import { DemoSwitcher } from './components/DemoSwitcher';
@@ -8,7 +8,9 @@ import { LoginScreen } from './features/auth/LoginScreen';
 import { ClockTab } from './features/clock/ClockTab';
 import { OrdersTab } from './features/orders/OrdersTab';
 import { InventoryTab } from './features/inventory/InventoryTab';
-import { AdminPlaceholder } from './features/admin/AdminPlaceholder';
+
+// El panel de gerente se descarga solo si entra un admin: los operarios no lo cargan en el móvil.
+const AdminLayout = lazy(() => import('./features/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
 
 const TAB_IDS: TabId[] = ['fichar', 'partes', 'material'];
 const tabFromHash = (): TabId => {
@@ -31,14 +33,18 @@ export default function App() {
   return (
     <>
       {/* key: al cambiar de usuario (p. ej. en demo) se reinicia todo el estado de las pantallas */}
-      <MainLayout key={session.profile.id} />
-      <DemoSwitcher />
+      {session.profile.role === 'admin' ? (
+        <Suspense fallback={<main className="grid min-h-dvh place-items-center"><LoadingBlock /></main>}>
+          <AdminLayout key={session.profile.id} />
+        </Suspense>
+      ) : (
+        <EmployeeLayout key={session.profile.id} />
+      )}
     </>
   );
 }
 
-function MainLayout() {
-  const { profile } = useSession();
+function EmployeeLayout() {
   const [tab, setTab] = useState<TabId>(tabFromHash);
 
   useEffect(() => {
@@ -53,23 +59,14 @@ function MainLayout() {
     window.scrollTo({ top: 0 });
   };
 
-  const isEmployee = profile.role === 'employee';
-
   return (
     <div className="min-h-dvh">
       <Header />
-      <main className={`mx-auto max-w-lg px-4 pt-4 ${isEmployee ? 'pb-[calc(6rem+env(safe-area-inset-bottom))]' : 'pb-8'}`}>
-        {!isEmployee ? (
-          <AdminPlaceholder />
-        ) : tab === 'fichar' ? (
-          <ClockTab />
-        ) : tab === 'partes' ? (
-          <OrdersTab />
-        ) : (
-          <InventoryTab />
-        )}
+      <main className="mx-auto max-w-lg px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+        {tab === 'fichar' ? <ClockTab /> : tab === 'partes' ? <OrdersTab /> : <InventoryTab />}
       </main>
-      {isEmployee && <BottomNav active={tab} onChange={changeTab} />}
+      <BottomNav active={tab} onChange={changeTab} />
+      <DemoSwitcher />
     </div>
   );
 }

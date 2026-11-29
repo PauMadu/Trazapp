@@ -1,12 +1,20 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DataService } from './types';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import type {
-  Company, Coords, InventoryItem, MaterialUsage, Profile, SessionData, TimeEntry, WorkOrder, WorkOrderPatch,
+  Company, CompanyPatch, Coords, EntriesQuery, InventoryInput, InventoryItem, MaterialUsage, NewEmployeeInput, Profile,
+  SessionData, TeamMember, TeamMemberPatch, TimeEntry, WorkOrder, WorkOrderAdminPatch, WorkOrderInput, WorkOrderPatch,
 } from '../lib/types';
 
 const PHOTO_BUCKET = 'work-files';
+const BRANDING_BUCKET = 'branding';
 const ORDER_COLUMNS =
-  'id, title, client_name, address, assigned_to, status, description, work_notes, scheduled_date, hours_worked, photo_urls, created_at';
+  'id, title, client_name, address, assigned_to, status, description, work_notes, scheduled_date, hours_worked, photo_urls, completed_at, created_at';
+const COMPANY_COLUMNS = 'id, name, logo_url, primary_color, tax_id, weekly_hours';
+const ITEM_COLUMNS = 'id, name, sku, quantity, min_stock_alert, unit, supplier, unit_cost';
+const ENTRY_COLUMNS =
+  'id, user_id, clock_in, clock_out, status, lat, lng, notes, time_breaks(id, time_entry_id, started_at, ended_at)';
+const PAGE = 1000; // límite de filas por petición de PostgREST en Supabase
 
 /** Lanza el error de PostgREST/Storage si lo hay (los mensajes de los triggers ya vienen en español). */
 function check<T>(res: { data: T; error: unknown }): T {
@@ -15,6 +23,31 @@ function check<T>(res: { data: T; error: unknown }): T {
 }
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+
+const mapCompany = (r: Record<string, unknown>): Company => ({
+  ...(r as unknown as Company),
+  weekly_hours: Number(r.weekly_hours ?? 40),
+});
+
+const mapItem = (r: Record<string, unknown>): InventoryItem => ({
+  ...(r as unknown as InventoryItem),
+  quantity: Number(r.quantity),
+  min_stock_alert: Number(r.min_stock_alert),
+  unit_cost: num(r.unit_cost),
+});
+
+const mapEntry = (r: TimeEntry): TimeEntry => ({ ...r, time_breaks: r.time_breaks ?? [] });
+
+/** Descarga todas las páginas de una consulta (PostgREST corta en 1000 filas). */
+async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) return out;
+  }
+}
 
 function mapOrder(r: Record<string, unknown>): WorkOrder {
   return {
@@ -56,9 +89,9 @@ export class SupabaseService implements DataService {
       await this.sb.auth.signOut();
       throw new Error('Tu usuario está desactivado o no pertenece a ninguna empresa. Habla con tu responsable.');
     }
-    const company = check(
-      await this.sb.from('companies').select('id, name, logo_url, primary_color').eq('id', profile.company_id).single(),
-    ) as Company;
+    const company = mapCompany(
+      check(await this.sb.from('companies').select(COMPANY_COLUMNS).eq('id', profile.company_id).single()) as Record<string, unknown>,
+    );
     this.session = { profile, company };
     return this.session;
   }
@@ -87,12 +120,12 @@ export class SupabaseService implements DataService {
     const rows = check(
       await this.sb
         .from('time_entries')
-        .select('id, user_id, clock_in, clock_out, status, lat, lng, notes, time_breaks(id, time_entry_id, started_at, ended_at)')
+        .select(ENTRY_COLUMNS)
         .eq('user_id', this.me.profile.id)
         .or(`clock_in.gte."${since.toISOString()}",status.neq.finished`)
         .order('clock_in', { ascending: false }),
     ) as TimeEntry[];
-    return rows.map((r) => ({ ...r, time_breaks: r.time_breaks ?? [] }));
+    return rows.map(mapEntry);
   }
 
   async clockIn(coords: Coords | null) {
@@ -208,9 +241,118 @@ export class SupabaseService implements DataService {
   // Material ---------------------------------------------------------------------
 
   async listInventory(): Promise<InventoryItem[]> {
+    const rows = await fetchAll<Record<string, unknown>>((from, to) =>
+      this.sb.from('inventory_items').select(ITEM_COLUMNS).order('name').order('id').range(from, to),
+    );
+    return rows.map(mapItem);
+  }
+
+  // ======================= Panel de administración =======================
+
+  async listTeam(): Promise<TeamMember[]> {
     const rows = check(
-      await this.sb.from('inventory_items').select('id, name, sku, quantity, min_stock_alert, unit').order('name'),
-    ) as InventoryItem[];
-    return rows.map((r) => ({ ...r, quantity: Number(r.quantity), min_stock_alert: Number(r.min_stock_alert) }));
+      await this.sb
+        .from('profiles')
+        .select('id, company_id, full_name, role, active, email, hourly_rate')
+        .eq('company_id', this.me.company.id)
+        .order('full_name'),
+    ) as Record<string, unknown>[];
+    return rows.map((r) => ({ ...(r as unknown as TeamMember), hourly_rate: num(r.hourly_rate) }));
+  }
+
+  async createEmployee(input: NewEmployeeInput) {
+    const { error } = await this.sb.functions.invoke('create-employee', { body: input });
+    if (!error) return;
+    if (error instanceof FunctionsHttpError) {
+      const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error ?? 'No se pudo dar de alta al empleado.');
+    }
+    throw new Error('No se pudo contactar con el servicio de altas. ¿Está desplegada la función create-employee?');
+  }
+
+  async updateTeamMember(id: string, patch: TeamMemberPatch) {
+    const row = check(await this.sb.from('profiles').update(patch).eq('id', id).select('id').maybeSingle());
+    if (!row) throw new Error('No se encontró el empleado.');
+  }
+
+  async updateCompany(patch: CompanyPatch): Promise<Company> {
+    const company = mapCompany(
+      check(
+        await this.sb.from('companies').update(patch).eq('id', this.me.company.id).select(COMPANY_COLUMNS).single(),
+      ) as Record<string, unknown>,
+    );
+    this.session = { ...this.me, company };
+    return company;
+  }
+
+  async uploadCompanyLogo(image: Blob, ext: string): Promise<string> {
+    // Nombre único: evita que navegadores y CDN sigan mostrando el logo anterior.
+    const path = `${this.me.company.id}/logo-${Date.now()}.${ext}`;
+    check(await this.sb.storage.from(BRANDING_BUCKET).upload(path, image, { contentType: image.type || undefined }));
+    return this.sb.storage.from(BRANDING_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async listCompanyEntries({ from, to, userId, includeOpen }: EntriesQuery): Promise<TimeEntry[]> {
+    const rows = await fetchAll<TimeEntry>((a, b) => {
+      let q = this.sb.from('time_entries').select(ENTRY_COLUMNS);
+      q = includeOpen
+        ? q.or(`and(clock_in.gte."${from.toISOString()}",clock_in.lt."${to.toISOString()}"),status.neq.finished`)
+        : q.gte('clock_in', from.toISOString()).lt('clock_in', to.toISOString());
+      if (userId) q = q.eq('user_id', userId);
+      return q.order('clock_in', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{
+        data: TimeEntry[] | null; error: unknown;
+      }>;
+    });
+    return rows.map(mapEntry);
+  }
+
+  async listOrders(completedSince: Date): Promise<WorkOrder[]> {
+    const rows = await fetchAll<Record<string, unknown>>((a, b) =>
+      this.sb
+        .from('work_orders')
+        .select(ORDER_COLUMNS)
+        .or(`status.neq.completed,completed_at.gte."${completedSince.toISOString()}"`)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(a, b),
+    );
+    return rows.map(mapOrder);
+  }
+
+  async createOrder(input: WorkOrderInput): Promise<WorkOrder> {
+    return mapOrder(
+      check(await this.sb.from('work_orders').insert(input).select(ORDER_COLUMNS).single()) as Record<string, unknown>,
+    );
+  }
+
+  async updateOrderAdmin(id: string, patch: WorkOrderAdminPatch): Promise<WorkOrder> {
+    const row = check(await this.sb.from('work_orders').update(patch).eq('id', id).select(ORDER_COLUMNS).maybeSingle());
+    if (!row) throw new Error('No se encontró el parte.');
+    return mapOrder(row as Record<string, unknown>);
+  }
+
+  async deleteOrder(id: string) {
+    check(await this.sb.from('work_orders').delete().eq('id', id));
+  }
+
+  async createItem(input: InventoryInput): Promise<InventoryItem> {
+    return mapItem(
+      check(await this.sb.from('inventory_items').insert(input).select(ITEM_COLUMNS).single()) as Record<string, unknown>,
+    );
+  }
+
+  async updateItem(id: string, patch: Partial<InventoryInput>): Promise<InventoryItem> {
+    const row = check(await this.sb.from('inventory_items').update(patch).eq('id', id).select(ITEM_COLUMNS).maybeSingle());
+    if (!row) throw new Error('No se encontró el producto.');
+    return mapItem(row as Record<string, unknown>);
+  }
+
+  async deleteItem(id: string) {
+    check(await this.sb.from('inventory_items').delete().eq('id', id));
+  }
+
+  async restockItem(id: string, quantity: number, notes: string | null) {
+    // quantity_used negativo = entrada; el trigger suma al stock.
+    check(await this.sb.from('stock_movements').insert({ item_id: id, quantity_used: -quantity, notes }));
   }
 }

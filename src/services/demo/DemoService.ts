@@ -1,6 +1,7 @@
 import type { DataService } from '../types';
 import type {
-  Company, Coords, InventoryItem, MaterialUsage, Profile, SessionData, TimeEntry, WorkOrder, WorkOrderPatch,
+  Company, CompanyPatch, Coords, EntriesQuery, InventoryInput, InventoryItem, MaterialUsage, NewEmployeeInput,
+  SessionData, TeamMember, TeamMemberPatch, TimeEntry, WorkOrder, WorkOrderAdminPatch, WorkOrderInput, WorkOrderPatch,
 } from '../../lib/types';
 import { uuid } from '../../lib/ids';
 import { createDemoState, JAVIER, type DemoState } from './demoData';
@@ -9,6 +10,7 @@ import { createDemoState, JAVIER, type DemoState } from './demoData';
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = <T,>(v: T): T => structuredClone(v);
 const nowIso = () => new Date().toISOString();
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Implementación en memoria. Reproduce las MISMAS reglas que imponen RLS y los
@@ -25,14 +27,22 @@ export class DemoService implements DataService {
     this.listeners.forEach((cb) => cb());
   }
 
-  private get me(): Profile {
+  private get me(): TeamMember {
     return this.state.profiles.find((p) => p.id === this.userId)!;
   }
 
-  // --- Controles exclusivos de la demo (botón flotante) ---------------------------
+  private get isAdmin() {
+    return this.me.role === 'admin';
+  }
 
-  getDemoUsers(): Profile[] {
-    return clone(this.state.profiles);
+  private requireAdmin() {
+    if (!this.isAdmin) throw new Error('No tienes permiso para realizar esta acción.');
+  }
+
+  // --- Controles exclusivos de la demo (botón de demo) -------------------------------
+
+  getDemoUsers(): TeamMember[] {
+    return clone(this.state.profiles.filter((p) => p.active));
   }
 
   get activeUserId() {
@@ -51,6 +61,7 @@ export class DemoService implements DataService {
 
   reset() {
     this.state = createDemoState();
+    if (!this.state.profiles.some((p) => p.id === this.userId)) this.userId = JAVIER;
     this.emit();
   }
 
@@ -58,7 +69,8 @@ export class DemoService implements DataService {
 
   async getSession(): Promise<SessionData | null> {
     await delay(60);
-    return { profile: clone(this.me), company: clone(this.state.company) };
+    const { email: _e, hourly_rate: _h, ...profile } = this.me;
+    return { profile: clone(profile), company: clone(this.state.company) };
   }
 
   async signIn() {}
@@ -128,48 +140,46 @@ export class DemoService implements DataService {
 
   // --- Partes ---------------------------------------------------------------------------
 
-  private ownOrder(id: string) {
-    const o = this.state.orders.find((x) => x.id === id && x.assigned_to === this.userId);
+  /** Admin: cualquier parte de la empresa. Empleado: solo los asignados (como RLS). */
+  private visibleOrder(id: string) {
+    const o = this.state.orders.find((x) => x.id === id && (this.isAdmin || x.assigned_to === this.userId));
     if (!o) throw new Error('Parte no encontrado o no asignado a ti.');
     return o;
   }
 
   private ownOpenOrder(id: string) {
-    const o = this.ownOrder(id);
-    if (o.status === 'completed') throw new Error('El parte ya está cerrado y no se puede modificar.');
+    const o = this.visibleOrder(id);
+    if (!this.isAdmin && o.status === 'completed') throw new Error('El parte ya está cerrado y no se puede modificar.');
     return o;
-  }
-
-  private static toPublic({ completed_at: _c, ...o }: DemoState['orders'][number]): WorkOrder {
-    return clone(o);
   }
 
   async listMyOpenOrders(): Promise<WorkOrder[]> {
     await delay();
-    return this.state.orders
-      .filter((o) => o.assigned_to === this.userId && o.status !== 'completed')
-      .sort((a, b) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999'))
-      .map(DemoService.toPublic);
+    return clone(
+      this.state.orders
+        .filter((o) => o.assigned_to === this.userId && o.status !== 'completed')
+        .sort((a, b) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999')),
+    );
   }
 
   async getOrder(id: string): Promise<WorkOrder> {
     await delay(60);
-    return DemoService.toPublic(this.ownOrder(id));
+    return clone(this.visibleOrder(id));
   }
 
   async updateOrder(id: string, patch: WorkOrderPatch): Promise<WorkOrder> {
     await delay();
     const o = this.ownOpenOrder(id);
+    if (patch.status && patch.status !== o.status) o.completed_at = patch.status === 'completed' ? nowIso() : null;
     Object.assign(o, patch);
-    if (patch.status === 'completed') o.completed_at = nowIso();
-    return DemoService.toPublic(o);
+    return clone(o);
   }
 
   async uploadOrderPhoto(order: WorkOrder, image: Blob): Promise<WorkOrder> {
     await delay(300);
     const o = this.ownOpenOrder(order.id);
     o.photo_urls.push(URL.createObjectURL(image)); // en demo la "ruta" es una URL local
-    return DemoService.toPublic(o);
+    return clone(o);
   }
 
   async getPhotoUrls(paths: string[]): Promise<Record<string, string>> {
@@ -179,7 +189,7 @@ export class DemoService implements DataService {
   async listOrderMaterials(orderId: string): Promise<MaterialUsage[]> {
     await delay();
     return this.state.movements
-      .filter((m) => m.work_order_id === orderId && m.user_id === this.userId)
+      .filter((m) => m.work_order_id === orderId && (this.isAdmin || m.user_id === this.userId))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map((m) => {
         const it = this.state.inventory.find((i) => i.id === m.item_id)!;
@@ -189,14 +199,15 @@ export class DemoService implements DataService {
 
   async addMaterial(orderId: string, itemId: string, quantity: number) {
     await delay();
-    this.ownOpenOrder(orderId);
+    const o = this.ownOpenOrder(orderId);
+    if (o.status === 'completed') throw new Error('El parte ya está cerrado y no se puede modificar.');
     if (!(quantity > 0)) throw new Error('La cantidad debe ser mayor que cero.');
     const it = this.state.inventory.find((i) => i.id === itemId);
     if (!it) throw new Error('Material no encontrado.');
     this.state.movements.push({
       id: uuid(), item_id: itemId, work_order_id: orderId, user_id: this.userId, quantity_used: quantity, created_at: nowIso(),
     });
-    it.quantity = Math.round((it.quantity - quantity) * 100) / 100;
+    it.quantity = round2(it.quantity - quantity);
   }
 
   // --- Material ---------------------------------------------------------------------------
@@ -204,5 +215,150 @@ export class DemoService implements DataService {
   async listInventory(): Promise<InventoryItem[]> {
     await delay();
     return clone([...this.state.inventory].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+  }
+
+  // ======================= Panel de administración =======================
+
+  async listTeam(): Promise<TeamMember[]> {
+    await delay();
+    this.requireAdmin();
+    return clone([...this.state.profiles].sort((a, b) => a.full_name.localeCompare(b.full_name, 'es')));
+  }
+
+  async createEmployee(input: NewEmployeeInput) {
+    await delay(300);
+    this.requireAdmin();
+    const email = input.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Email no válido');
+    if (input.password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
+    if (this.state.profiles.some((p) => p.email === email)) throw new Error('Ya existe un usuario con ese email');
+    this.state.profiles.push({
+      id: uuid(), company_id: this.state.company.id, full_name: input.full_name.trim(), role: input.role,
+      active: true, email, hourly_rate: input.hourly_rate,
+    });
+  }
+
+  async updateTeamMember(id: string, patch: TeamMemberPatch) {
+    await delay();
+    this.requireAdmin();
+    const p = this.state.profiles.find((x) => x.id === id);
+    if (!p) throw new Error('No se encontró el empleado.');
+    if (id === this.userId && ((patch.role && patch.role !== 'admin') || patch.active === false)) {
+      throw new Error('No puedes quitarte el rol de gerente ni desactivarte a ti mismo');
+    }
+    Object.assign(p, patch);
+  }
+
+  async updateCompany(patch: CompanyPatch): Promise<Company> {
+    await delay();
+    this.requireAdmin();
+    Object.assign(this.state.company, patch);
+    this.emit(); // refresca la marca en toda la app
+    return clone(this.state.company);
+  }
+
+  async uploadCompanyLogo(image: Blob): Promise<string> {
+    await delay(250);
+    this.requireAdmin();
+    return URL.createObjectURL(image);
+  }
+
+  async listCompanyEntries({ from, to, userId, includeOpen }: EntriesQuery): Promise<TimeEntry[]> {
+    await delay();
+    this.requireAdmin();
+    return clone(
+      this.state.entries
+        .filter((e) => {
+          const t = new Date(e.clock_in);
+          const inRange = t >= from && t < to;
+          return (inRange || (includeOpen && e.status !== 'finished')) && (!userId || e.user_id === userId);
+        })
+        .sort((a, b) => b.clock_in.localeCompare(a.clock_in)),
+    );
+  }
+
+  async listOrders(completedSince: Date): Promise<WorkOrder[]> {
+    await delay();
+    this.requireAdmin();
+    return clone(
+      this.state.orders
+        .filter((o) => o.status !== 'completed' || (o.completed_at && new Date(o.completed_at) >= completedSince))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    );
+  }
+
+  async createOrder(input: WorkOrderInput): Promise<WorkOrder> {
+    await delay();
+    this.requireAdmin();
+    const o: WorkOrder = {
+      ...input, id: uuid(), status: 'pending', work_notes: null, hours_worked: null, photo_urls: [],
+      completed_at: null, created_at: nowIso(),
+    };
+    this.state.orders.push(o);
+    return clone(o);
+  }
+
+  async updateOrderAdmin(id: string, patch: WorkOrderAdminPatch): Promise<WorkOrder> {
+    await delay();
+    this.requireAdmin();
+    const o = this.visibleOrder(id);
+    if (patch.status && patch.status !== o.status) o.completed_at = patch.status === 'completed' ? nowIso() : null;
+    Object.assign(o, patch);
+    return clone(o);
+  }
+
+  async deleteOrder(id: string) {
+    await delay();
+    this.requireAdmin();
+    this.state.orders = this.state.orders.filter((o) => o.id !== id);
+    this.state.movements.forEach((m) => {
+      if (m.work_order_id === id) m.work_order_id = null; // como ON DELETE SET NULL
+    });
+  }
+
+  private validateItem(input: Partial<InventoryInput>, exceptId?: string) {
+    if (input.sku && this.state.inventory.some((i) => i.sku === input.sku && i.id !== exceptId)) {
+      throw new Error('Ya existe otro producto con ese código (SKU).');
+    }
+  }
+
+  async createItem(input: InventoryInput): Promise<InventoryItem> {
+    await delay();
+    this.requireAdmin();
+    this.validateItem(input);
+    const it: InventoryItem = { ...input, id: uuid() };
+    this.state.inventory.push(it);
+    return clone(it);
+  }
+
+  async updateItem(id: string, patch: Partial<InventoryInput>): Promise<InventoryItem> {
+    await delay();
+    this.requireAdmin();
+    const it = this.state.inventory.find((i) => i.id === id);
+    if (!it) throw new Error('No se encontró el producto.');
+    this.validateItem(patch, id);
+    Object.assign(it, patch);
+    return clone(it);
+  }
+
+  async deleteItem(id: string) {
+    await delay();
+    this.requireAdmin();
+    if (this.state.movements.some((m) => m.item_id === id)) {
+      throw new Error('No se puede eliminar: tiene consumos registrados. Ponle stock 0 o cámbiale el nombre.');
+    }
+    this.state.inventory = this.state.inventory.filter((i) => i.id !== id);
+  }
+
+  async restockItem(id: string, quantity: number, notes: string | null) {
+    await delay();
+    this.requireAdmin();
+    if (!(quantity > 0)) throw new Error('La cantidad debe ser mayor que cero.');
+    const it = this.state.inventory.find((i) => i.id === id);
+    if (!it) throw new Error('No se encontró el producto.');
+    this.state.movements.push({
+      id: uuid(), item_id: id, work_order_id: null, user_id: this.userId, quantity_used: -quantity, notes, created_at: nowIso(),
+    });
+    it.quantity = round2(it.quantity + quantity);
   }
 }

@@ -9,6 +9,10 @@ export function errorMessage(e: unknown): string {
     return 'Ya tienes una jornada abierta.';
   if (code === '23505' && msg.includes('time_breaks_one_open_per_entry'))
     return 'Ya tienes una pausa en marcha.';
+  if (code === '23503' && msg.includes('stock_movements'))
+    return 'No se puede eliminar: tiene consumos registrados. Ponle stock 0 o cámbiale el nombre.';
+  if (code === '23505' && msg.includes('inventory_items_company_id_sku_key'))
+    return 'Ya existe otro producto con ese código (SKU).';
   if (code === '42501' || /row-level security|permission denied/i.test(msg))
     return msg && !/row-level security|permission denied/i.test(msg)
       ? msg // mensajes en español lanzados por nuestros triggers

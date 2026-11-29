@@ -10,6 +10,8 @@ export interface Company {
   name: string;
   logo_url: string | null;
   primary_color: string;
+  tax_id: string | null; // CIF, aparece en el informe legal
+  weekly_hours: number; // jornada ordinaria semanal (horas extra = exceso)
 }
 
 export interface Profile {
@@ -51,6 +53,7 @@ export interface WorkOrder {
   scheduled_date: string | null; // 'YYYY-MM-DD'
   hours_worked: number | null;
   photo_urls: string[]; // rutas dentro del bucket `work-files`
+  completed_at: string | null;
   created_at: string;
 }
 
@@ -67,6 +70,8 @@ export interface InventoryItem {
   quantity: number;
   min_stock_alert: number;
   unit: string;
+  supplier: string | null;
+  unit_cost: number | null;
 }
 
 export interface MaterialUsage {
@@ -87,6 +92,53 @@ export interface Coords {
 export interface SessionData {
   profile: Profile;
   company: Company;
+}
+
+// --- Panel de administración ------------------------------------------------------
+
+export interface TeamMember extends Profile {
+  email: string | null;
+  hourly_rate: number | null;
+}
+
+export type TeamMemberPatch = Partial<Pick<TeamMember, 'full_name' | 'role' | 'hourly_rate' | 'active'>>;
+
+export interface NewEmployeeInput {
+  full_name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  hourly_rate: number | null;
+}
+
+export type CompanyPatch = Partial<Pick<Company, 'name' | 'logo_url' | 'primary_color' | 'tax_id' | 'weekly_hours'>>;
+
+export interface WorkOrderInput {
+  title: string;
+  client_name: string;
+  address: string | null;
+  assigned_to: string | null;
+  scheduled_date: string | null;
+  description: string | null;
+}
+
+export type WorkOrderAdminPatch = Partial<WorkOrderInput> & { status?: WorkOrderStatus };
+
+export interface InventoryInput {
+  name: string;
+  sku: string | null;
+  unit: string;
+  quantity: number;
+  min_stock_alert: number;
+  supplier: string | null;
+  unit_cost: number | null;
+}
+
+export interface EntriesQuery {
+  from: Date; // inclusive
+  to: Date; // exclusive
+  userId?: string | null;
+  includeOpen?: boolean; // añade jornadas abiertas aunque empezaran antes de `from`
 }
 
 export const isLowStock = (item: InventoryItem) => item.quantity <= item.min_stock_alert;

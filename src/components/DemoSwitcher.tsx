@@ -19,7 +19,7 @@ const PRESETS = [
  * Trabajador y personaliza la marca delante del cliente ("así se vería con
  * tu logo y tus colores").
  */
-export function DemoSwitcher() {
+export function DemoSwitcher({ variant = 'floating' }: { variant?: 'floating' | 'sidebar' | 'icon' }) {
   const { session } = useApp();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -38,13 +38,24 @@ export function DemoSwitcher() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-label="Opciones de demo"
-        className="fixed top-[calc(env(safe-area-inset-top)+0.9rem)] right-3 z-40 grid size-11 place-items-center rounded-full bg-slate-100 text-slate-400 active:bg-slate-200 active:text-slate-700"
-      >
-        <Users className="size-5" />
-      </button>
+      {variant === 'sidebar' ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        >
+          <Users className="size-4" aria-hidden /> Modo demo
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Opciones de demo"
+          className={`grid size-11 place-items-center rounded-full bg-slate-100 text-slate-400 active:bg-slate-200 active:text-slate-700 ${
+            variant === 'floating' ? 'fixed top-[calc(env(safe-area-inset-top)+0.9rem)] right-3 z-40' : ''
+          }`}
+        >
+          <Users className="size-5" />
+        </button>
+      )}
 
       <Sheet open={open} onClose={() => { commitName(); setOpen(false); }} title="Modo demo">
         <p className="mb-3 text-sm font-bold tracking-wide text-slate-500 uppercase">Ver la app como</p>

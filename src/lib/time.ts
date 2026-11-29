@@ -88,3 +88,31 @@ export function relativeDay(ymd: string, today = new Date()): string {
 
 export const formatQty = (n: number) =>
   n.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
+
+// --- Rangos para el panel ----------------------------------------------------------
+
+export function startOfDay(d = new Date()): Date {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+export function addDays(d: Date, n: number): Date {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
+export const startOfMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1);
+export const endOfMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 0);
+
+/** 29/11/2026 */
+export const formatDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+export const formatMonth = (d: Date) => {
+  const s = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+export const formatMoney = (n: number) =>
+  n.toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' });

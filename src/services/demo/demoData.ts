@@ -2,8 +2,9 @@
 // ("Reformas Castellón S.L."), con fechas relativas al momento de abrir la app
 // para que la demo siempre parezca "en directo".
 
-import type { Company, InventoryItem, Profile, TimeEntry, WorkOrder } from '../../lib/types';
+import type { Company, InventoryItem, TeamMember, TimeEntry, WorkOrder } from '../../lib/types';
 import { toLocalYMD } from '../../lib/time';
+import { DEMO_PHOTOS } from './demoPhotos';
 
 export interface DemoMovement {
   id: string;
@@ -11,14 +12,15 @@ export interface DemoMovement {
   work_order_id: string | null;
   user_id: string;
   quantity_used: number;
+  notes?: string | null;
   created_at: string;
 }
 
 export interface DemoState {
   company: Company;
-  profiles: Profile[];
+  profiles: TeamMember[];
   entries: TimeEntry[];
-  orders: (WorkOrder & { completed_at: string | null })[];
+  orders: WorkOrder[];
   inventory: InventoryItem[];
   movements: DemoMovement[];
 }
@@ -30,7 +32,7 @@ export const MARCOS = 'e0000000-0000-4000-8000-000000000002';
 export const ANDREA = 'e0000000-0000-4000-8000-000000000003';
 
 const item = (n: number) => `b0000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
-const order = (n: number) => `f0000000-0000-4000-8000-00000000000${n}`;
+const order = (n: number) => `f0000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
 
 /** PRNG determinista: mismos minutos de fichaje en cada demo. */
 function mulberry32(seed: number) {
@@ -104,7 +106,7 @@ export function createDemoState(now = new Date()): DemoState {
       address: 'C/ Enmedio, 24, 3ºB · Castellón', assigned_to: JAVIER, status: 'in_progress',
       description: 'Demolición del alicatado existente, sustitución de bañera por plato de ducha 120x80 y alicatado con porcelánico gris 60x60. Día 2 de 4.',
       work_notes: 'Demolición terminada y escombro retirado. Plato de ducha colocado y nivelado; mañana se empieza a alicatar.',
-      hours_worked: 7.5, scheduled_date: ymd(0), created_at: ago(3 * 1440),
+      hours_worked: 7.5, scheduled_date: ymd(0), created_at: ago(3 * 1440), photo_urls: [DEMO_PHOTOS.bathroom],
     },
     {
       ...base, id: order(2), title: 'Sustitución de bajante comunitaria', client_name: 'C.P. Edificio Ribalta',
@@ -134,35 +136,46 @@ export function createDemoState(now = new Date()): DemoState {
       address: 'Pg. Marítim, 33 · Benicàssim', assigned_to: MARCOS, status: 'completed',
       description: 'Sustitución del termo de 80 L y de dos grifos monomando de lavabo. Probado sin fugas.',
       hours_worked: 4.5, scheduled_date: ymd(-2), created_at: ago(6 * 1440), completed_at: at(2, 13, 5),
+      photo_urls: [DEMO_PHOTOS.heater], work_notes: 'Termo y grifos cambiados. Probado 30 min sin fugas. El cliente da el visto bueno.',
     },
     {
       ...base, id: order(7), title: 'Revisión de instalación y boletín eléctrico', client_name: 'Mª José Collado Barrachina',
       address: 'C/ Gaibiel, 3 · Almassora', assigned_to: ANDREA, status: 'completed',
       description: 'Revisión completa, sustitución de 2 diferenciales y emisión de certificado de instalación.',
       hours_worked: 3, scheduled_date: ymd(-3), created_at: ago(7 * 1440), completed_at: at(3, 12, 35),
+      photo_urls: [DEMO_PHOTOS.panel], work_notes: 'Cambiados 2 diferenciales. Mediciones de aislamiento correctas. Boletín entregado.',
     },
     {
       ...base, id: order(8), title: 'Pintura de oficina (120 m²)', client_name: 'Asesoría Gestiona Plana S.L.',
       address: 'C/ Herrero, 15, 1º · Castellón', assigned_to: JAVIER, status: 'completed',
       description: 'Dos manos de plástica blanca mate en paredes y techos. Protección de mobiliario y limpieza final.',
       hours_worked: 14, scheduled_date: ymd(-5), created_at: ago(9 * 1440), completed_at: at(4, 15, 45),
+      photo_urls: [DEMO_PHOTOS.paint], work_notes: 'Dos manos en paredes y techos. Mobiliario protegido y limpieza final hecha.',
+    },
+    {
+      ...base, id: order(9), title: 'Cambio de mecanismos y punto de luz', client_name: 'Pilar Monfort Ballester',
+      address: 'C/ Ruiz Zorrilla, 9, 2º · Castellón', assigned_to: ANDREA, status: 'completed',
+      description: 'Sustituir 6 enchufes y 4 interruptores del salón y añadir un punto de luz en la terraza.',
+      work_notes: 'Mecanismos cambiados y punto de luz instalado con caja estanca. Todo probado.',
+      hours_worked: 2.5, scheduled_date: ymd(0), created_at: ago(2 * 1440), completed_at: ago(95),
+      photo_urls: [DEMO_PHOTOS.panel],
     },
   ];
 
   // --- Inventario (cantidades iniciales; los consumos se descuentan abajo) ----------
   const inventory: InventoryItem[] = [
-    { id: item(1), name: 'Cemento cola C2TE gris (saco 25 kg)', sku: 'CEM-C2TE-25', quantity: 40, min_stock_alert: 10, unit: 'saco' },
-    { id: item(2), name: 'Porcelánico gris 60x60 rectificado', sku: 'POR-6060-GR', quantity: 85, min_stock_alert: 20, unit: 'm²' },
-    { id: item(3), name: 'Plato de ducha resina 120x80 blanco', sku: 'PLA-DUC-12080', quantity: 3, min_stock_alert: 1, unit: 'ud' },
-    { id: item(4), name: 'Tubo multicapa Ø16 mm', sku: 'TUB-MC-16', quantity: 150, min_stock_alert: 50, unit: 'm' },
-    { id: item(5), name: 'Tubo PVC bajante Ø110 mm (barra 3 m)', sku: 'PVC-BAJ-110', quantity: 12, min_stock_alert: 4, unit: 'ud' },
-    { id: item(6), name: 'Cable 2,5 mm² libre de halógenos', sku: 'CAB-25-LH', quantity: 300, min_stock_alert: 100, unit: 'm' },
-    { id: item(7), name: 'Interruptor diferencial 2P 40A 30mA', sku: 'DIF-40-30', quantity: 4, min_stock_alert: 3, unit: 'ud' },
-    { id: item(8), name: 'Pintura plástica blanca mate (cubo 15 L)', sku: 'PIN-BLA-15', quantity: 8, min_stock_alert: 4, unit: 'ud' },
-    { id: item(9), name: 'Silicona sanitaria blanca 300 ml', sku: 'SIL-SAN-BL', quantity: 6, min_stock_alert: 12, unit: 'ud' },
-    { id: item(10), name: 'Termo eléctrico 80 L', sku: 'TER-80L', quantity: 1, min_stock_alert: 1, unit: 'ud' },
-    { id: item(11), name: 'Grifo monomando de lavabo', sku: 'GRI-MON-LAV', quantity: 5, min_stock_alert: 2, unit: 'ud' },
-    { id: item(12), name: 'Masilla de juntas gris (saco 5 kg)', sku: 'MAS-JUN-5', quantity: 14, min_stock_alert: 5, unit: 'saco' },
+    { id: item(1), name: 'Cemento cola C2TE gris (saco 25 kg)', sku: 'CEM-C2TE-25', quantity: 40, min_stock_alert: 10, unit: 'saco', supplier: 'Materiales Plana S.A.', unit_cost: 9.8 },
+    { id: item(2), name: 'Porcelánico gris 60x60 rectificado', sku: 'POR-6060-GR', quantity: 85, min_stock_alert: 20, unit: 'm²', supplier: 'Cerámicas del Mijares', unit_cost: 18.5 },
+    { id: item(3), name: 'Plato de ducha resina 120x80 blanco', sku: 'PLA-DUC-12080', quantity: 3, min_stock_alert: 1, unit: 'ud', supplier: 'Cerámicas del Mijares', unit_cost: 189.0 },
+    { id: item(4), name: 'Tubo multicapa Ø16 mm', sku: 'TUB-MC-16', quantity: 150, min_stock_alert: 50, unit: 'm', supplier: 'Suministros Fontanería Grau', unit_cost: 1.35 },
+    { id: item(5), name: 'Tubo PVC bajante Ø110 mm (barra 3 m)', sku: 'PVC-BAJ-110', quantity: 12, min_stock_alert: 4, unit: 'ud', supplier: 'Suministros Fontanería Grau', unit_cost: 14.2 },
+    { id: item(6), name: 'Cable 2,5 mm² libre de halógenos', sku: 'CAB-25-LH', quantity: 300, min_stock_alert: 100, unit: 'm', supplier: 'Electro Castalia', unit_cost: 0.62 },
+    { id: item(7), name: 'Interruptor diferencial 2P 40A 30mA', sku: 'DIF-40-30', quantity: 4, min_stock_alert: 3, unit: 'ud', supplier: 'Electro Castalia', unit_cost: 38.9 },
+    { id: item(8), name: 'Pintura plástica blanca mate (cubo 15 L)', sku: 'PIN-BLA-15', quantity: 8, min_stock_alert: 4, unit: 'ud', supplier: 'Pinturas Maestrat', unit_cost: 42.0 },
+    { id: item(9), name: 'Silicona sanitaria blanca 300 ml', sku: 'SIL-SAN-BL', quantity: 6, min_stock_alert: 12, unit: 'ud', supplier: 'Materiales Plana S.A.', unit_cost: 4.1 },
+    { id: item(10), name: 'Termo eléctrico 80 L', sku: 'TER-80L', quantity: 1, min_stock_alert: 1, unit: 'ud', supplier: 'Suministros Fontanería Grau', unit_cost: 215.0 },
+    { id: item(11), name: 'Grifo monomando de lavabo', sku: 'GRI-MON-LAV', quantity: 5, min_stock_alert: 2, unit: 'ud', supplier: 'Suministros Fontanería Grau', unit_cost: 36.5 },
+    { id: item(12), name: 'Masilla de juntas gris (saco 5 kg)', sku: 'MAS-JUN-5', quantity: 14, min_stock_alert: 5, unit: 'saco', supplier: 'Materiales Plana S.A.', unit_cost: 7.25 },
   ];
 
   const mv = (n: number, itemN: number, orderN: number, user: string, qty: number, minutesAgo: number): DemoMovement => ({
@@ -180,6 +193,7 @@ export function createDemoState(now = new Date()): DemoState {
     mv(9, 3, 1, JAVIER, 1, 1440),
     mv(10, 9, 1, JAVIER, 1, 120),
     mv(11, 5, 2, MARCOS, 3, 1440),
+    mv(12, 6, 9, ANDREA, 12, 100),
   ];
   for (const m of movements) {
     const it = inventory.find((i) => i.id === m.item_id)!;
@@ -187,12 +201,12 @@ export function createDemoState(now = new Date()): DemoState {
   }
 
   return {
-    company: { id: COMPANY_ID, name: 'Reformas Castellón S.L.', logo_url: null, primary_color: '#EA580C' },
+    company: { id: COMPANY_ID, name: 'Reformas Castellón S.L.', logo_url: null, primary_color: '#EA580C', tax_id: 'B12345678', weekly_hours: 40 },
     profiles: [
-      { id: DEMO_ADMIN, company_id: COMPANY_ID, full_name: 'Laura Ferrer Monfort', role: 'admin', active: true },
-      { id: JAVIER, company_id: COMPANY_ID, full_name: 'Javier Beltrán Ribes', role: 'employee', active: true },
-      { id: MARCOS, company_id: COMPANY_ID, full_name: 'Marcos Gil Safont', role: 'employee', active: true },
-      { id: ANDREA, company_id: COMPANY_ID, full_name: 'Andrea Vicent Llorens', role: 'employee', active: true },
+      { id: DEMO_ADMIN, company_id: COMPANY_ID, full_name: 'Laura Ferrer Monfort', role: 'admin', active: true, email: 'admin@reformascastellon.test', hourly_rate: null },
+      { id: JAVIER, company_id: COMPANY_ID, full_name: 'Javier Beltrán Ribes', role: 'employee', active: true, email: 'javier@reformascastellon.test', hourly_rate: 18.5 },
+      { id: MARCOS, company_id: COMPANY_ID, full_name: 'Marcos Gil Safont', role: 'employee', active: true, email: 'marcos@reformascastellon.test', hourly_rate: 17 },
+      { id: ANDREA, company_id: COMPANY_ID, full_name: 'Andrea Vicent Llorens', role: 'employee', active: true, email: 'andrea@reformascastellon.test', hourly_rate: 17.5 },
     ],
     entries,
     orders,

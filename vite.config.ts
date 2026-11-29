@@ -33,6 +33,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // La app (y el modo demo) funciona sin conexión una vez cargada.
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          // Dependencias opcionales de jsPDF (export HTML) que no usamos: fuera de la caché offline.
+          globIgnores: ['**/html2canvas-*.js', '**/purify.es-*.js', '**/index.es-*.js'],
           navigateFallback: '/index.html',
         },
       }),
