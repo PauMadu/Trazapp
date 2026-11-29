@@ -9,26 +9,61 @@ Fichaje (registro de jornada), partes de trabajo y control de material para pyme
 
 ```bash
 npm install
-npm run dev        # sin .env → MODO DEMO con datos en memoria
+npm run dev          # sin .env → MODO DEMO
+npm run dev:demo     # fuerza la demo aunque exista .env
+npm run build        # comprobación de tipos + build de producción en dist/
 ```
-
-Para ver la demo en el móvil, abre la URL de red que muestra Vite (misma wifi).
-El GPS solo funciona con HTTPS o en `localhost`. Despliega la demo para enseñarla en la calle.
 
 ## Modo demo vs producción
 
-`src/services/dataService.ts` elige la implementación al arrancar:
+`src/services/dataService.ts` decide al arrancar:
 
 | Situación | Servicio |
 |---|---|
-| Sin `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | `DemoService` (memoria, se reinicia al recargar) |
-| Con credenciales | `SupabaseService` (se carga bajo demanda) |
+| Faltan `VITE_SUPABASE_URL` o `VITE_SUPABASE_ANON_KEY` | `DemoService`: datos en memoria, se reinicia al recargar |
+| Ambas definidas | `SupabaseService`: se descarga bajo demanda |
 | Cualquier despliegue + `?demo` en la URL | `DemoService` |
 
-En demo, el botón de demo (esquina superior derecha en la app del operario, pie de la barra lateral en el panel) permite:
-- cambiar entre Gerente y cada trabajador;
-- cambiar el nombre, el color y el logo de la empresa en directo;
-- reiniciar los datos.
+En demo aparece un **botón flotante** que alterna con un toque entre Gerente y Trabajador:
+- **Vista trabajador:** «⇄ Gerente», arriba a la derecha.
+- **Vista gerente:** «⇄ Ver como trabajador», abajo a la derecha. El botón ⚙ permite:
+  - elegir un trabajador concreto;
+  - cambiar el nombre, el color y el logo delante del cliente;
+  - reiniciar los datos.
+
+## Estructura
+
+```
+src/
+├── main.tsx                  arranque + service worker (PWA)
+├── App.tsx                   enrutado por rol: login · app de operario · panel de gerente
+├── index.css                 Tailwind + variables de marca blanca
+├── types/
+│   └── database.ts           esquema de Postgres (Database) + tipos de dominio derivados
+├── context/
+│   ├── AppContext.tsx        sesión, servicio de datos y marca blanca
+│   └── AdminContext.tsx      datos compartidos del panel (equipo)
+├── services/
+│   ├── dataService.ts        contrato DataService + detección demo/Supabase
+│   ├── supabase/             SupabaseService (cliente tipado con Database)
+│   ├── demo/                 DemoService + datos y fotos de ejemplo
+│   └── export/               CSV, PDF, informe de jornada, lista de reposición
+├── components/
+│   ├── common/               UI base móvil (botones XL, sheets) y toasts
+│   ├── layout/               cabecera de marca y navegación inferior
+│   ├── demo/                 DemoSwitcher (botón flotante)
+│   ├── employee/             piezas de la app del operario
+│   └── admin/                kit de UI del panel, detalle y formulario de partes
+├── pages/
+│   ├── LoginPage.tsx
+│   ├── employee/             EmployeeLayout · Fichar · Mis Partes · Detalle · Material
+│   └── admin/                AdminLayout · Resumen · Control horario · Partes · Inventario · Ajustes
+└── lib/                      utilidades puras: fechas, marca, GPS, imágenes, cálculo de jornada…
+supabase/
+├── migrations/               esquema, RLS y triggers (en orden)
+├── functions/create-employee alta de usuarios con service_role (Edge Function)
+└── seed.sql                  empresa demo «Reformas Castellón S.L.»
+```
 
 ## Supabase
 
@@ -38,43 +73,33 @@ Ejecuta en el SQL Editor, en orden:
 2. `supabase/migrations/20261129100100_rls_policies.sql`
 3. `supabase/migrations/20261130090000_work_orders_notes.sql`
 4. `supabase/migrations/20261201090000_admin_panel.sql`
-5. `supabase/seed.sql` (solo proyectos de demo; usuarios `*@reformascastellon.test` / `Demo1234!`)
+5. `supabase/seed.sql`: solo en proyectos de demo. Usuarios `*@reformascastellon.test`, contraseña `Demo1234!`.
 
-Después crea un `.env` a partir de `.env.example` con la URL y la clave pública (anon).
-
-### Alta de empleados (Edge Function)
-
-Crear usuarios de Auth requiere `service_role`, que nunca debe llegar al navegador.
-El panel llama a la función `create-employee`, que comprueba que quien llama es gerente
-y crea el usuario siempre en **su** empresa:
+Después:
 
 ```bash
 supabase functions deploy create-employee
 ```
 
-Desactiva además el registro público: Authentication → Sign In / Providers → *Allow new users to sign up*.
+Desactiva el registro público en Authentication → Sign In / Providers → *Allow new users to sign up*.
 
-## Roles
+## Despliegue en Firebase Hosting
 
-- **Empleado** → app móvil: Fichar, Mis Partes, Material.
-- **Gerente** → panel de gestión (se descarga solo para admins):
-  - Resumen en vivo.
-  - Control horario con informe legal en CSV/PDF.
-  - Partes de trabajo en Kanban o tabla.
-  - Inventario con lista de reposición por proveedor.
-  - Ajustes: marca blanca y equipo.
-
-## Estructura
-
+```bash
+cp .env.example .env                    # rellena las claves de Supabase del cliente
+cp .firebaserc.example .firebaserc      # pon el ID de tu proyecto de Firebase
+npx firebase-tools login                # solo la primera vez
+npm run deploy                          # build + firebase deploy --only hosting
 ```
-src/
-  services/      types.ts (contrato DataService) · supabaseService.ts · demo/ · dataService.ts (selector)
-  context/       sesión + marca blanca
-  components/    cabecera, navegación inferior, toasts, sheets, botón demo
-  features/      clock/ (Fichar) · orders/ (Mis Partes) · inventory/ (Material) · auth/
-                 admin/ dashboard · timesheet · orders · inventory · settings
-  lib/           tipos, fechas, color de marca, GPS, fotos, cálculo de jornada, export CSV/PDF
-supabase/
-  migrations/    esquema, RLS, triggers
-  functions/     create-employee (alta de usuarios con service_role)
+
+`firebase.json` sirve la SPA reescribiendo todas las rutas a `/index.html`:
+- **Caché:** los assets con hash se cachean un año; `index.html`, `sw.js` y el manifest no se cachean, así cada despliegue llega al momento.
+- **Seguridad:** cabeceras `nosniff`, `X-Frame-Options`, HSTS, y `Permissions-Policy` con GPS y cámara solo para la propia app.
+
+**Un cliente nuevo:** crea un `.env.<cliente>` con sus claves y su `VITE_APP_NAME`, y compila con:
+
+```bash
+npx vite build --mode <cliente>
 ```
+
+Despliega en su propio sitio de Firebase: un proyecto puede tener varios sitios con `firebase target:apply hosting`.

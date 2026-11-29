@@ -1,6 +1,6 @@
 // Cálculo del registro de jornada para el panel y el informe legal.
 import { breakMs, startOfWeek, toLocalYMD, workedMs } from './time';
-import type { TeamMember, TimeEntry } from './types';
+import type { TeamMember, TimeEntry } from '../types/database';
 
 export interface TimesheetRow {
   entry: TimeEntry;

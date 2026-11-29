@@ -1,4 +1,4 @@
-import type { TimeEntry } from './types';
+import type { TimeEntry } from '../types/database';
 
 const LOCALE = 'es-ES';
 const ms = (iso: string) => new Date(iso).getTime();

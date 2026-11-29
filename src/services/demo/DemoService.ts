@@ -1,8 +1,8 @@
-import type { DataService } from '../types';
+import type { DataService } from '../dataService';
 import type {
   Company, CompanyPatch, Coords, EntriesQuery, InventoryInput, InventoryItem, MaterialUsage, NewEmployeeInput,
   SessionData, TeamMember, TeamMemberPatch, TimeEntry, WorkOrder, WorkOrderAdminPatch, WorkOrderInput, WorkOrderPatch,
-} from '../../lib/types';
+} from '../../types/database';
 import { uuid } from '../../lib/ids';
 import { createDemoState, JAVIER, type DemoState } from './demoData';
 
@@ -21,6 +21,7 @@ export class DemoService implements DataService {
   readonly mode = 'demo' as const;
   private state: DemoState = createDemoState();
   private userId = JAVIER;
+  private lastEmployeeId = JAVIER;
   private listeners = new Set<() => void>();
 
   private emit() {
@@ -50,8 +51,21 @@ export class DemoService implements DataService {
   }
 
   setActiveUser(id: string) {
+    if (this.state.profiles.find((p) => p.id === id)?.role === 'employee') this.lastEmployeeId = id;
     this.userId = id;
     this.emit();
+  }
+
+  /** Un toque: Gerente ⇄ último trabajador visto (por defecto, Javier). */
+  toggleRole() {
+    const active = this.state.profiles.filter((p) => p.active);
+    if (this.isAdmin) {
+      const back = active.find((p) => p.id === this.lastEmployeeId) ?? active.find((p) => p.role === 'employee');
+      if (back) this.setActiveUser(back.id);
+    } else {
+      const admin = active.find((p) => p.role === 'admin');
+      if (admin) this.setActiveUser(admin.id);
+    }
   }
 
   updateBranding(patch: Partial<Pick<Company, 'name' | 'primary_color' | 'logo_url'>>) {

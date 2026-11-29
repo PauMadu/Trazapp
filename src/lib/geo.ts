@@ -1,4 +1,4 @@
-import type { Coords } from './types';
+import type { Coords } from '../types/database';
 
 /**
  * Pide la posición GPS sin bloquear nunca el fichaje: si el navegador no la

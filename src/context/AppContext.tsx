@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { loadDataService, type DataService } from '../services/dataService';
 import { applyBrand } from '../lib/brand';
 import { errorMessage } from '../lib/errors';
-import type { SessionData } from '../lib/types';
+import type { SessionData } from '../types/database';
 
 type Status = 'loading' | 'signedOut' | 'ready' | 'error';
 

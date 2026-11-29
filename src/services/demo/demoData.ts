@@ -2,7 +2,7 @@
 // ("Reformas Castellón S.L."), con fechas relativas al momento de abrir la app
 // para que la demo siempre parezca "en directo".
 
-import type { Company, InventoryItem, TeamMember, TimeEntry, WorkOrder } from '../../lib/types';
+import type { Company, InventoryItem, TeamMember, TimeEntry, WorkOrder } from '../../types/database';
 import { toLocalYMD } from '../../lib/time';
 import { DEMO_PHOTOS } from './demoPhotos';
 
