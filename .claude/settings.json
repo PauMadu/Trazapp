@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "paumadu-mods": { "source": { "source": "github", "repo": "PauMadu/claude-mods" } }
+  },
+  "enabledPlugins": {
+    "modo-aprendiz@paumadu-mods": true,
+    "mission-control@paumadu-mods": true,
+    "prompt-enhancer@paumadu-mods": true,
+    "modelo-justo@paumadu-mods": true
+  }
+}
