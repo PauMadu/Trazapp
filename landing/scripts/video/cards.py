@@ -1,97 +1,131 @@
-import sys
+# Portada, separadores, rótulos, marco de móvil, pantalla de WhatsApp y cierre (Pillow + Inter).
+# Uso: python3 cards.py <carpeta de trabajo>   (lee marks.json para el mensaje real de WhatsApp)
+import json, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
 D = sys.argv[1]
 F = '/usr/share/fonts/opentype/inter/'
 def font(w, s): return ImageFont.truetype(F + w + '.otf', s)
-INK, ORANGE, ORANGE_D, MIST, WA, GREY = (11,11,16), (234,88,12), (194,65,12), (245,245,247), (21,128,61), (92,96,110)
+INK, ORANGE, ORANGE_D, MIST, WA, GREY, WHITE = (11,11,16), (234,88,12), (194,65,12), (245,245,247), (21,128,61), (92,96,110), (255,255,255)
 W, H = 1280, 720
+SX, SY, SW, SH, B = 812, 60, 277, 600, 12   # pantalla del móvil (escalada) y grosor del marco
 
 def logo(d, x, y, size=34, light=False):
     f = font('InterDisplay-Bold', size)
-    d.text((x, y), 'Trazapp', font=f, fill=(255,255,255) if light else INK)
-    w = d.textlength('Trazapp', font=f)
-    d.text((x + w, y), '.', font=f, fill=ORANGE)
+    d.text((x, y), 'Trazapp', font=f, fill=WHITE if light else INK)
+    d.text((x + d.textlength('Trazapp', font=f), y), '.', font=f, fill=ORANGE)
 
 def wrap(d, text, f, maxw):
-    words, lines, cur = text.split(), [], ''
-    for w in words:
+    lines, cur = [], ''
+    for w in text.split():
         t = (cur + ' ' + w).strip()
         if d.textlength(t, font=f) <= maxw: cur = t
         else: lines.append(cur); cur = w
-    lines.append(cur); return lines
+    return lines + [cur]
 
-# --- Portada ---
-im = Image.new('RGB', (W, H), INK); d = ImageDraw.Draw(im)
-logo(d, 96, 92, 40, light=True)
-f = font('InterDisplay-Bold', 66)
-for i, l in enumerate(['Una app de gestión', 'por dentro, en 60 segundos']):
-    d.text((96, 260 + i * 80), l, font=f, fill=(255,255,255))
-d.text((96, 450), 'Vista del trabajador  ·  Panel del gerente', font=font('Inter-Medium', 28), fill=(170,172,184))
-d.rounded_rectangle((96, 560, 96 + 74, 566), 3, fill=ORANGE)
-im.save(f'{D}/title.png')
+def phone_bg(label):
+    im = Image.new('RGB', (W, H), MIST)
+    blob = Image.new('L', (W, H), 0); ImageDraw.Draw(blob).ellipse((690, 70, 1210, 690), fill=255)
+    im.paste(Image.new('RGB', (W, H), (255,232,214)), (0, 0), blob.filter(ImageFilter.GaussianBlur(40)))
+    d = ImageDraw.Draw(im); logo(d, 96, 64, 30)
+    d.text((96, 190), label, font=font('Inter-SemiBold', 24), fill=ORANGE_D)
+    return im
 
-# --- Fondo del segmento móvil + marco del teléfono ---
-SX, SY, SW, SH, B = 812, 60, 277, 600, 12   # pantalla escalada y grosor del marco
-im = Image.new('RGB', (W, H), MIST); d = ImageDraw.Draw(im)
-blob = Image.new('L', (W, H), 0); ImageDraw.Draw(blob).ellipse((690, 70, 1210, 690), fill=255)
-im.paste(Image.new('RGB', (W, H), (255,232,214)), (0, 0), blob.filter(ImageFilter.GaussianBlur(40)))
-d = ImageDraw.Draw(im)
-logo(d, 96, 64, 30)
-d.text((96, 190), 'Vista del trabajador', font=font('Inter-SemiBold', 24), fill=ORANGE_D)
-im.save(f'{D}/phone_bg.png')
+def side_caption(d, title, sub, num=None, rgba=True):
+    c = (lambda col: col + (255,)) if rgba else (lambda col: col)
+    if num:
+        d.ellipse((96, 250, 160, 314), fill=c(INK)); fn = font('InterDisplay-Bold', 32)
+        d.text((128 - d.textlength(str(num), font=fn) / 2, 262), str(num), font=fn, fill=c(WHITE))
+    y = 350 if num else 270
+    for l in wrap(d, title, font('InterDisplay-Bold', 54), 600):
+        d.text((96, y), l, font=font('InterDisplay-Bold', 54), fill=c(INK)); y += 64
+    y += 18
+    for l in wrap(d, sub, font('Inter-Regular', 28), 560):
+        d.text((96, y), l, font=font('Inter-Regular', 28), fill=c(GREY)); y += 40
 
+# --- Portada y separadores ---
+im = Image.new('RGB', (W, H), INK); d = ImageDraw.Draw(im); logo(d, 96, 92, 40, light=True)
+for i, l in enumerate(['Webs rápidas y apps de gestión,', 'por dentro, en 60 segundos']):
+    d.text((96, 250 + i * 80), l, font=font('InterDisplay-Bold', 64), fill=WHITE)
+d.text((96, 440), 'Dos formas de digitalizar tu negocio, con tu logo y tus colores', font=font('Inter-Medium', 27), fill=(170,172,184))
+d.rounded_rectangle((96, 540, 170, 546), 3, fill=ORANGE); im.save(f'{D}/title.png')
+
+for name, n, title, price in [('div_web', '1', 'Webs rápidas', 'Desde 250 € · pago único'),
+                              ('div_app', '2', 'Apps de gestión', 'Desde 490 € + 59 €/mes')]:
+    im = Image.new('RGB', (W, H), WHITE); d = ImageDraw.Draw(im); logo(d, 96, 64, 30)
+    d.text((96, 250), n, font=font('InterDisplay-Bold', 40), fill=ORANGE)
+    d.text((96, 300), title, font=font('InterDisplay-Bold', 92), fill=INK)
+    d.text((96, 420), price, font=font('InterDisplay-Medium', 36), fill=ORANGE_D)
+    im.save(f'{D}/{name}.png')
+
+# --- Fondos y marco del móvil ---
+phone_bg('Web rápida · en el móvil').save(f'{D}/bg_web.png')
+phone_bg('App de gestión · vista del trabajador').save(f'{D}/bg_app.png')
 frame = Image.new('RGBA', (W, H), (0,0,0,0)); fd = ImageDraw.Draw(frame)
 fd.rounded_rectangle((SX - B, SY - B, SX + SW + B, SY + SH + B), 40, fill=INK + (255,))
 hole = Image.new('L', (W, H), 0); ImageDraw.Draw(hole).rounded_rectangle((SX, SY, SX + SW, SY + SH), 28, fill=255)
-frame.putalpha(Image.composite(Image.new('L', (W, H), 0), frame.getchannel('A'), hole))
-frame.save(f'{D}/phone_frame.png')
+frame.putalpha(Image.composite(Image.new('L', (W, H), 0), frame.getchannel('A'), hole)); frame.save(f'{D}/phone_frame.png')
 
-PHONE = [
-    ('Ficha desde el móvil', 'Entrada, pausas y salida con un toque. La hora la pone el servidor.'),
-    ('Abre su parte de trabajo', 'Cambia el estado y escribe lo que ha hecho, sin papeles.'),
-    ('Apunta el material usado', 'Y el stock del almacén se descuenta solo.'),
-    ('Consulta el almacén', 'Con aviso cuando algo baja del mínimo.'),
-]
-for i, (t, s) in enumerate(PHONE, 1):
-    im = Image.new('RGBA', (W, H), (0,0,0,0)); d = ImageDraw.Draw(im)
-    d.ellipse((96, 250, 96 + 64, 250 + 64), fill=INK + (255,))
-    fn = font('InterDisplay-Bold', 32); n = str(i)
-    d.text((96 + 32 - d.textlength(n, font=fn) / 2, 262), n, font=fn, fill=(255,255,255))
-    y = 350
-    for l in wrap(d, t, font('InterDisplay-Bold', 54), 600):
-        d.text((96, y), l, font=font('InterDisplay-Bold', 54), fill=INK + (255,)); y += 64
-    y += 18
-    for l in wrap(d, s, font('Inter-Regular', 28), 560):
-        d.text((96, y), l, font=font('Inter-Regular', 28), fill=GREY + (255,)); y += 40
-    im.save(f'{D}/cap_p{i}.png')
+# --- Rótulos laterales (escenas de móvil) ---
+SIDE = {
+    'cap_webphone': (None, 'Y perfecta en el móvil', 'Servicios con precio, reseñas, mapa y horario «abierto ahora».'),
+    'cap_app1': (1, 'Ficha desde el móvil', 'Entrada, pausas y salida con un toque. La hora la pone el servidor.'),
+    'cap_app2': (2, 'Apunta el material en su parte', 'Y el stock del almacén se descuenta solo.'),
+    'cap_app3': (3, 'Consulta el almacén', 'Con aviso cuando algo baja del mínimo.'),
+}
+for name, (num, t, s) in SIDE.items():
+    im = Image.new('RGBA', (W, H), (0,0,0,0)); side_caption(ImageDraw.Draw(im), t, s, num); im.save(f'{D}/{name}.png')
 
-# --- Rótulos inferiores del panel ---
-DESK = [
-    'Ve quién está trabajando ahora mismo',
-    'Registro horario listo para la Inspección de Trabajo',
-    'Partes con fotos, notas y material de cada trabajo',
-    'Lista de reposición por proveedor, en un clic',
-]
-for i, t in enumerate(DESK, 5):
+# --- Rótulos inferiores (escenas de escritorio) ---
+LOWER = {
+    'cap_web1': ('Web rápida', 'Moderna, rápida y con la marca del negocio'),
+    'cap_web2': ('Web rápida', 'Minifuncionalidad incluida: presupuesto al instante'),
+    'cap_desk1': ('App de gestión · gerente', 'Ve quién está trabajando ahora mismo'),
+    'cap_desk2': ('App de gestión · gerente', 'Registro horario listo para la Inspección de Trabajo'),
+    'cap_desk3': ('App de gestión · gerente', 'Lista de reposición por proveedor, en un clic'),
+}
+for name, (label, t) in LOWER.items():
     im = Image.new('RGBA', (W, H), (0,0,0,0)); d = ImageDraw.Draw(im)
     ft, fl = font('InterDisplay-Bold', 30), font('Inter-SemiBold', 19)
-    w = max(d.textlength(t, font=ft), d.textlength('Panel del gerente', font=fl)) + 56
+    w = max(d.textlength(t, font=ft), d.textlength(label, font=fl)) + 56
     x0, y1 = 32, H - 28; y0 = y1 - 100
     d.rounded_rectangle((x0, y0, x0 + w, y1), 18, fill=INK + (238,))
-    d.text((x0 + 28, y0 + 18), 'Panel del gerente', font=fl, fill=(251,146,60,255))
+    d.text((x0 + 28, y0 + 18), label, font=fl, fill=(251,146,60,255))
     d.text((x0 + 28, y0 + 46), t, font=ft, fill=(255,255,255,255))
-    im.save(f'{D}/cap_d{i}.png')
+    im.save(f'{D}/{name}.png')
 
-# --- Cierre ---
-im = Image.new('RGB', (W, H), (255,255,255)); d = ImageDraw.Draw(im)
-logo(d, 96, 80, 36)
-f = font('InterDisplay-Bold', 62)
-for i, l in enumerate(['Con tu logo, tus colores', 'y tu forma de trabajar.']):
-    d.text((96, 210 + i * 76), l, font=f, fill=INK)
-d.text((96, 400), 'Desde 490 € de puesta en marcha + 59 €/mes', font=font('InterDisplay-Bold', 34), fill=ORANGE_D)
-d.text((96, 452), 'Nube, copias de seguridad y soporte incluidos.', font=font('Inter-Regular', 26), fill=GREY)
-d.rounded_rectangle((96, 540, 96 + 470, 540 + 76), 38, fill=WA)
-d.text((96 + 235 - d.textlength('Pruébala y háblanos por WhatsApp', font=font('Inter-SemiBold', 24)) / 2, 563),
-       'Pruébala y háblanos por WhatsApp', font=font('Inter-SemiBold', 24), fill=(255,255,255))
+# --- Pantalla: el mensaje que recibe el negocio (texto real generado por la calculadora) ---
+message = json.load(open(f'{D}/marks.json'))['webDesk']['message']
+im = phone_bg('Web rápida · lo que recibe el negocio'); d = ImageDraw.Draw(im)
+side_caption(d, 'El cliente te escribe por WhatsApp', 'Con el servicio, el día y el precio ya detallados. Sin llamadas perdidas.', rgba=False)
+d.rounded_rectangle((SX - B, SY - B, SX + SW + B, SY + SH + B), 40, fill=INK)
+screen = Image.new('RGB', (SW, SH), (239,234,226)); sd = ImageDraw.Draw(screen)
+sd.rectangle((0, 0, SW, 64), fill=(17,94,80))
+sd.ellipse((14, 16, 46, 48), fill=(255,194,14)); sd.text((56, 14), 'Cliente nuevo', font=font('Inter-SemiBold', 15), fill=WHITE)
+sd.text((56, 34), 'en línea', font=font('Inter-Regular', 12), fill=(200,230,222))
+fm = font('Inter-Regular', 13); lines = []
+for para in message.split('\n'):
+    lines += wrap(sd, para, fm, SW - 56) if para else ['']
+bh = len(lines) * 18 + 38; bx0, by0 = 12, SH - 40 - bh  # mensaje recibido: burbuja blanca a la izquierda
+sd.rounded_rectangle((bx0, by0, SW - 20, by0 + bh), 12, fill=(255,255,255))
+for i, l in enumerate(lines): sd.text((bx0 + 12, by0 + 12 + i * 18), l, font=fm, fill=(17,24,39))
+sd.text((SW - 60, by0 + bh - 22), '10:43', font=font('Inter-Regular', 11), fill=(100,116,139))
+sd.text((bx0 + 2, by0 - 26), 'Mensaje escrito por la web del taller', font=font('Inter-Medium', 12), fill=(100,116,139))
+mask = Image.new('L', (SW, SH), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, SW, SH), 28, fill=255)
+im.paste(screen, (SX, SY), mask); im.save(f'{D}/wa_scene.png')
+
+# --- Cierre con las dos tarifas ---
+im = Image.new('RGB', (W, H), WHITE); d = ImageDraw.Draw(im); logo(d, 96, 64, 34)
+d.text((96, 150), 'Con tu logo, tus colores y tu forma de trabajar.', font=font('InterDisplay-Bold', 44), fill=INK)
+for i, (t, p, n) in enumerate([('Web rápida', 'Desde 250 €', 'Pago único · alojamiento con HTTPS incluido'),
+                              ('App de gestión', 'Desde 490 €', '+ 59 €/mes · nube, copias y soporte')]):
+    x = 96 + i * 552
+    d.rounded_rectangle((x, 250, x + 520, 470), 24, fill=MIST)
+    d.text((x + 32, 278), t, font=font('Inter-SemiBold', 26), fill=ORANGE_D)
+    d.text((x + 32, 320), p, font=font('InterDisplay-Bold', 58), fill=INK)
+    d.text((x + 32, 410), n, font=font('Inter-Regular', 22), fill=GREY)
+d.rounded_rectangle((96, 540, 96 + 560, 616), 38, fill=WA)
+t = 'Cuéntanos qué necesitas por WhatsApp'; ft = font('Inter-SemiBold', 25)
+d.text((96 + 280 - d.textlength(t, font=ft) / 2, 563), t, font=ft, fill=WHITE)
 im.save(f'{D}/end.png')
-print('ok')
+print('gráficos listos')

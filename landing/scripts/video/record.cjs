@@ -1,75 +1,106 @@
+// Graba las escenas del vídeo «Trazapp en 60 segundos» con Playwright.
+// Requiere la app (puerto 4173) y la demo web (puerto 4180) servidas en local.
+// Uso: node record.cjs <carpeta de trabajo>
 const { chromium } = require('playwright');
 const fs = require('fs');
-const S = process.argv[2];
-const T0 = new Date('2026-12-02T10:42:00+01:00');
+const W = process.argv[2];
+const T0 = new Date('2026-12-02T10:42:00+01:00'); // miércoles por la mañana: datos de un día laborable
+const APP = 'http://localhost:4173/';
+const WEB = 'http://localhost:4180/';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, size: { width: 390, height: 844 } };
+const DESK = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, size: { width: 1280, height: 720 } };
 
-async function record(name, ctxOpts, script) {
+async function record(name, { size, ...ctxOpts }, script) {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...ctxOpts, locale: 'es-ES', timezoneId: 'Europe/Madrid', acceptDownloads: true,
-    recordVideo: { dir: `${S}/vid/raw-${name}`, size: ctxOpts.recordSize } });
+  const ctx = await b.newContext({ ...ctxOpts, locale: 'es-ES', timezoneId: 'Europe/Madrid', acceptDownloads: true, recordVideo: { dir: `${W}/raw-${name}`, size } });
   await ctx.clock.install({ time: T0 });
   const page = await ctx.newPage();
   const start = Date.now();
   const marks = {};
-  const mark = (k) => (marks[k] = (Date.now() - start) / 1000);
   await ctx.clock.resume();
-  await script(page, mark);
+  const extra = await script(page, (k) => (marks[k] = (Date.now() - start) / 1000));
   await ctx.close();
-  const file = fs.readdirSync(`${S}/vid/raw-${name}`)[0];
-  fs.renameSync(`${S}/vid/raw-${name}/${file}`, `${S}/vid/${name}.webm`);
+  fs.renameSync(`${W}/raw-${name}/${fs.readdirSync(`${W}/raw-${name}`)[0]}`, `${W}/${name}.webm`);
+  fs.rmSync(`${W}/raw-${name}`, { recursive: true });
   await b.close();
-  return marks;
+  return { ...marks, ...(extra ?? {}) };
 }
 
-(async () => {
-  // ---------- Trabajador (móvil) ----------
-  const phone = await record('phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, recordSize: { width: 780, height: 1688 } }, async (p, mark) => {
-    await p.goto('http://localhost:4173/');
-    await p.getByText('Trabajando desde las').waitFor();
-    await p.evaluate(() => document.querySelectorAll('[aria-label="Modo demo"]').forEach((e) => e.remove()));
-    await wait(800); mark('c1');
-    await wait(1500); await p.getByRole('button', { name: /Pausar/ }).click();
-    await wait(2200); await p.getByRole('button', { name: /Reanudar/ }).click();
-    await wait(1800); mark('c2');
-    await p.getByRole('button', { name: 'Mis Partes' }).click(); await wait(1300);
-    await p.getByText('Reparación de humedades en fachada').click(); await wait(1500);
-    const dlg = p.getByRole('dialog', { name: 'Reparación de humedades en fachada' });
-    await dlg.getByRole('button', { name: 'En curso', exact: true }).click(); await wait(1300);
-    await p.locator('#work-notes').click();
-    await p.locator('#work-notes').pressSequentially('Fachada picada. Mañana impermeabilizo.', { delay: 45 }); await wait(500);
-    await p.getByRole('button', { name: /Guardar cambios/ }).click(); await wait(1400); mark('c3');
-    await p.getByRole('button', { name: /Añadir material/ }).click(); await wait(900);
-    await p.getByLabel('Buscar material').pressSequentially('masilla', { delay: 70 }); await wait(700);
-    await p.getByRole('button', { name: /Masilla de juntas/ }).click(); await wait(900);
-    await p.getByRole('button', { name: 'Sumar' }).last().click(); await wait(900);
-    await p.getByRole('button', { name: /^Añadir 2 saco/ }).click(); await wait(2200); mark('c4');
-    await p.getByRole('button', { name: 'Volver' }).click(); await wait(900);
-    await p.getByRole('button', { name: 'Material', exact: true }).click(); await wait(1500);
-    await p.getByRole('button', { name: /Stock bajo/ }).click(); await wait(2800); mark('end');
+const hideDemoChrome = (p) =>
+  p.evaluate(() => {
+    document.querySelectorAll('[aria-label="Modo demo"]').forEach((e) => e.remove()); // botón de demo de la app
+    document.querySelector('#inicio > div:first-child')?.remove(); // barra «Demo creada con Trazapp» de la web
   });
 
-  // ---------- Gerente (escritorio) ----------
-  const desk = await record('desk', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, recordSize: { width: 1280, height: 720 } }, async (p, mark) => {
-    await p.goto('http://localhost:4173/');
+(async () => {
+  const marks = {};
+
+  // 1 · Web rápida en escritorio: calculadora
+  marks.webDesk = await record('webDesk', DESK, async (p, mark) => {
+    await p.goto(WEB);
+    await p.locator('[aria-live=polite]').waitFor();
+    await hideDemoChrome(p);
+    await wait(600); mark('a');
+    await wait(1800); mark('b');
+    await p.getByRole('button', { name: /Premium/ }).click(); await wait(1300);
+    await p.getByRole('button', { name: /18" o más/ }).click(); await wait(1300);
+    await p.locator('label:has-text("Recogida y entrega")').click(); await wait(1100);
+    await p.mouse.move(1000, 500); await p.mouse.wheel(0, 520); await wait(1100);
+    await p.locator('#presupuesto .overflow-x-auto button').nth(1).click(); await wait(600);
+    await p.getByRole('button', { name: 'Por la tarde' }).click(); await wait(500);
+    await p.locator('#calc-name').pressSequentially('Laura', { delay: 80 }); await wait(500);
+    await p.getByRole('link', { name: 'Pedir cita por WhatsApp' }).hover(); await wait(1300); mark('end');
+    const href = await p.getByRole('link', { name: 'Pedir cita por WhatsApp' }).getAttribute('href');
+    return { message: decodeURIComponent(href.split('text=')[1]) };
+  });
+
+  // 2 · Web rápida en el móvil: recorrido por la página
+  marks.webPhone = await record('webPhone', PHONE, async (p, mark) => {
+    await p.goto(WEB);
+    await p.locator('[aria-live=polite]').waitFor();
+    await hideDemoChrome(p);
+    await wait(500); mark('a');
+    await wait(900);
+    const total = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (let i = 1; i <= 60; i++) { await p.evaluate((y) => scrollTo(0, y), Math.round((total * i) / 60)); await wait(95); }
+    await wait(700); mark('end');
+  });
+
+  // 3 · App: trabajador en el móvil
+  marks.appPhone = await record('appPhone', PHONE, async (p, mark) => {
+    await p.goto(APP);
+    await p.getByText('Trabajando desde las').waitFor();
+    await hideDemoChrome(p);
+    await wait(500); mark('c1');
+    await wait(1000); await p.getByRole('button', { name: /Pausar/ }).click();
+    await wait(1600); await p.getByRole('button', { name: /Reanudar/ }).click();
+    await wait(1200); mark('c2');
+    await p.getByRole('button', { name: 'Mis Partes' }).click(); await wait(1000);
+    await p.getByText('Reforma integral de baño').click(); await wait(1200);
+    await p.getByRole('button', { name: /Añadir material/ }).click(); await wait(700);
+    await p.getByLabel('Buscar material').pressSequentially('silicona', { delay: 60 }); await wait(500);
+    await p.getByRole('button', { name: /Silicona sanitaria/ }).click(); await wait(700);
+    await p.getByRole('button', { name: /^Añadir 1 ud/ }).click(); await wait(1700); mark('c3');
+    await p.getByRole('button', { name: 'Volver' }).click(); await wait(600);
+    await p.getByRole('button', { name: 'Material', exact: true }).click(); await wait(1000);
+    await p.getByRole('button', { name: /Stock bajo/ }).click(); await wait(2200); mark('end');
+  });
+
+  // 4 · App: panel del gerente
+  marks.appDesk = await record('appDesk', DESK, async (p, mark) => {
+    await p.goto(APP);
     await p.getByRole('button', { name: 'Gerente', exact: true }).click();
     await p.getByText('Trabajando', { exact: true }).first().waitFor();
-    await p.evaluate(() => document.querySelectorAll('[aria-label="Modo demo"]').forEach((e) => e.remove()));
-    await wait(700); mark('c5');
-    await p.mouse.move(600, 330, { steps: 15 }); await wait(1500);
-    await p.mouse.move(640, 400, { steps: 15 }); await wait(2000); mark('c6');
-    await p.getByRole('button', { name: 'Control horario' }).click(); await wait(2200);
-    await p.getByRole('button', { name: 'Exportar informe mensual' }).hover(); await wait(500);
-    await p.getByRole('button', { name: 'Exportar informe mensual' }).click(); await wait(2600); mark('c7');
-    await p.getByRole('button', { name: 'Partes de trabajo' }).click(); await wait(2000);
-    await p.getByRole('button', { name: /Cambio de mecanismos/ }).click(); await wait(1600);
-    const aside = p.locator('aside').last();
-    await aside.hover(); for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 110); await wait(220); }
-    await wait(1600); await p.keyboard.press('Escape'); await wait(500); mark('c8');
-    await p.getByRole('button', { name: 'Inventario' }).click(); await wait(1600);
-    await p.getByRole('button', { name: 'Generar lista de reposición' }).click(); await wait(3200); mark('end');
+    await hideDemoChrome(p);
+    await wait(500); mark('c1');
+    await p.mouse.move(600, 330, { steps: 12 }); await wait(2600); mark('c2');
+    await p.getByRole('button', { name: 'Control horario' }).click(); await wait(1700);
+    await p.getByRole('button', { name: 'Exportar informe mensual' }).click(); await wait(2300); mark('c3');
+    await p.getByRole('button', { name: 'Inventario' }).click(); await wait(1200);
+    await p.getByRole('button', { name: 'Generar lista de reposición' }).click(); await wait(3000); mark('end');
   });
 
-  fs.writeFileSync(`${S}/vid/marks.json`, JSON.stringify({ phone, desk }, null, 2));
-  console.log(JSON.stringify({ phone, desk }));
-})().catch((e) => { console.error('FALLO', e.message.split('\n').slice(0, 5).join('\n')); process.exit(1); });
+  fs.writeFileSync(`${W}/marks.json`, JSON.stringify(marks, null, 2));
+  console.log(JSON.stringify(marks, null, 1));
+})().catch((e) => { console.error('FALLO', e.message.split('\n').slice(0, 6).join('\n')); process.exit(1); });

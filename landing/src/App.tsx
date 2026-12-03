@@ -31,7 +31,7 @@ export const WHATSAPP_NUMBER = '';
  * Vídeo de 60 s. Acepta un enlace de YouTube (watch, youtu.be o shorts) o un
  * .mp4 subido a /public (p. ej. '/demo-trazapp.mp4'). Vacío = portada con play.
  */
-export const VIDEO_URL = 'demo-trazapp.mp4'; // grabación real de la demo (public/), 56 s
+export const VIDEO_URL = 'demo-trazapp.mp4'; // grabación real de las dos demos (public/), 60 s
 
 /**
  * Proyectos reales. Cada tarjeta aparece SOLO cuando tiene `url` y `description`:
@@ -377,12 +377,13 @@ function VideoDemo() {
         <div>
           <p className="text-sm font-semibold text-brand-deep">Vídeo · 60 segundos</p>
           <h2 className="mt-2 font-display text-[clamp(30px,3.6vw,42px)] leading-[1.1] font-bold tracking-[-0.02em]">
-            Mira en 1 minuto cómo funciona por dentro una app creada con Trazapp
+            Mira en 1 minuto cómo funcionan por dentro una web y una app creadas con Trazapp
           </h2>
-          <p className="mt-4 text-lg text-slate-600">Vista de trabajador y panel de gerente.</p>
+          <p className="mt-4 text-lg text-slate-600">Las dos demos, tal cual: la web rápida con su calculadora y la app de gestión con vista de trabajador y panel de gerente.</p>
           <ul className="mt-6 space-y-3 text-[16px] text-slate-700">
-            <li className="flex gap-3"><Smartphone className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> El trabajador ficha, pausa y cierra su parte desde el móvil.</li>
-            <li className="flex gap-3"><LayoutDashboard className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> El gerente ve quién trabaja ahora y exporta el registro horario.</li>
+            <li className="flex gap-3"><Globe className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> <span><strong className="font-semibold">Web:</strong> el cliente calcula su presupuesto y te escribe por WhatsApp con todo detallado.</span></li>
+            <li className="flex gap-3"><Smartphone className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> <span><strong className="font-semibold">App:</strong> el trabajador ficha y apunta el material desde el móvil.</span></li>
+            <li className="flex gap-3"><LayoutDashboard className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> <span><strong className="font-semibold">App:</strong> el gerente ve quién trabaja y exporta el registro horario.</span></li>
           </ul>
         </div>
 
@@ -406,14 +407,14 @@ function VideoDemo() {
               className="group absolute inset-0 size-full text-left"
               aria-label={video ? 'Reproducir vídeo de la demo' : 'Vídeo de la demo (próximamente)'}
             >
-              <img src={appPanel} alt="" className="absolute inset-0 size-full object-cover object-left-top opacity-45" />
+              <img src={webTaller} alt="" className="absolute inset-0 size-full object-cover object-left-top opacity-50" />
               <img src={appFichar} alt="" className="absolute right-[7%] -bottom-[30%] w-[24%] rounded-2xl border-4 border-ink opacity-90" />
               <span className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
               <span className="absolute top-1/2 left-1/2 grid size-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-xl transition group-hover:scale-105 sm:size-24">
                 <Play className="ml-1 size-9 fill-current" aria-hidden />
               </span>
               <span className="absolute bottom-5 left-6 text-[15px] font-semibold text-white">
-                {playing && !video ? 'El vídeo llega muy pronto. Mientras, prueba la demo tú mismo.' : 'Trabajador y gerente · 1 min'}
+                {playing && !video ? 'El vídeo llega muy pronto. Mientras, prueba la demo tú mismo.' : 'Web rápida y app de gestión · 1 min'}
               </span>
             </button>
           )}
