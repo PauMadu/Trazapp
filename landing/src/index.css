@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/*
+  VOICE   trabajo: claro, directo, sin jerga
+  IDEA    escaparate de producto: se ve lo que compras (capturas reales de las demos)
+  PICTURE navegador con la web del taller + móvil con la app de fichaje, superpuestos
+  COLOUR  blanco · tinta #0b0b10 · naranja Trazapp #ea580c · verde WhatsApp #15803d
+  TYPE    Space Grotesk (titulares) + Inter (texto)
+  LAYOUT  portada: texto a la izquierda, capturas a la derecha; móvil: texto, botones, capturas
+*/
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #0b0b10;
+  --color-brand: #ea580c;
+  --color-brand-deep: #c2410c;
+  --color-brand-soft: #fff1e8;
+  --color-wa: #15803d;
+  --color-wa-deep: #116b33;
+  --color-mist: #f5f5f7;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white font-sans text-[17px] text-ink antialiased;
+    overflow-x: clip;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-brand;
+  }
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
