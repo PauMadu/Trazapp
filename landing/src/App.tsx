@@ -1,3 +1,16 @@
+import { useState, type ReactNode } from 'react';
+import {
+  ArrowDown, ArrowRight, Check, Globe, LayoutDashboard, Lock, MessageCircle, Palette, Play, Server, ShieldCheck,
+  Smartphone,
+} from 'lucide-react';
+import appFichar from './assets/app-fichar.webp';
+import appPanel from './assets/app-panel.webp';
+import webTaller from './assets/web-taller.webp';
+import webCalcMovil from './assets/web-calc-movil.webp';
+import dfWeb from './assets/df-web.webp';
+import dfAppPractica from './assets/df-app-practica.webp';
+import dfAppAgenda from './assets/df-app-agenda.webp';
+
 // =============================================================================
 //  ENLACES Y DATOS EDITABLES · pega aquí las URLs de Firebase Hosting
 // =============================================================================
@@ -18,28 +31,40 @@ export const WHATSAPP_NUMBER = '';
  * Vídeo de 60 s. Acepta un enlace de YouTube (watch, youtu.be o shorts) o un
  * .mp4 subido a /public (p. ej. '/demo-trazapp.mp4'). Vacío = portada con play.
  */
-export const VIDEO_URL = '';
+export const VIDEO_URL = 'demo-trazapp.mp4'; // grabación real de la demo (public/), 56 s
 
 /**
  * Proyectos reales. Cada tarjeta aparece SOLO cuando tiene `url` y `description`:
- * así nunca se publica un hueco «por rellenar».
+ * así nunca se publica un hueco «por rellenar». `shots` son capturas de src/assets.
  */
-export const REAL_PROJECTS: { name: string; kind: string; description: string; url: string }[] = [
-  { name: 'Desperta Ferro', kind: 'Web', description: '', url: '' },
-  { name: 'Desperta Ferro', kind: 'App', description: '', url: '' },
+export const REAL_PROJECTS: RealProject[] = [
+  {
+    name: 'Desperta, Ferro!',
+    kind: 'Web corporativa',
+    description:
+      'Web trilingüe (valenciano, castellano e inglés) de una sección de tambores y bombos de Castelló: noticias, agenda de actuaciones, galería, merchandising, contacto e inscripciones a su escuela.',
+    url: 'https://despertaferro-cs.web.app/',
+    shots: { desktop: dfWeb },
+  },
+  {
+    name: "L'Escoleta DF!",
+    kind: 'App a medida',
+    description:
+      'App de la escuela de percusión para familias y alumnos: próxima clase y aviso de ausencia, práctica en casa con metrónomo y repertorio, agenda, avisos y cuotas, y un camino de recompensas con «ferros», rangos y cofres que engancha a los más pequeños.',
+    url: 'https://df-escoleta.web.app/',
+    shots: { phones: [dfAppPractica, dfAppAgenda] },
+  },
 ];
 
 // =============================================================================
 
-import { useState, type ReactNode } from 'react';
-import {
-  ArrowDown, ArrowRight, Check, Globe, LayoutDashboard, Lock, MessageCircle, Palette, Play, Server, ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
-import appFichar from './assets/app-fichar.webp';
-import appPanel from './assets/app-panel.webp';
-import webTaller from './assets/web-taller.webp';
-import webCalcMovil from './assets/web-calc-movil.webp';
+interface RealProject {
+  name: string;
+  kind: string;
+  description: string;
+  url: string;
+  shots?: { desktop?: string; phones?: string[] };
+}
 
 const MSG = {
   general: 'Hola, he visto Trazapp y me gustaría contarte lo que necesito.',
@@ -129,6 +154,7 @@ function Navbar() {
         <nav className="ml-auto hidden items-center gap-6 text-[15px] font-medium text-slate-600 md:flex" aria-label="Secciones">
           <a href="#soluciones" className="hover:text-ink">Soluciones y precios</a>
           <a href="#video" className="hover:text-ink">Vídeo</a>
+          {REAL_PROJECTS.some((p) => p.url && p.description) && <a href="#proyectos" className="hover:text-ink">Proyectos</a>}
           <a href="#como-trabajamos" className="hover:text-ink">Cómo trabajamos</a>
         </nav>
         <span className="ml-auto md:ml-0">
@@ -387,7 +413,7 @@ function VideoDemo() {
                 <Play className="ml-1 size-9 fill-current" aria-hidden />
               </span>
               <span className="absolute bottom-5 left-6 text-[15px] font-semibold text-white">
-                {playing && !video ? 'El vídeo llega muy pronto. Mientras, prueba la demo tú mismo.' : 'Trabajador y gerente · 1:00'}
+                {playing && !video ? 'El vídeo llega muy pronto. Mientras, prueba la demo tú mismo.' : 'Trabajador y gerente · 1 min'}
               </span>
             </button>
           )}
@@ -417,20 +443,38 @@ function RealProjects() {
       <div className={inner}>
         <h2 className="font-display text-[clamp(30px,3.6vw,42px)] leading-[1.1] font-bold tracking-[-0.02em]">Proyectos reales</h2>
         <p className="mt-3 text-lg text-slate-600">Además de las demos, esto ya está funcionando.</p>
-        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {projects.map((p) => (
             <a
               key={p.url}
               href={p.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col rounded-3xl bg-white p-6 ring-1 ring-black/10 transition hover:ring-black/25 sm:p-8"
+              className="group flex flex-col overflow-hidden rounded-3xl bg-white ring-1 ring-black/10 transition hover:ring-black/25"
             >
-              <span className="text-sm font-semibold text-brand-deep">{p.kind}</span>
-              <span className="mt-1 font-display text-2xl font-bold">{p.name}</span>
-              <span className="mt-2 flex-1 text-[16px] text-slate-600">{p.description}</span>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold">
-                Ver proyecto <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden />
+              {p.shots && (
+                <span className="relative flex h-64 items-end justify-center gap-4 overflow-hidden bg-[#f0e6d2] px-6 pt-6 sm:h-72">
+                  {p.shots.desktop && (
+                    <img src={p.shots.desktop} alt={`Captura de ${p.name}`} className="w-full self-start rounded-lg shadow-xl ring-1 ring-black/10" loading="lazy" />
+                  )}
+                  {p.shots.phones?.map((src, i) => (
+                    <img
+                      key={src}
+                      src={src}
+                      alt={i === 0 ? `Capturas de ${p.name}` : ''}
+                      className={`w-[38%] max-w-48 rounded-t-[1.6rem] border-x-[5px] border-t-[5px] border-ink shadow-xl ${i === 1 ? 'translate-y-6' : ''}`}
+                      loading="lazy"
+                    />
+                  ))}
+                </span>
+              )}
+              <span className="flex flex-1 flex-col p-6 sm:p-8">
+                <span className="text-sm font-semibold text-brand-deep">{p.kind}</span>
+                <span className="mt-1 font-display text-2xl font-bold">{p.name}</span>
+                <span className="mt-2 flex-1 text-[16px] leading-relaxed text-slate-600">{p.description}</span>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold">
+                  Visitar {new URL(p.url).host} <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden />
+                </span>
               </span>
             </a>
           ))}
