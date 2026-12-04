@@ -1,0 +1,92 @@
+import { m, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowRight, Lock, Palette, ShieldCheck, Smartphone } from 'lucide-react';
+import { MSG } from '../config';
+import { EASE, rise, stagger } from '../lib/motion';
+import { ActionLink, WhatsAppButton, inner } from './ui';
+import { LiveDemo } from './LiveDemo';
+
+export function Hero() {
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+  // Parallax suave de la tarjeta al bajar (en su propio contenedor: no choca con la inclinación 3D).
+  const parallax = useTransform(scrollY, [0, 700], [0, -56]);
+
+  return (
+    <section id="inicio" className="relative overflow-hidden pt-28 pb-20 sm:pt-36 lg:pb-28">
+      <div className={`${inner} relative grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-12`}>
+        <m.div variants={stagger} initial="hidden" animate="show" className="min-w-0">
+          <m.p variants={rise} className="card inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-muted">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/50 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
+            </span>
+            Apps de gestión y webs rápidas · Castellón
+          </m.p>
+
+          <m.h1 variants={rise} className="mt-6 text-[clamp(2.125rem,5.2vw,4rem)] leading-[1.03] font-extrabold">
+            Digitaliza tu negocio o lanza tu proyecto sin{' '}
+            <span className="relative inline-block whitespace-nowrap">
+              complicaciones
+              <svg viewBox="0 0 300 14" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3.5 w-full overflow-visible" aria-hidden>
+                <m.path
+                  d="M3 10 C 70 3, 150 2, 215 6 S 285 11, 297 5"
+                  fill="none"
+                  stroke="var(--color-accent)"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.9, delay: 0.75, ease: EASE }}
+                />
+              </svg>
+            </span>{' '}
+            técnicas.
+          </m.h1>
+
+          <m.p variants={rise} className="mt-7 max-w-[36em] text-lg leading-relaxed text-muted">
+            Creamos tu app de gestión a medida (fichaje, partes de trabajo, stock o ideas propias) o tu página web
+            profesional lista para funcionar en días, con tu logo y sin que tengas que pelearte con la tecnología.
+          </m.p>
+
+          <m.p variants={rise} className="mt-5 flex max-w-[36em] items-start gap-3 rounded-lg border border-line bg-white px-4 py-3 text-[16px] leading-snug">
+            <Smartphone className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+            <span>
+              <strong className="font-semibold">Pensado para usarse desde el móvil</strong> en la obra, el taller o la tienda,
+              con botones grandes y sin formación previa.
+            </span>
+          </m.p>
+
+          <m.div variants={rise} className="mt-8 flex flex-wrap gap-3">
+            <ActionLink href="#soluciones" variant="secondary">
+              Ver Demos Interactivas <ArrowRight className="size-5" aria-hidden />
+            </ActionLink>
+            <WhatsAppButton text={MSG.general}>Hablar por WhatsApp</WhatsAppButton>
+          </m.div>
+
+          <m.ul variants={rise} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-muted">
+            <li className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden /> Con tu logo y tus colores</li>
+            <li className="flex items-center gap-2"><Lock className="size-4 text-accent" aria-hidden /> HTTPS incluido</li>
+            <li className="flex items-center gap-2"><ShieldCheck className="size-4 text-accent" aria-hidden /> Datos en la UE (RGPD)</li>
+          </m.ul>
+        </m.div>
+
+        <m.div style={{ y: reduce ? 0 : parallax }} className="relative min-w-0">
+          {/* Halo radial muy suave (#047857 al 6 %) detrás de la tarjeta; el fondo sigue siendo liso */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-1/2 size-[44rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{ background: 'radial-gradient(closest-side, rgb(4 120 87 / 0.06), transparent)' }}
+          />
+          <m.div
+            initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
+            className="relative"
+          >
+            <LiveDemo />
+          </m.div>
+        </m.div>
+      </div>
+    </section>
+  );
+}

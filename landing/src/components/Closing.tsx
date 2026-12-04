@@ -1,0 +1,43 @@
+import { m } from 'framer-motion';
+import { DEMO_APP_URL, DEMO_WEB_URL, MSG } from '../config';
+import { reveal } from '../lib/motion';
+import { wa } from '../lib/whatsapp';
+import { Logo, WhatsAppButton, inner } from './ui';
+
+export function FinalCta() {
+  return (
+    <section id="contacto" className="pb-20 lg:pb-28">
+      <div className={inner}>
+        <m.div {...reveal()} className="relative overflow-hidden rounded-3xl bg-forest px-6 py-16 text-center text-white sm:px-12 lg:py-24">
+          <div aria-hidden className="pointer-events-none absolute -bottom-48 left-1/2 size-[34rem] -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(closest-side, rgb(52 211 153 / 0.16), transparent)' }} />
+          <p className="relative mx-auto max-w-3xl font-display text-[clamp(1.75rem,3.8vw,2.75rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">
+            Cuéntame qué necesitas por WhatsApp en 2 minutos y te digo cómo lo resolvemos y cuánto cuesta exactamente.
+          </p>
+          <div className="relative mt-10">
+            <WhatsAppButton text={MSG.general} variant="light" className="min-h-14 px-8 text-lg">Hablar por WhatsApp</WhatsAppButton>
+          </div>
+        </m.div>
+      </div>
+    </section>
+  );
+}
+
+export function Footer() {
+  return (
+    // pb extra en móvil: el botón flotante de WhatsApp nunca tapa los enlaces del pie
+    <footer className="border-t border-line pt-10 pb-28 text-[15px] text-muted md:pb-10">
+      <div className={`${inner} flex flex-wrap items-center justify-between gap-6`}>
+        <div>
+          <Logo />
+          <p className="mt-1">Apps de gestión y webs rápidas · Castellón</p>
+        </div>
+        <nav className="flex flex-wrap gap-x-6" aria-label="Enlaces">
+          <a href={DEMO_APP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">Demo app de gestión</a>
+          <a href={DEMO_WEB_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">Demo web rápida</a>
+          <a href={wa(MSG.general)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">WhatsApp</a>
+        </nav>
+        <p className="w-full text-sm">© {new Date().getFullYear()} Trazapp</p>
+      </div>
+    </footer>
+  );
+}
