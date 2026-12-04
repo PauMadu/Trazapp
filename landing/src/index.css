@@ -1,22 +1,28 @@
 @import "tailwindcss";
 
-/* Sistema de diseño Trazapp · ver DESIGN_SYSTEM.md en la raíz del repo */
+/*
+  Landing Trazapp · variante aprobada del sistema de diseño (ver DESIGN_SYSTEM.md §9)
+  VOICE   producto SaaS de confianza: preciso, con profundidad, sin estridencias
+  IDEA    «Trazapp en vivo»: el visitante usa el producto en el propio hero
+  COLOUR  #FAFAF9 base · #FFFFFF tarjetas · #111827 tinta · esmeralda #059669 (botones #047857 por contraste) · ámbar #D97706
+  TYPE    Plus Jakarta Sans 700/800 tracking −0,03em + DM Sans
+*/
 
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, sans-serif;
 
-  --color-canvas: #F9F8F6;
+  --color-canvas: #FAFAF9;
   --color-surface: #FFFFFF;
-  --color-line: #E4E4E7;
-  --color-ink: #18181B;
-  --color-muted: #52525B;
-  --color-primary: #15803D;
-  --color-primary-hover: #166534;
-  --color-primary-soft: #F0FDF4;
+  --color-ink: #111827;
+  --color-muted: #4B5563;          /* 7,2:1 sobre #FAFAF9 */
+  --color-brand: #059669;          /* esmeralda de marca: iconos, brillos, detalles */
+  --color-brand-glow: #10B981;
+  --color-primary: #047857;        /* botones y texto: 5,5:1 con blanco */
+  --color-primary-hover: #065F46;
+  --color-brand-soft: #ECFDF5;
   --color-accent: #D97706;
   --color-accent-ink: #B45309;
-  --color-accent-soft: #FFFBEB;
 }
 
 @layer base {
@@ -29,20 +35,30 @@
     overflow-x: clip;
   }
   h1, h2, h3 {
-    @apply font-display tracking-tight;
+    @apply font-display tracking-[-0.03em];
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
   }
   section[id] {
-    scroll-margin-top: 4.5rem;
+    scroll-margin-top: 6rem;
   }
 }
 
-/* Rejilla de puntos al 3 % */
-.dot-grid {
-  background-image: radial-gradient(rgb(24 24 27 / 0.03) 1px, transparent 1px);
-  background-size: 22px 22px;
+/* Cuadrícula técnica al 3 %, que se desvanece hacia abajo */
+.tech-grid {
+  background-image:
+    linear-gradient(to right, rgb(17 24 39 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(17 24 39 / 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+
+/* Borde nítido + sombra en capas: profundidad sin «flotar» */
+.card {
+  background: var(--color-surface);
+  border: 1px solid rgb(0 0 0 / 0.08);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(17 24 39 / 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {

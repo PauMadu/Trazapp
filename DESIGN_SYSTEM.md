@@ -236,7 +236,7 @@ Para la web o app de un cliente se cambian **los valores**, nunca la estructura:
 
 | Pieza | Estado |
 |---|---|
-| `landing/` | ✔ Adaptada: paleta 60-30-10, Plus Jakarta Sans + DM Sans, hero 60/40 con dot-grid, bento «Incluido siempre», pasos asimétricos, botones `rounded-lg` |
+| `landing/` | ✔ **Variante aprobada por el usuario** (estilo SaaS): base `#FAFAF9` con cuadrícula técnica al 3 %, tarjetas con borde `rgba(0,0,0,0.08)` y sombra en capas, tinta `#111827`, esmeralda `#059669` como color de marca y `#047857` en botones y texto (el blanco sobre `#059669` solo da 3,8:1), ámbar `#D97706`, titulares con `tracking-[-0.03em]`. Animaciones con Framer Motion (`LazyMotion` + `MotionConfig reducedMotion="user"`): navbar flotante, hero 55/45 con mockup «Trazapp en vivo», bento con spotlight, vídeo con marco y proceso con línea de progreso. **No sustituir por la paleta base** |
 | `demos/web-rapida-taller/` | ✔ Adaptada con **paleta de cliente** (amarillo del taller con texto oscuro, §3): hero 60/40, servicios y reseñas en bento, sin píldoras ni bandas oscuras |
 | App de gestión (`src/`) | ✔ Adaptada: tipografías, fondo cálido, neutros zinc (la escala `slate` se remapea en `src/index.css`), mínimo 14 px, sin botones píldora. El color de marca blanca sigue siendo dinámico |
 | Vídeo (`landing/scripts/video/`) | ✔ Regrabado con las demos nuevas; rótulos con las tipografías del sistema (incluidas en `fonts/`, licencia OFL) |
