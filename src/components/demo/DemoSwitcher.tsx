@@ -43,7 +43,7 @@ export function DemoSwitcher() {
     <>
       {/* Botón flotante: un toque alterna Gerente ⇄ Trabajador */}
       <div
-        className={`fixed z-50 flex items-center rounded-full bg-slate-900/85 p-1 text-white shadow-lg backdrop-blur-sm ${
+        className={`fixed z-50 flex items-center rounded-xl bg-slate-900/90 p-1 text-white shadow-lg backdrop-blur-sm ${
           isAdmin ? 'right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]' : 'top-[calc(env(safe-area-inset-top)+0.95rem)] right-3'
         }`}
         role="group"
@@ -54,7 +54,7 @@ export function DemoSwitcher() {
             demo.toggleRole();
             navigator.vibrate?.(20);
           }}
-          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-white/10 active:bg-white/20"
+          className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold hover:bg-white/10 active:bg-white/20"
           title={isAdmin ? 'Cambiar a la vista del trabajador' : 'Cambiar a la vista del gerente'}
         >
           <ArrowLeftRight className="size-4" aria-hidden />
@@ -64,7 +64,7 @@ export function DemoSwitcher() {
           <button
             onClick={() => setOpen(true)}
             aria-label="Opciones de demo"
-            className="grid size-9 place-items-center rounded-full hover:bg-white/10 active:bg-white/20"
+            className="grid size-11 place-items-center rounded-lg hover:bg-white/10 active:bg-white/20"
           >
             <Settings2 className="size-4" />
           </button>

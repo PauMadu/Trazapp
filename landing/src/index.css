@@ -1,24 +1,22 @@
 @import "tailwindcss";
 
-/*
-  VOICE   trabajo: claro, directo, sin jerga
-  IDEA    escaparate de producto: se ve lo que compras (capturas reales de las demos)
-  PICTURE navegador con la web del taller + móvil con la app de fichaje, superpuestos
-  COLOUR  blanco · tinta #0b0b10 · naranja Trazapp #ea580c · verde WhatsApp #15803d
-  TYPE    Space Grotesk (titulares) + Inter (texto)
-  LAYOUT  portada: texto a la izquierda, capturas a la derecha; móvil: texto, botones, capturas
-*/
+/* Sistema de diseño Trazapp · ver DESIGN_SYSTEM.md en la raíz del repo */
 
 @theme {
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #0b0b10;
-  --color-brand: #ea580c;
-  --color-brand-deep: #c2410c;
-  --color-brand-soft: #fff1e8;
-  --color-wa: #15803d;
-  --color-wa-deep: #116b33;
-  --color-mist: #f5f5f7;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, sans-serif;
+
+  --color-canvas: #F9F8F6;
+  --color-surface: #FFFFFF;
+  --color-line: #E4E4E7;
+  --color-ink: #18181B;
+  --color-muted: #52525B;
+  --color-primary: #15803D;
+  --color-primary-hover: #166534;
+  --color-primary-soft: #F0FDF4;
+  --color-accent: #D97706;
+  --color-accent-ink: #B45309;
+  --color-accent-soft: #FFFBEB;
 }
 
 @layer base {
@@ -27,15 +25,24 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-white font-sans text-[17px] text-ink antialiased;
+    @apply bg-canvas font-sans text-[17px] text-ink antialiased;
     overflow-x: clip;
   }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-brand;
+    @apply outline-2 outline-offset-2 outline-primary;
   }
   section[id] {
     scroll-margin-top: 4.5rem;
   }
+}
+
+/* Rejilla de puntos al 3 % */
+.dot-grid {
+  background-image: radial-gradient(rgb(24 24 27 / 0.03) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {

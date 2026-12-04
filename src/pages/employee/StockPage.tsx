@@ -78,7 +78,7 @@ function StockRow({ item }: { item: InventoryItem }) {
   const low = isLowStock(item);
   return (
     <div
-      className={`flex items-center gap-3 rounded-2xl border-l-8 bg-white p-4 shadow-sm ring-1 ring-slate-200 ${
+      className={`flex items-center gap-3 rounded-2xl border-l-8 bg-white p-4 shadow-sm border border-line ${
         low ? 'border-l-red-600' : 'border-l-emerald-500'
       }`}
     >
@@ -107,7 +107,7 @@ function Chip({ active, onClick, danger, children }: { active: boolean; onClick:
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`flex h-11 items-center gap-1.5 rounded-full px-4 text-base font-semibold ${active ? on : 'bg-white text-slate-700 ring-1 ring-slate-300'}`}
+      className={`flex h-11 items-center gap-1.5 rounded-lg px-4 text-base font-semibold ${active ? on : 'border border-line bg-white text-slate-700'}`}
     >
       {children}
     </button>

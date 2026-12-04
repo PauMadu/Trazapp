@@ -24,7 +24,7 @@ export function Button({
     <button
       {...rest}
       disabled={rest.disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg font-semibold whitespace-nowrap transition disabled:opacity-50 ${sz} ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-lg font-semibold whitespace-nowrap transition-all duration-200 enabled:hover:-translate-y-0.5 disabled:opacity-50 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${sz} ${VARIANTS[variant]} ${className}`}
     >
       {loading ? <Spinner className="size-4" /> : icon}
       {children}
@@ -47,9 +47,9 @@ export function Field({
       <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>
+        <span className="mt-1 block text-sm font-medium text-red-600">{error}</span>
       ) : (
-        hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>
+        hint && <span className="mt-1 block text-sm text-slate-500">{hint}</span>
       )}
     </label>
   );
@@ -61,7 +61,7 @@ export function Panel({ title, actions, children, className = '', bodyClass = 'p
   title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string;
 }) {
   return (
-    <section className={`rounded-xl bg-white shadow-sm ring-1 ring-slate-200 ${className}`}>
+    <section className={`rounded-xl bg-white shadow-sm border border-line ${className}`}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           {typeof title === 'string' ? <h2 className="font-semibold text-slate-900">{title}</h2> : title}
@@ -101,20 +101,20 @@ export function KpiCard({
   return (
     <Tag
       onClick={onClick}
-      className={`flex items-start gap-4 rounded-xl bg-white p-4 text-left shadow-sm ring-1 ring-slate-200 ${onClick ? 'transition hover:ring-slate-300 hover:shadow' : ''}`}
+      className={`flex items-start gap-4 rounded-xl bg-white p-4 text-left shadow-sm border border-line ${onClick ? 'transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0' : ''}`}
     >
       <span className={`grid size-11 shrink-0 place-items-center rounded-lg ${TONES[tone]}`}>{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-medium text-slate-500">{label}</span>
         <span className="tabular mt-0.5 block text-2xl font-bold text-slate-900">{value}</span>
-        {sub && <span className="mt-0.5 block text-xs text-slate-500">{sub}</span>}
+        {sub && <span className="mt-0.5 block text-sm text-slate-500">{sub}</span>}
       </span>
     </Tag>
   );
 }
 
 export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold ${TONES[tone]}`}>{children}</span>;
 }
 
 const AVATAR_COLORS = ['bg-sky-600', 'bg-violet-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-teal-600', 'bg-indigo-600'];
@@ -123,7 +123,7 @@ export function Avatar({ name, size = 'size-9' }: { name: string; size?: string 
   const hash = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);
   const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   return (
-    <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-full text-xs font-bold text-white ${AVATAR_COLORS[hash % AVATAR_COLORS.length]}`}>
+    <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-full text-sm font-bold text-white ${AVATAR_COLORS[hash % AVATAR_COLORS.length]}`}>
       {ini}
     </span>
   );
@@ -244,5 +244,5 @@ export function ConfirmDialog({
 
 // --- Tablas ------------------------------------------------------------------------------------
 
-export const th = 'px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase whitespace-nowrap';
+export const th = 'px-4 py-2.5 text-left text-sm font-semibold tracking-wide text-slate-500 uppercase whitespace-nowrap';
 export const td = 'px-4 py-3 text-sm text-slate-700 align-middle';

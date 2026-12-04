@@ -269,7 +269,7 @@ export function TimesheetPage() {
           </table>
         )}
       </Panel>
-      <p className="mt-3 text-xs text-slate-500">
+      <p className="mt-3 text-sm text-slate-500">
         Horas extra = exceso sobre la jornada ordinaria semanal (Ajustes de empresa), calculado por semana natural.
       </p>
     </>

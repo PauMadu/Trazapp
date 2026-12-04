@@ -88,7 +88,7 @@ export function ClockPage() {
           {hh}:{mm}
           <span className="text-3xl text-slate-400">:{ss}</span>
         </p>
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-lg font-semibold" role="status">
+        <p className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-lg font-semibold" role="status">
           <span className={`size-3 rounded-full ${status.dot}`} aria-hidden />
           {status.text}
         </p>
@@ -219,7 +219,7 @@ function EntryRow({ entry, nowMs }: { entry: TimeEntry; nowMs: number }) {
       <div className="w-24 shrink-0">
         <p className="font-semibold">{formatShortDay(new Date(entry.clock_in))}</p>
         {entry.lat !== null && (
-          <p className="flex items-center gap-1 text-xs text-slate-500">
+          <p className="flex items-center gap-1 text-sm text-slate-500">
             <MapPin className="size-3" aria-hidden /> Ubicación
           </p>
         )}

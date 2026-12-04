@@ -234,10 +234,11 @@ Para la web o app de un cliente se cambian **los valores**, nunca la estructura:
 
 ## 9. Estado de lo ya construido
 
-Estas reglas se aprobaron **después** de crear las piezas actuales, que todavía no las cumplen del todo. Se adaptarán cuando se pida:
-
-| Pieza | Diferencias principales |
+| Pieza | Estado |
 |---|---|
-| `landing/` | Space Grotesk + Inter, acento naranja, botones píldora, tarjetas de servicio simétricas |
-| `demos/web-rapida-taller/` | Paleta propia del cliente ficticio (asfalto/amarillo, Barlow): válida como «paleta de cliente», pero con algunos `rounded-full` y una rejilla simétrica de 6 servicios |
-| App de gestión (`src/`) | Inter como fuente; colores de marca blanca dinámicos (ya ajustan el contraste) |
+| `landing/` | ✔ Adaptada: paleta 60-30-10, Plus Jakarta Sans + DM Sans, hero 60/40 con dot-grid, bento «Incluido siempre», pasos asimétricos, botones `rounded-lg` |
+| `demos/web-rapida-taller/` | ✔ Adaptada con **paleta de cliente** (amarillo del taller con texto oscuro, §3): hero 60/40, servicios y reseñas en bento, sin píldoras ni bandas oscuras |
+| App de gestión (`src/`) | ✔ Adaptada: tipografías, fondo cálido, neutros zinc (la escala `slate` se remapea en `src/index.css`), mínimo 14 px, sin botones píldora. El color de marca blanca sigue siendo dinámico |
+| Vídeo (`landing/scripts/video/`) | ✔ Regrabado con las demos nuevas; rótulos con las tipografías del sistema (incluidas en `fonts/`, licencia OFL) |
+
+Excepciones aceptadas: las insignias de estado (p. ej. «En curso», «Hoy») mantienen forma redondeada porque no son botones (§1).

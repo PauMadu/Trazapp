@@ -43,7 +43,7 @@ export function AdminLayout() {
 
   return (
     <AdminProvider>
-      <div className="min-h-dvh bg-slate-50">
+      <div className="min-h-dvh bg-canvas">
         {/* Sidebar fija (escritorio) */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-slate-200 bg-white lg:block">
           <SidebarContent active={section} onNavigate={go} />
@@ -101,7 +101,7 @@ function SidebarContent({ active, onNavigate }: { active: AdminSection; onNaviga
         <CompanyLogo name={company.name} logoUrl={company.logo_url} size="size-10" />
         <div className="min-w-0">
           <p className="line-clamp-2 font-bold leading-tight">{company.name}</p>
-          <p className="text-xs text-slate-500">Panel de gestión</p>
+          <p className="text-sm text-slate-500">Panel de gestión</p>
         </div>
       </div>
       <nav className="flex-1 space-y-1 px-3" aria-label="Secciones">
@@ -125,10 +125,10 @@ function SidebarContent({ active, onNavigate }: { active: AdminSection; onNaviga
       <div className="space-y-1 border-t border-slate-100 p-3 pb-safe">
         <div className="px-3 py-2">
           <p className="truncate text-sm font-semibold">{profile.full_name}</p>
-          <p className="text-xs text-slate-500">Gerente</p>
+          <p className="text-sm text-slate-500">Gerente</p>
         </div>
         {service.mode === 'demo' ? (
-          <p className="px-3 py-1 text-xs text-slate-400">Modo demo · datos de ejemplo</p>
+          <p className="px-3 py-1 text-sm text-slate-400">Modo demo · datos de ejemplo</p>
         ) : (
           <button onClick={() => void signOut()} className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800">
             <LogOut className="size-4" aria-hidden /> Cerrar sesión

@@ -78,10 +78,10 @@ export function OrdersPage() {
               <section key={status} className={`w-[85vw] max-w-sm shrink-0 snap-start rounded-xl p-3 md:w-auto md:max-w-none ${meta.column}`}>
                 <h2 className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold text-slate-700">
                   <span className={`size-2 rounded-full ${meta.dot}`} /> {meta.label}
-                  <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-600 shadow-sm">{list.length}</span>
+                  <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-sm font-bold text-slate-600 shadow-sm">{list.length}</span>
                 </h2>
                 <div className="space-y-2">
-                  {list.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">Sin partes</p>}
+                  {list.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm text-slate-400">Sin partes</p>}
                   {list.map((o) => (
                     <OrderCard key={o.id} order={o} assigneeName={o.assigned_to ? nameOf(o.assigned_to) : null} onOpen={() => setOpenId(o.id)} />
                   ))}
@@ -111,7 +111,7 @@ export function OrdersPage() {
                   <tr key={o.id} onClick={() => setOpenId(o.id)} className="cursor-pointer hover:bg-slate-50">
                     <td className={td}>
                       <p className="font-medium text-slate-900">{o.title}</p>
-                      <p className="text-xs text-slate-500">{o.client_name}</p>
+                      <p className="text-sm text-slate-500">{o.client_name}</p>
                     </td>
                     <td className={td}>
                       {o.assigned_to ? (
@@ -122,7 +122,7 @@ export function OrdersPage() {
                     </td>
                     <td className={`${td} whitespace-nowrap`}>{o.scheduled_date ? formatDate(parseLocalDate(o.scheduled_date)) : '—'}</td>
                     <td className={td}>
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_META[o.status].badge}`}>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sm font-semibold ${STATUS_META[o.status].badge}`}>
                         <span className={`size-1.5 rounded-full ${STATUS_META[o.status].dot}`} /> {STATUS_META[o.status].label}
                       </span>
                     </td>
@@ -167,10 +167,10 @@ function OrderCard({ order, assigneeName, onOpen }: { order: WorkOrder; assignee
   const day = order.scheduled_date ? relativeDay(order.scheduled_date) : null;
   const overdue = order.status !== 'completed' && order.scheduled_date && parseLocalDate(order.scheduled_date) < startOfDay();
   return (
-    <button onClick={onOpen} className="block w-full rounded-lg bg-white p-3 text-left shadow-sm ring-1 ring-slate-200 transition hover:shadow hover:ring-slate-300">
+    <button onClick={onOpen} className="block w-full rounded-lg bg-white p-3 text-left shadow-sm border border-line transition hover:shadow hover:ring-slate-300">
       <p className="text-sm leading-snug font-semibold text-slate-900">{order.title}</p>
-      <p className="mt-0.5 truncate text-xs text-slate-500">{order.client_name}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+      <p className="mt-0.5 truncate text-sm text-slate-500">{order.client_name}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
         {assigneeName ? (
           <span className="flex items-center gap-1.5 font-medium text-slate-700"><Avatar name={assigneeName} size="size-6" /> {assigneeName.split(' ')[0]}</span>
         ) : (
@@ -183,7 +183,7 @@ function OrderCard({ order, assigneeName, onOpen }: { order: WorkOrder; assignee
         )}
       </div>
       {(order.photo_urls.length > 0 || order.hours_worked !== null) && (
-        <div className="mt-2 flex gap-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
+        <div className="mt-2 flex gap-3 border-t border-slate-100 pt-2 text-sm text-slate-500">
           {order.photo_urls.length > 0 && <span className="inline-flex items-center gap-1"><Camera className="size-3.5" aria-hidden /> {order.photo_urls.length}</span>}
           {order.hours_worked !== null && <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" aria-hidden /> {formatQty(order.hours_worked)} h</span>}
         </div>

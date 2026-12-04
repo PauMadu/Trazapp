@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 /*
-  VOICE   negocio local: directo, de taller, con precio claro
-  IDEA    señalización de carretera: asfalto, amarillo de marca vial, rótulo condensado
-  PICTURE la rueda dibujada que gira al cambiar el presupuesto + la calculadora
-  COLOUR  asfalto #16181d · amarillo señal #ffc20e · blanco · gris hormigón
-  TYPE    Barlow Condensed (rótulos) + Barlow (texto)
-  LAYOUT  portada oscura: titular a la izquierda, calculadora a la derecha; en móvil, calculadora justo debajo
+  Sistema de diseño Trazapp (DESIGN_SYSTEM.md) con la paleta del cliente:
+  60 % canvas cálido · 30 % tarjetas blancas con borde nítido · 10 % amarillo del taller.
+  El amarillo es claro: los botones llevan texto oscuro (#18181B, 12:1).
 */
 
 @theme {
-  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
-  --font-sans: "Barlow", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-asphalt: #16181d;
-  --color-asphalt-2: #22252c;
-  --color-signal: #ffc20e;
-  --color-signal-deep: #b58200;
-  --color-concrete: #f1f2ef;
-  --color-wa: #15803d;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, sans-serif;
+
+  --color-canvas: #F9F8F6;
+  --color-surface: #FFFFFF;
+  --color-line: #E4E4E7;
+  --color-ink: #18181B;
+  --color-muted: #52525B;
+  --color-primary: #FFC20E;        /* amarillo de la marca del taller */
+  --color-primary-hover: #F2B200;
+  --color-primary-soft: #FFF6D6;
+  --color-accent-ink: #8A6100;     /* amarillo oscurecido para texto pequeño (5,5:1) */
+  --color-wa: #15803D;             /* WhatsApp: verde con 5:1 de contraste */
+  --color-wa-hover: #166534;
 }
 
 @layer base {
@@ -27,11 +30,14 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-white font-sans text-[17px] text-asphalt antialiased;
+    @apply bg-canvas font-sans text-[17px] text-ink antialiased;
     overflow-x: clip;
   }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-signal;
+    @apply outline-2 outline-offset-2 outline-ink;
   }
   button {
     @apply cursor-pointer;
@@ -41,18 +47,25 @@
   }
 }
 
+/* Rejilla de puntos al 3 % para el hero */
+.dot-grid {
+  background-image: radial-gradient(rgb(24 24 27 / 0.03) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Marca vial discontinua bajo la rueda */
+.road-dash {
+  background-image: linear-gradient(90deg, var(--color-primary) 0 56%, transparent 56% 100%);
+  background-size: 64px 6px;
+  background-repeat: repeat-x;
+}
+
 .tyre-spin {
   transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: 0 0;
 }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .tyre-spin { transition: none; }
-}
-
-/* Marcas viales: discontinua amarilla */
-.road-dash {
-  background-image: linear-gradient(90deg, var(--color-signal) 0 56%, transparent 56% 100%);
-  background-size: 64px 6px;
-  background-repeat: repeat-x;
 }

@@ -127,7 +127,7 @@ export function InventoryPage() {
                   <tr key={i.id} className={isLow ? 'bg-red-50/70' : 'hover:bg-slate-50'}>
                     <td className={`${td} ${isLow ? 'border-l-4 border-l-red-500' : 'border-l-4 border-l-transparent'}`}>
                       <p className="font-medium text-slate-900">{i.name}</p>
-                      {i.sku && <p className="font-mono text-xs text-slate-500">{i.sku}</p>}
+                      {i.sku && <p className="font-mono text-sm text-slate-500">{i.sku}</p>}
                     </td>
                     <td className={td}>{i.supplier ?? <span className="text-slate-400">—</span>}</td>
                     <td className={`${td} tabular text-right whitespace-nowrap`}>
@@ -449,7 +449,7 @@ function ReorderDialog({ open, items, onClose }: { open: boolean; items: Invento
                     </a>
                   </span>
                 </div>
-                <div className="overflow-x-auto rounded-lg ring-1 ring-slate-200">
+                <div className="overflow-x-auto rounded-lg border border-line">
                   <table className="w-full min-w-[560px]">
                     <thead className="bg-slate-50">
                       <tr>
@@ -466,7 +466,7 @@ function ReorderDialog({ open, items, onClose }: { open: boolean; items: Invento
                           <tr key={item.id}>
                             <td className={td}>
                               {item.name}
-                              {item.sku && <span className="block font-mono text-xs text-slate-400">{item.sku}</span>}
+                              {item.sku && <span className="block font-mono text-sm text-slate-400">{item.sku}</span>}
                             </td>
                             <td className={`${td} tabular text-right whitespace-nowrap text-red-700`}>
                               {formatQty(item.quantity)} / {formatQty(item.min_stock_alert)} {item.unit}
@@ -489,7 +489,7 @@ function ReorderDialog({ open, items, onClose }: { open: boolean; items: Invento
                     </tbody>
                   </table>
                 </div>
-                {sup === NO_SUPPLIER && <p className="mt-1 text-xs text-slate-500">Asigna un proveedor a estos artículos para agruparlos en su pedido.</p>}
+                {sup === NO_SUPPLIER && <p className="mt-1 text-sm text-slate-500">Asigna un proveedor a estos artículos para agruparlos en su pedido.</p>}
               </section>
             );
           })}

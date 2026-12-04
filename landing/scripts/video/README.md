@@ -23,4 +23,4 @@ python3 landing/scripts/video/compose.py $W   # montaje con ffmpeg
 cp $W/demo-trazapp.mp4 landing/public/
 ```
 
-Necesita Playwright, Pillow, ffmpeg con libx264 y la tipografía Inter instalada.
+Necesita Playwright, Pillow y ffmpeg con libx264. Las tipografías (OFL) van incluidas en `fonts/`.

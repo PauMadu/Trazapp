@@ -102,7 +102,7 @@ function BrandingPanel() {
       <div className="space-y-5">
         {/* Logo */}
         <div className="flex items-center gap-4">
-          <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-slate-50 ring-1 ring-slate-200">
+          <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-slate-50 border border-line">
             {uploading ? <Spinner /> : <CompanyLogo name={name || company.name} logoUrl={logo} size="size-16" />}
           </div>
           <div className="space-y-2">
@@ -115,7 +115,7 @@ function BrandingPanel() {
                 <Trash className="size-4" /> Quitar
               </button>
             )}
-            <p className="text-xs text-slate-500">PNG con fondo transparente recomendado. Se ajusta a 512 px.</p>
+            <p className="text-sm text-slate-500">PNG con fondo transparente recomendado. Se ajusta a 512 px.</p>
           </div>
         </div>
 
@@ -149,19 +149,19 @@ function BrandingPanel() {
             </label>
             <input className={`${inputBase} w-28 font-mono uppercase`} value={color} onChange={(e) => setColor(e.target.value)} aria-label="Código de color" />
           </div>
-          {errors.color && <p className="mt-1 text-xs text-red-600">{errors.color}</p>}
+          {errors.color && <p className="mt-1 text-sm text-red-600">{errors.color}</p>}
         </div>
 
         {/* Vista previa de la app del operario */}
         <div>
           <span className="mb-2 block text-sm font-medium text-slate-700">Vista previa (móvil del operario)</span>
-          <div className="mx-auto max-w-xs overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200">
+          <div className="mx-auto max-w-xs overflow-hidden rounded-2xl bg-slate-100 border border-line">
             <div className="h-1" style={{ background: preview.brand }} />
             <div className="flex items-center gap-2 bg-white px-3 py-2">
               {logo ? (
                 <img src={logo} alt="" className="size-8 rounded-lg object-contain" />
               ) : (
-                <span className="grid size-8 place-items-center rounded-lg text-xs font-extrabold" style={{ background: preview.brand, color: preview.fg }}>
+                <span className="grid size-8 place-items-center rounded-lg text-sm font-extrabold" style={{ background: preview.brand, color: preview.fg }}>
                   {(name || 'E').slice(0, 2).toUpperCase()}
                 </span>
               )}
@@ -171,7 +171,7 @@ function BrandingPanel() {
               <div className="flex h-20 flex-col items-center justify-center rounded-xl text-lg font-extrabold shadow" style={{ background: preview.brand, color: preview.fg }}>
                 <Coffee className="mb-1 size-5" /> Entrar a trabajar
               </div>
-              <p className="mt-2 text-center text-xs font-semibold" style={{ color: preview.ink }}>Trabajando desde las 07:58</p>
+              <p className="mt-2 text-center text-sm font-semibold" style={{ color: preview.ink }}>Trabajando desde las 07:58</p>
             </div>
           </div>
         </div>
@@ -236,7 +236,7 @@ function TeamPanel() {
                     <Avatar name={m.full_name} size="size-8" />
                     <span className="min-w-0">
                       <span className={`block font-medium ${m.active ? 'text-slate-900' : 'text-slate-400'}`}>{m.full_name}{isMe && ' (tú)'}</span>
-                      <span className="block truncate text-xs text-slate-500">{m.email ?? '—'}</span>
+                      <span className="block truncate text-sm text-slate-500">{m.email ?? '—'}</span>
                     </span>
                   </span>
                 </td>

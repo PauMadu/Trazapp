@@ -40,7 +40,7 @@ export function EmptyState({ icon, title, text }: { icon: ReactNode; title: stri
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl bg-white p-4 shadow-sm border border-line ${className}`}>{children}</section>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {

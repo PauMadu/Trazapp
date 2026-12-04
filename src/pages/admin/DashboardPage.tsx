@@ -173,7 +173,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (s: AdminSection) =>
                   <li key={o.id}>
                     <button onClick={() => setOpenOrder(o.id)} className="block w-full px-4 py-3 text-left hover:bg-slate-50">
                       <p className="text-sm font-medium text-slate-900">{o.title}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm text-slate-500">
                         {o.client_name} · {o.completed_at && formatTime(o.completed_at)}
                         {o.photo_urls.length > 0 && ` · ${o.photo_urls.length} foto${o.photo_urls.length > 1 ? 's' : ''}`}
                       </p>

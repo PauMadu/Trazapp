@@ -88,7 +88,7 @@ export function OrderDrawer({
       ) : (
         <div className="space-y-5">
           {/* Cabecera */}
-          <section className="space-y-2 rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200">
+          <section className="space-y-2 rounded-xl bg-white p-4 text-sm border border-line">
             <Row icon={<UserRound className="size-4" />}>{order.client_name}</Row>
             {order.address && (
               <Row icon={<MapPin className="size-4" />}>
@@ -109,7 +109,7 @@ export function OrderDrawer({
           {/* Asignación y estado */}
           <section className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-500 uppercase">Asignado a</span>
+              <span className="mb-1 block text-sm font-semibold text-slate-500 uppercase">Asignado a</span>
               <select
                 className={inputCls}
                 value={order.assigned_to ?? ''}
@@ -123,14 +123,14 @@ export function OrderDrawer({
               </select>
             </label>
             <div>
-              <span className="mb-1 block text-xs font-semibold text-slate-500 uppercase">Estado</span>
+              <span className="mb-1 block text-sm font-semibold text-slate-500 uppercase">Estado</span>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
                 {(Object.keys(STATUS_META) as WorkOrderStatus[]).map((s) => (
                   <button
                     key={s}
                     disabled={busy !== null}
                     onClick={() => s !== order.status && void patch({ status: s }, 'Estado actualizado')}
-                    className={`h-8 rounded-md text-xs font-semibold transition ${
+                    className={`h-8 rounded-md text-sm font-semibold transition ${
                       order.status === s ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -143,8 +143,8 @@ export function OrderDrawer({
 
           {/* Informe del operario */}
           <section>
-            <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Informe de {nameOf(order.assigned_to)}</h3>
-            <div className="rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200">
+            <h3 className="mb-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">Informe de {nameOf(order.assigned_to)}</h3>
+            <div className="rounded-xl bg-white p-4 text-sm border border-line">
               <p className="whitespace-pre-line text-slate-700">{order.work_notes || <span className="text-slate-400">Sin notas del operario.</span>}</p>
               <p className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-slate-600">
                 <Clock3 className="size-4" aria-hidden /> Horas dedicadas:{' '}
@@ -155,17 +155,17 @@ export function OrderDrawer({
 
           {/* Fotos */}
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">
               <Camera className="size-4" aria-hidden /> Fotos ({order.photo_urls.length})
             </h3>
             {order.photo_urls.length === 0 ? (
-              <p className="rounded-xl bg-white p-4 text-sm text-slate-400 ring-1 ring-slate-200">Todavía no hay fotos.</p>
+              <p className="rounded-xl bg-white p-4 text-sm text-slate-400 border border-line">Todavía no hay fotos.</p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {order.photo_urls.map((p, i) => {
                   const url = photosRes.data?.[p];
                   return (
-                    <button key={p} onClick={() => url && setViewer(url)} aria-label={`Ampliar foto ${i + 1}`} className="aspect-square overflow-hidden rounded-lg bg-slate-200 ring-1 ring-slate-200 hover:opacity-90">
+                    <button key={p} onClick={() => url && setViewer(url)} aria-label={`Ampliar foto ${i + 1}`} className="aspect-square overflow-hidden rounded-lg bg-slate-200 border border-line hover:opacity-90">
                       {url ? <img src={url} alt="" className="size-full object-cover" loading="lazy" /> : <Spinner className="m-auto size-5 text-slate-400" />}
                     </button>
                   );
@@ -176,10 +176,10 @@ export function OrderDrawer({
 
           {/* Material */}
           <section>
-            <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase">
               <Package className="size-4" aria-hidden /> Material consumido
             </h3>
-            <div className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200">
+            <div className="overflow-hidden rounded-xl bg-white border border-line">
               {materials.length === 0 ? (
                 <p className="p-4 text-sm text-slate-400">{materialsRes.loading ? 'Cargando…' : 'Sin material registrado.'}</p>
               ) : (
@@ -198,7 +198,7 @@ export function OrderDrawer({
                         <tr key={m.id}>
                           <td className={td}>
                             {m.item_name}
-                            <span className="block text-xs text-slate-400">{formatDate(new Date(m.created_at))} · {formatTime(m.created_at)}</span>
+                            <span className="block text-sm text-slate-400">{formatDate(new Date(m.created_at))} · {formatTime(m.created_at)}</span>
                           </td>
                           <td className={`${td} tabular text-right whitespace-nowrap`}>{formatQty(m.quantity_used)} {m.unit}</td>
                           <td className={`${td} tabular text-right`}>{c != null ? formatMoney(c * m.quantity_used) : '—'}</td>
@@ -258,7 +258,7 @@ function StatusText({ status, completedAt }: { status: WorkOrderStatus; complete
   const m = STATUS_META[status];
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
-      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${m.badge}`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sm font-semibold ${m.badge}`}>
         <span className={`size-1.5 rounded-full ${m.dot}`} /> {m.label}
       </span>
       {completedAt && (

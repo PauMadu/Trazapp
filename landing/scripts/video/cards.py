@@ -1,12 +1,20 @@
-# Portada, separadores, rótulos, marco de móvil, pantalla de WhatsApp y cierre (Pillow + Inter).
+# Portada, separadores, rótulos, marco de móvil, pantalla de WhatsApp y cierre (Pillow + Plus Jakarta Sans / DM Sans de ./fonts).
 # Uso: python3 cards.py <carpeta de trabajo>   (lee marks.json para el mensaje real de WhatsApp)
-import json, sys
+import json, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 D = sys.argv[1]
-F = '/usr/share/fonts/opentype/inter/'
-def font(w, s): return ImageFont.truetype(F + w + '.otf', s)
-INK, ORANGE, ORANGE_D, MIST, WA, GREY, WHITE = (11,11,16), (234,88,12), (194,65,12), (245,245,247), (21,128,61), (92,96,110), (255,255,255)
+# Tipografías del sistema de diseño (DESIGN_SYSTEM.md): Plus Jakarta Sans (titulares) + DM Sans (texto).
+FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
+FACES = {
+    'InterDisplay-Bold': 'plus-jakarta-sans-800', 'InterDisplay-SemiBold': 'plus-jakarta-sans-700',
+    'InterDisplay-Medium': 'plus-jakarta-sans-600', 'Inter-Regular': 'dm-sans-400',
+    'Inter-Medium': 'dm-sans-500', 'Inter-SemiBold': 'dm-sans-600',
+}
+def font(w, s): return ImageFont.truetype(os.path.join(FONTS, FACES[w] + '.ttf'), s)
+# Paleta 60-30-10: canvas cálido, tinta, verde primario, ámbar de acento (texto ámbar en su versión oscura).
+INK, ORANGE, ORANGE_D, MIST, WA, GREY, WHITE = (24,24,27), (217,119,6), (180,83,9), (249,248,246), (21,128,61), (82,82,91), (255,255,255)
+LINE = (228,228,231)
 W, H = 1280, 720
 SX, SY, SW, SH, B = 812, 60, 277, 600, 12   # pantalla del móvil (escalada) y grosor del marco
 
@@ -26,7 +34,7 @@ def wrap(d, text, f, maxw):
 def phone_bg(label):
     im = Image.new('RGB', (W, H), MIST)
     blob = Image.new('L', (W, H), 0); ImageDraw.Draw(blob).ellipse((690, 70, 1210, 690), fill=255)
-    im.paste(Image.new('RGB', (W, H), (255,232,214)), (0, 0), blob.filter(ImageFilter.GaussianBlur(40)))
+    im.paste(Image.new('RGB', (W, H), (255,243,214)), (0, 0), blob.filter(ImageFilter.GaussianBlur(40)))
     d = ImageDraw.Draw(im); logo(d, 96, 64, 30)
     d.text((96, 190), label, font=font('Inter-SemiBold', 24), fill=ORANGE_D)
     return im
@@ -44,10 +52,13 @@ def side_caption(d, title, sub, num=None, rgba=True):
         d.text((96, y), l, font=font('Inter-Regular', 28), fill=c(GREY)); y += 40
 
 # --- Portada y separadores ---
-im = Image.new('RGB', (W, H), INK); d = ImageDraw.Draw(im); logo(d, 96, 92, 40, light=True)
+im = Image.new('RGB', (W, H), MIST); d = ImageDraw.Draw(im)
+for gx in range(0, W, 22):
+    for gy in range(0, H, 22): d.point((gx, gy), fill=(240,239,237))   # rejilla de puntos sutil
+logo(d, 96, 92, 40)
 for i, l in enumerate(['Webs rápidas y apps de gestión,', 'por dentro, en 60 segundos']):
-    d.text((96, 250 + i * 80), l, font=font('InterDisplay-Bold', 64), fill=WHITE)
-d.text((96, 440), 'Dos formas de digitalizar tu negocio, con tu logo y tus colores', font=font('Inter-Medium', 27), fill=(170,172,184))
+    d.text((96, 250 + i * 80), l, font=font('InterDisplay-Bold', 64), fill=INK)
+d.text((96, 440), 'Dos formas de digitalizar tu negocio, con tu logo y tus colores', font=font('Inter-Medium', 27), fill=GREY)
 d.rounded_rectangle((96, 540, 170, 546), 3, fill=ORANGE); im.save(f'{D}/title.png')
 
 for name, n, title, price in [('div_web', '1', 'Webs rápidas', 'Desde 250 € · pago único'),
@@ -89,8 +100,8 @@ for name, (label, t) in LOWER.items():
     ft, fl = font('InterDisplay-Bold', 30), font('Inter-SemiBold', 19)
     w = max(d.textlength(t, font=ft), d.textlength(label, font=fl)) + 56
     x0, y1 = 32, H - 28; y0 = y1 - 100
-    d.rounded_rectangle((x0, y0, x0 + w, y1), 18, fill=INK + (238,))
-    d.text((x0 + 28, y0 + 18), label, font=fl, fill=(251,146,60,255))
+    d.rounded_rectangle((x0, y0, x0 + w, y1), 12, fill=INK + (240,))
+    d.text((x0 + 28, y0 + 18), label, font=fl, fill=(251,191,36,255))
     d.text((x0 + 28, y0 + 46), t, font=ft, fill=(255,255,255,255))
     im.save(f'{D}/{name}.png')
 
@@ -120,11 +131,11 @@ d.text((96, 150), 'Con tu logo, tus colores y tu forma de trabajar.', font=font(
 for i, (t, p, n) in enumerate([('Web rápida', 'Desde 250 €', 'Pago único · alojamiento con HTTPS incluido'),
                               ('App de gestión', 'Desde 490 €', '+ 59 €/mes · nube, copias y soporte')]):
     x = 96 + i * 552
-    d.rounded_rectangle((x, 250, x + 520, 470), 24, fill=MIST)
+    d.rounded_rectangle((x, 250, x + 520, 470), 16, fill=MIST, outline=LINE, width=2)
     d.text((x + 32, 278), t, font=font('Inter-SemiBold', 26), fill=ORANGE_D)
     d.text((x + 32, 320), p, font=font('InterDisplay-Bold', 58), fill=INK)
     d.text((x + 32, 410), n, font=font('Inter-Regular', 22), fill=GREY)
-d.rounded_rectangle((96, 540, 96 + 560, 616), 38, fill=WA)
+d.rounded_rectangle((96, 540, 96 + 560, 616), 10, fill=WA)
 t = 'Cuéntanos qué necesitas por WhatsApp'; ft = font('Inter-SemiBold', 25)
 d.text((96 + 280 - d.textlength(t, font=ft) / 2, 563), t, font=ft, fill=WHITE)
 im.save(f'{D}/end.png')

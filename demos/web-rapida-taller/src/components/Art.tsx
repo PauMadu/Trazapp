@@ -54,8 +54,8 @@ export function Logo({ name, dark = false }: { name: string; dark?: boolean }) {
         <circle r="10" fill="none" stroke={dark ? '#16181d' : '#ffc20e'} strokeWidth="4" />
         <circle r="3" fill={dark ? '#16181d' : '#ffc20e'} />
       </svg>
-      <span className={`font-display text-xl leading-none font-bold tracking-tight uppercase ${dark ? 'text-white' : 'text-asphalt'}`}>
-        {first} <span className="text-signal-deep">{rest.join(' ')}</span>
+      <span className={`font-display text-lg leading-none font-extrabold tracking-tight ${dark ? 'text-white' : 'text-ink'}`}>
+        {first} <span className={dark ? 'text-primary' : 'text-accent-ink'}>{rest.join(' ')}</span>
       </span>
     </span>
   );

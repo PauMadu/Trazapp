@@ -66,7 +66,7 @@ function OrderCard({ order, onOpen }: { order: WorkOrder; onOpen: () => void }) 
   return (
     <button
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-slate-200 active:bg-slate-50"
+      className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm border border-line active:bg-slate-50"
     >
       <div className="min-w-0 flex-1">
         <div className="mb-2 flex flex-wrap items-center gap-2">
