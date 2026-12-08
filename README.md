@@ -73,7 +73,8 @@ Ejecuta en el SQL Editor, en orden:
 2. `supabase/migrations/20261129100100_rls_policies.sql`
 3. `supabase/migrations/20261130090000_work_orders_notes.sql`
 4. `supabase/migrations/20261201090000_admin_panel.sql`
-5. `supabase/seed.sql`: solo en proyectos de demo. Usuarios `*@reformascastellon.test`, contraseña `Demo1234!`.
+5. `supabase/migrations/20261208090000_security_hardening.sql`
+6. `supabase/seed.sql`: solo en proyectos de demo, **nunca en producción**. Usuarios `*@reformascastellon.test`, contraseña `Demo1234!`.
 
 Después:
 
@@ -82,6 +83,16 @@ supabase functions deploy create-employee
 ```
 
 Desactiva el registro público en Authentication → Sign In / Providers → *Allow new users to sign up*.
+
+### Tests de seguridad (RLS, Storage, manipulación de campos)
+
+Levantan Postgres, Auth, Storage y PostgREST en Docker en local (no tocan tu proyecto real), aplican las migraciones y el seed, y prueban lectura y escritura de cada tabla sin sesión, con un intruso, con otra empresa, con un trabajador y con el gerente:
+
+```bash
+bash supabase/tests/run-local-stack.sh
+node --test supabase/tests/security.test.mjs
+bash supabase/tests/run-local-stack.sh down
+```
 
 ## Despliegue en Firebase Hosting
 
@@ -94,7 +105,7 @@ npm run deploy                          # build + firebase deploy --only hosting
 
 `firebase.json` sirve la SPA reescribiendo todas las rutas a `/index.html`:
 - **Caché:** los assets con hash se cachean un año; `index.html`, `sw.js` y el manifest no se cachean, así cada despliegue llega al momento.
-- **Seguridad:** cabeceras `nosniff`, `X-Frame-Options`, HSTS, y `Permissions-Policy` con GPS y cámara solo para la propia app.
+- **Seguridad:** HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, una CSP sin `unsafe-inline` y `Permissions-Policy` que solo permite el GPS a la propia app (las fotos usan el selector nativo, no `getUserMedia`). Las fuentes se sirven desde el propio hosting (sin Google Fonts).
 
 **Un cliente nuevo:** crea un `.env.<cliente>` con sus claves y su `VITE_APP_NAME`, y compila con:
 

@@ -10,7 +10,6 @@ if (!styles.length || scripts.length !== 1) throw new Error(`Esperaba CSS y 1 sc
 const out = `<title>Trazapp Demo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0f172a">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <meta name="description" content="Demo interactiva de Trazapp: fichaje, partes de trabajo y material para pymes.">
 <style>${styles.join('\n')}</style>
 <div id="root"></div>

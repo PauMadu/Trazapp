@@ -122,7 +122,7 @@ export function ClockPage() {
           onClick={resume}
           busy={busy === 'resume'}
           disabled={!!busy}
-          className="bg-emerald-600 text-white"
+          className="bg-emerald-700 text-white"
           icon={<Play className="size-12" strokeWidth={2.5} />}
           label="Reanudar"
           hint={currentBreak ? `Llevas ${formatDuration(nowMs - new Date(currentBreak.started_at).getTime())} en pausa` : undefined}
@@ -198,7 +198,7 @@ function BigAction({
     >
       {busy ? <Spinner className="size-12" /> : <span aria-hidden>{icon}</span>}
       <span className="text-3xl font-extrabold">{label}</span>
-      {hint && <span className="px-4 text-base font-medium opacity-85">{hint}</span>}
+      {hint && <span className="px-4 text-base font-medium">{hint}</span>}
     </button>
   );
 }

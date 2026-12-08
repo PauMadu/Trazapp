@@ -62,10 +62,13 @@ Deno.serve(async (req) => {
     ? null
     : Number(body.hourly_rate);
 
-  if (!EMAIL_RE.test(email)) return json({ error: 'Email no válido' }, 400);
+  if (email.length > 254 || !EMAIL_RE.test(email)) return json({ error: 'Email no válido' }, 400);
   if (fullName.length < 2 || fullName.length > 120) return json({ error: 'Nombre no válido' }, 400);
-  if (password.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres' }, 400);
-  if (rate !== null && (!Number.isFinite(rate) || rate < 0)) return json({ error: 'Tarifa no válida' }, 400);
+  // bcrypt solo usa los primeros 72 bytes: más largo daría una falsa sensación de seguridad.
+  if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+    return json({ error: 'La contraseña debe tener entre 8 y 72 caracteres' }, 400);
+  }
+  if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 1000)) return json({ error: 'Tarifa no válida' }, 400);
 
   // 3. Alta con service_role. El trigger on_auth_user_created crea el perfil.
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {

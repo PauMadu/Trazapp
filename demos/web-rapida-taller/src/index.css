@@ -8,7 +8,7 @@
 
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, sans-serif;
 
   --color-canvas: #F9F8F6;
   --color-surface: #FFFFFF;

@@ -149,7 +149,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (s: AdminSection) =>
                         <MapPin className="size-4" />
                       </a>
                     )}
-                    <span className={`tabular ml-auto w-16 text-right font-semibold ${state === 'absent' ? 'text-slate-300' : 'text-slate-900'}`}>
+                    <span className={`tabular ml-auto w-16 text-right font-semibold ${state === 'absent' ? 'text-slate-400' : 'text-slate-900'}`}>
                       {formatHM(worked)}
                     </span>
                   </div>

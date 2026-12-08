@@ -28,9 +28,9 @@ function DomainArt() {
   return (
     <svg viewBox="0 0 200 120" className="h-32 w-auto sm:h-36" aria-hidden>
       <rect x="18" y="44" width="164" height="34" rx="8" fill="#fff" stroke="#E5E7EB" strokeWidth="2" />
-      <text x="32" y="66" fontFamily="DM Sans, sans-serif" fontSize="14" fill="#4B5563">tunegocio</text>
-      <text x="101" y="66" fontFamily="DM Sans, sans-serif" fontSize="14" fontWeight="700" fill="#047857" className="transition-opacity duration-300 group-hover:opacity-0">.trazapp.es</text>
-      <text x="101" y="66" fontFamily="DM Sans, sans-serif" fontSize="14" fontWeight="700" fill="#B45309" className="opacity-0 transition-opacity duration-300 group-hover:opacity-100">.es</text>
+      <text x="32" y="66" fontFamily="DM Sans Variable, DM Sans, sans-serif" fontSize="14" fill="#4B5563">tunegocio</text>
+      <text x="101" y="66" fontFamily="DM Sans Variable, DM Sans, sans-serif" fontSize="14" fontWeight="700" fill="#047857" className="transition-opacity duration-300 group-hover:opacity-0">.trazapp.es</text>
+      <text x="101" y="66" fontFamily="DM Sans Variable, DM Sans, sans-serif" fontSize="14" fontWeight="700" fill="#B45309" className="opacity-0 transition-opacity duration-300 group-hover:opacity-100">.es</text>
       <path d="M100 30v-8M88 33l-4-6M112 33l4-6" stroke="#D97706" strokeWidth="2" strokeLinecap="round" className="opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
     </svg>
   );

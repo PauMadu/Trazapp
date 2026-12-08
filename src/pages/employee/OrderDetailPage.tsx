@@ -332,7 +332,7 @@ function StatusButton({
 }: {
   active: boolean; busy: boolean; onClick: () => void; label: string; icon?: ReactNode; tone?: 'brand' | 'success';
 }) {
-  const base = tone === 'success' ? 'bg-emerald-600 text-white active:bg-emerald-700' : '';
+  const base = tone === 'success' ? 'bg-emerald-700 text-white active:bg-emerald-800' : '';
   const cls = active
     ? 'bg-brand text-brand-fg ring-2 ring-brand'
     : base || 'bg-slate-100 text-slate-800 active:bg-slate-200';

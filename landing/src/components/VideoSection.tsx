@@ -56,7 +56,7 @@ export function VideoSection() {
                 type="button"
                 onClick={() => setPlaying(true)}
                 className="group absolute inset-0 size-full"
-                aria-label={video ? 'Reproducir vídeo de la demo' : 'Vídeo de la demo (próximamente)'}
+                aria-label={video ? 'Reproducir vídeo: Web rápida y app de gestión · 1 min' : 'Vídeo de la demo (próximamente)'}
               >
                 <img src={webTaller} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-left-top opacity-50 transition-transform duration-700 group-hover:scale-[1.02]" />
                 <span className="absolute inset-0 bg-gradient-to-t from-forest/80 via-forest/30 to-transparent" />

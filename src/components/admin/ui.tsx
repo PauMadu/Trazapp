@@ -68,7 +68,8 @@ export function Panel({ title, actions, children, className = '', bodyClass = 'p
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={bodyClass}>{children}</div>
+      {/* tabIndex: una tabla que se desplaza en horizontal debe poder moverse con el teclado */}
+      <div className={bodyClass} tabIndex={bodyClass.includes('overflow') ? 0 : undefined}>{children}</div>
     </section>
   );
 }
@@ -117,7 +118,7 @@ export function Badge({ tone = 'slate', children }: { tone?: Tone; children: Rea
   return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold ${TONES[tone]}`}>{children}</span>;
 }
 
-const AVATAR_COLORS = ['bg-sky-600', 'bg-violet-600', 'bg-emerald-600', 'bg-rose-600', 'bg-amber-600', 'bg-teal-600', 'bg-indigo-600'];
+const AVATAR_COLORS = ['bg-sky-700', 'bg-violet-700', 'bg-emerald-700', 'bg-rose-700', 'bg-amber-700', 'bg-teal-700', 'bg-indigo-700']; // tono 700: iniciales blancas ≥ 5:1
 
 export function Avatar({ name, size = 'size-9' }: { name: string; size?: string }) {
   const hash = [...name].reduce((a, c) => a + c.charCodeAt(0), 0);

@@ -12,6 +12,8 @@
     "deploy": "npm run build && npx -y firebase-tools deploy --only hosting"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

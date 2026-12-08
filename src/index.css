@@ -18,8 +18,8 @@
   --color-slate-100: #f4f4f5;
   --color-slate-200: #e4e4e7;
   --color-slate-300: #d4d4d8;
-  --color-slate-400: #a1a1aa;
-  --color-slate-500: #71717a;
+  --color-slate-400: #6b6b73; /* zinc-400 daba 2,6:1: texto secundario ≥ 4,8:1 sobre blanco y grises claros (WCAG AA) */
+  --color-slate-500: #5f5f67;
   --color-slate-600: #52525b;
   --color-slate-700: #3f3f46;
   --color-slate-800: #27272a;
@@ -32,7 +32,7 @@
   --color-brand-fg: var(--brand-fg);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: color-mix(in oklab, var(--brand) 12%, white);
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

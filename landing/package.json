@@ -12,6 +12,8 @@
     "deploy": "npm run build && npx -y firebase-tools deploy --only hosting"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.87.0",
     "qrcode-generator": "^2.0.4",

@@ -69,6 +69,20 @@ export function LoginPage() {
             {busy ? <Spinner /> : <LogIn className="size-6" aria-hidden />} Entrar
           </button>
         </form>
+
+        {/* Información al trabajador (art. 13 RGPD y art. 90 LOPDGDD: geolocalización) */}
+        <details className="mt-8 rounded-xl border border-slate-200 bg-white p-4 text-base text-slate-700">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-slate-900">¿Qué datos guarda esta app?</summary>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            <li>Tu nombre, tu email y tus horas de entrada, salida y pausas (registro de jornada obligatorio, se conserva 4 años).</li>
+            <li>Tu ubicación aproximada <strong>solo al fichar la entrada</strong> y si das permiso. Sin permiso puedes fichar igual.</li>
+            <li>Los partes de trabajo, sus fotos y el material que apuntes. No fotografíes a personas.</li>
+          </ul>
+          <p className="mt-3">
+            Solo los ves tú y la gerencia de tu empresa, que es la responsable de tus datos. Se guardan en servidores de la Unión
+            Europea. Para consultarlos, corregirlos o borrarlos, pídelo a tu empresa.
+          </p>
+        </details>
       </div>
     </main>
   );

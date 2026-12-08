@@ -169,7 +169,7 @@ const REVIEWS = [
 
 function Stars({ value, className = 'size-5' }: { value: number; className?: string }) {
   return (
-    <span className="flex" aria-label={`${String(value).replace('.', ',')} de 5 estrellas`}>
+    <span className="flex" role="img" aria-label={`${String(value).replace('.', ',')} de 5 estrellas`}>
       {Array.from({ length: 5 }, (_, i) => (
         <Star key={i} className={`${className} ${i < Math.round(value) ? 'fill-primary text-primary' : 'text-line'}`} aria-hidden />
       ))}

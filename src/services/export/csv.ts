@@ -9,7 +9,8 @@ type Cell = string | number | null | undefined;
 export function toCsv(header: string[], rows: Cell[][]): string {
   const esc = (v: Cell) => {
     if (v === null || v === undefined) return '';
-    const s = typeof v === 'number' ? String(v).replace('.', ',') : v;
+    // Texto que empieza por = + - @ (o tab/CR) se antepone con ' para que Excel no lo ejecute como fórmula.
+    const s = typeof v === 'number' ? String(v).replace('.', ',') : v.replace(/^[=+\-@\t\r]/, "'$&");
     return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [header, ...rows].map((r) => r.map(esc).join(';')).join('\r\n');

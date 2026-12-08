@@ -13,6 +13,8 @@
     "build:artifact": "vite build -c vite.artifact.config.ts && node scripts/artifact-fragment.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.119.2",
     "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
@@ -31,5 +33,10 @@
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.3"
+    }
   }
 }

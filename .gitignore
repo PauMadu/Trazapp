@@ -10,3 +10,4 @@ dev-dist
 .firebase/
 .firebaserc
 dist-artifact
+supabase/tests/.keys.env
