@@ -91,6 +91,7 @@ Levantan Postgres, Auth, Storage y PostgREST en Docker en local (no tocan tu pro
 ```bash
 bash supabase/tests/run-local-stack.sh
 node --test supabase/tests/security.test.mjs
+node --test tests/*.test.mjs        # export CSV sin fórmulas
 bash supabase/tests/run-local-stack.sh down
 ```
 
