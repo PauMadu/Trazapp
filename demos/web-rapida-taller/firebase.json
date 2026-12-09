@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "target": "taller",
     "public": "dist",
     "ignore": [
       "firebase.json",

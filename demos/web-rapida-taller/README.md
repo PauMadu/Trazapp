@@ -22,6 +22,6 @@ Web de negocio local para enseñar a clientes que solo quieren una página web:
 npm install
 npm run dev              # desarrollo
 npm run build            # producción en dist/
-npm run deploy           # build + Firebase Hosting (requiere .firebaserc)
+npm run deploy           # build + Firebase Hosting (requiere .firebaserc con el target «taller»: firebase target:apply hosting taller <sitio>)
 npm run build:artifact   # un único HTML en dist-artifact/ (para enviar o previsualizar)
 ```

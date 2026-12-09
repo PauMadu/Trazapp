@@ -24,7 +24,7 @@ Las capturas de `src/assets/` son de las demos reales: regenéralas si cambias e
 npm install
 npm run dev
 npm run build            # dist/
-npm run deploy           # build + Firebase Hosting (requiere .firebaserc)
+npm run deploy           # build + Firebase Hosting (requiere .firebaserc con el target «landing»: firebase target:apply hosting landing <sitio>)
 npm run build:artifact   # un único HTML en dist-artifact/
 ```
 
