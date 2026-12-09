@@ -74,7 +74,8 @@ Ejecuta en el SQL Editor, en orden:
 3. `supabase/migrations/20261130090000_work_orders_notes.sql`
 4. `supabase/migrations/20261201090000_admin_panel.sql`
 5. `supabase/migrations/20261208090000_security_hardening.sql`
-6. `supabase/seed.sql`: solo en proyectos de demo, **nunca en producción**. Usuarios `*@reformascastellon.test`, contraseña `Demo1234!`.
+6. `supabase/migrations/20261209090000_security_followups.sql`
+7. `supabase/seed.sql`: solo en proyectos de demo, **nunca en producción**. Usuarios `*@reformascastellon.test`, contraseña `Demo1234!`.
 
 Después:
 

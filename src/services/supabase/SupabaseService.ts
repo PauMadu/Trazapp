@@ -12,7 +12,8 @@ const BRANDING_BUCKET = 'branding';
 const ORDER_COLUMNS =
   'id, title, client_name, address, assigned_to, status, description, work_notes, scheduled_date, hours_worked, photo_urls, completed_at, created_at';
 const COMPANY_COLUMNS = 'id, name, logo_url, primary_color, tax_id, weekly_hours';
-const ITEM_COLUMNS = 'id, name, sku, quantity, min_stock_alert, unit, supplier, unit_cost';
+// Coste y proveedor no se leen de la tabla: solo el gerente, por la vista inventory_costs.
+const ITEM_COLUMNS = 'id, name, sku, quantity, min_stock_alert, unit';
 const ENTRY_COLUMNS =
   'id, user_id, clock_in, clock_out, status, lat, lng, notes, time_breaks(id, time_entry_id, started_at, ended_at)';
 const PAGE = 1000; // límite de filas por petición de PostgREST en Supabase
@@ -34,6 +35,7 @@ const mapItem = (r: Record<string, unknown>): InventoryItem => ({
   ...(r as unknown as InventoryItem),
   quantity: Number(r.quantity),
   min_stock_alert: Number(r.min_stock_alert),
+  supplier: (r.supplier as string | null | undefined) ?? null,
   unit_cost: num(r.unit_cost),
 });
 
@@ -245,7 +247,23 @@ export class SupabaseService implements DataService {
     const rows = await fetchAll<Record<string, unknown>>((from, to) =>
       this.sb.from('inventory_items').select(ITEM_COLUMNS).order('name').order('id').range(from, to),
     );
-    return rows.map(mapItem);
+    return this.withCosts(rows.map(mapItem));
+  }
+
+  /** Añade coste y proveedor (solo el gerente puede leerlos). */
+  private async withCosts(items: InventoryItem[]): Promise<InventoryItem[]> {
+    if (this.me.profile.role !== 'admin' || items.length === 0) return items;
+    const costs =
+      items.length === 1
+        ? check(await this.sb.from('inventory_costs').select('id, supplier, unit_cost').eq('id', items[0].id))
+        : await fetchAll<{ id: string; supplier: string | null; unit_cost: unknown }>((from, to) =>
+            this.sb.from('inventory_costs').select('id, supplier, unit_cost').order('id').range(from, to),
+          );
+    const byId = new Map((costs ?? []).map((c) => [c.id, c]));
+    return items.map((i) => {
+      const c = byId.get(i.id);
+      return c ? { ...i, supplier: c.supplier, unit_cost: num(c.unit_cost) } : i;
+    });
   }
 
   // ======================= Panel de administración =======================
@@ -337,15 +355,14 @@ export class SupabaseService implements DataService {
   }
 
   async createItem(input: InventoryInput): Promise<InventoryItem> {
-    return mapItem(
-      check(await this.sb.from('inventory_items').insert(input).select(ITEM_COLUMNS).single()) as Record<string, unknown>,
-    );
+    const row = check(await this.sb.from('inventory_items').insert(input).select(ITEM_COLUMNS).single());
+    return (await this.withCosts([mapItem(row as Record<string, unknown>)]))[0];
   }
 
   async updateItem(id: string, patch: Partial<InventoryInput>): Promise<InventoryItem> {
     const row = check(await this.sb.from('inventory_items').update(patch).eq('id', id).select(ITEM_COLUMNS).maybeSingle());
     if (!row) throw new Error('No se encontró el producto.');
-    return mapItem(row as Record<string, unknown>);
+    return (await this.withCosts([mapItem(row as Record<string, unknown>)]))[0];
   }
 
   async deleteItem(id: string) {

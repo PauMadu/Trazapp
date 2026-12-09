@@ -232,6 +232,7 @@ export type Database = {
     Views: {
       v_time_entries_summary: { Row: TimeEntrySummaryRow; Relationships: [] };
       v_low_stock: { Row: LowStockRow; Relationships: [] };
+      inventory_costs: { Row: { id: string; supplier: string | null; unit_cost: number | null }; Relationships: [] };
     };
     Functions: { [_ in never]: never };
     Enums: {

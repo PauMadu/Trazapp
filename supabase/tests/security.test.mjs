@@ -74,7 +74,7 @@ test('preparación: actores y datos', async () => {
   const suffix = uid();
   await adminCreateUser(`gerente-${suffix}@otra.test`, { company_id: CO_B, role: 'admin', full_name: 'Gerente B' });
   T.otherAdmin = await login(`gerente-${suffix}@otra.test`);
-  ITEM_B = (await rest('inventory_items', { token: T.otherAdmin, method: 'POST', body: { name: 'Material B' } })).data[0].id;
+  ITEM_B = (await rest('inventory_items?select=id', { token: T.otherAdmin, method: 'POST', body: { name: 'Material B' } })).data[0].id;
 
   // Alguien que se registra por su cuenta (sin empresa), intentando colarse como admin de A
   const email = `intruso-${uid()}@mail.test`;
@@ -125,7 +125,7 @@ test('gerente de otra empresa: no ve ni toca nada de la empresa A', async () => 
   assert.ok(denied(await rest(`profiles?id=eq.${JAVIER}`, { token: T.otherAdmin, method: 'PATCH', body: { role: 'admin' } })));
   assert.ok(denied(await rest(`work_orders?id=eq.${ORDER_JAVIER}`, { token: T.otherAdmin, method: 'PATCH', body: { title: 'X' } })));
   assert.ok(denied(await rest(`work_orders?id=eq.${ORDER_JAVIER}`, { token: T.otherAdmin, method: 'DELETE' })));
-  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}`, { token: T.otherAdmin, method: 'PATCH', body: { quantity: 0 } })));
+  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.otherAdmin, method: 'PATCH', body: { quantity: 0 } })));
   // Insertar apuntando a la empresa A (company_id falso) o a un parte/material de A
   assert.ok((await rest('work_orders', { token: T.otherAdmin, method: 'POST', body: { company_id: CO_A, title: 'Falso', client_name: 'Falso' } })).status >= 400);
   assert.ok((await rest('stock_movements', { token: T.otherAdmin, method: 'POST', body: { item_id: ITEM_A, quantity_used: 5 } })).status >= 400);
@@ -229,8 +229,8 @@ test('admin: textos y listas con límite también para el gerente', async () => 
   const big = 'x'.repeat(200_000);
   assert.ok((await rest(`work_orders?id=eq.${ORDER_JAVIER}`, { token: T.admin, method: 'PATCH', body: { description: big } })).status >= 400, 'description sin límite');
   assert.ok((await rest(`work_orders?id=eq.${ORDER_JAVIER}`, { token: T.admin, method: 'PATCH', body: { address: big } })).status >= 400, 'address sin límite');
-  assert.ok((await rest(`inventory_items?id=eq.${ITEM_A}`, { token: T.admin, method: 'PATCH', body: { unit: big } })).status >= 400, 'unit sin límite');
-  assert.ok((await rest(`inventory_items?id=eq.${ITEM_A}`, { token: T.admin, method: 'PATCH', body: { sku: big } })).status >= 400, 'sku sin límite');
+  assert.ok((await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.admin, method: 'PATCH', body: { unit: big } })).status >= 400, 'unit sin límite');
+  assert.ok((await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.admin, method: 'PATCH', body: { sku: big } })).status >= 400, 'sku sin límite');
   assert.ok((await rest(`companies?id=eq.${CO_A}`, { token: T.admin, method: 'PATCH', body: { logo_url: 'javascript:alert(1)' } })).status >= 400, 'logo_url javascript:');
   assert.ok((await rest(`companies?id=eq.${CO_A}`, { token: T.admin, method: 'PATCH', body: { logo_url: 'https://x.test/' + big } })).status >= 400, 'logo_url enorme');
   // lo normal sigue funcionando
@@ -241,9 +241,9 @@ test('admin: textos y listas con límite también para el gerente', async () => 
 
 test('empleado: inventario solo lectura y consumo solo en su parte abierto', async () => {
   assert.ok(rows(await rest('inventory_items?select=id', { token: T.javier })).length > 0);
-  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}`, { token: T.javier, method: 'PATCH', body: { quantity: 9999 } })));
-  assert.ok((await rest('inventory_items', { token: T.javier, method: 'POST', body: { name: 'Robado' } })).status >= 400);
-  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}`, { token: T.javier, method: 'DELETE' })));
+  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.javier, method: 'PATCH', body: { quantity: 9999 } })));
+  assert.ok((await rest('inventory_items?select=id', { token: T.javier, method: 'POST', body: { name: 'Robado' } })).status >= 400);
+  assert.ok(denied(await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.javier, method: 'DELETE' })));
   const ok = await rest('stock_movements', { token: T.javier, method: 'POST', body: { work_order_id: ORDER_JAVIER, item_id: ITEM_A, quantity_used: 1 } });
   assert.equal(ok.status, 201, JSON.stringify(ok.data));
   const bad = [
@@ -253,10 +253,28 @@ test('empleado: inventario solo lectura y consumo solo en su parte abierto', asy
     { work_order_id: ORDER_JAVIER, item_id: ITEM_B, quantity_used: 1 },           // material de otra empresa
     { work_order_id: ORDER_JAVIER, item_id: ITEM_A, quantity_used: 1, user_id: MARCOS },
     { work_order_id: ORDER_JAVIER, item_id: ITEM_A, quantity_used: 1, notes: 'x'.repeat(10000) },
+    { work_order_id: ORDER_JAVIER, item_id: ITEM_A, quantity_used: 1001 },        // vaciar el stock de golpe
   ];
   for (const body of bad) assert.ok((await rest('stock_movements', { token: T.javier, method: 'POST', body })).status >= 400, JSON.stringify(body).slice(0, 80));
   assert.ok(denied(await rest(`stock_movements?id=eq.${ok.data[0].id}`, { token: T.javier, method: 'PATCH', body: { quantity_used: 100 } })));
   assert.ok(denied(await rest(`stock_movements?id=eq.${ok.data[0].id}`, { token: T.javier, method: 'DELETE' })));
+});
+
+test('coste y proveedor del material: solo el gerente', async () => {
+  for (const tok of [T.javier, T.marcos]) {
+    assert.ok((await rest('inventory_items?select=id,unit_cost', { token: tok })).status >= 400, 'empleado lee el coste');
+    assert.ok((await rest('inventory_items?select=id,supplier', { token: tok })).status >= 400, 'empleado lee el proveedor');
+    assert.ok((await rest('inventory_items?select=*', { token: tok })).status >= 400, 'empleado lee todas las columnas');
+    assert.equal(rows(await rest('inventory_costs?select=*', { token: tok })).length, 0, 'empleado lee la vista de costes');
+  }
+  assert.ok(denied(await rest('inventory_costs?select=*')), 'anon lee la vista de costes');
+  // Lo normal sigue funcionando: el gerente escribe en la tabla y lee por la vista.
+  assert.equal(rows(await rest(`inventory_items?id=eq.${ITEM_A}&select=id`, { token: T.admin, method: 'PATCH', body: { unit_cost: 3.5, supplier: 'Proveedor A' } })).length, 1);
+  const mine = rows(await rest(`inventory_costs?id=eq.${ITEM_A}&select=*`, { token: T.admin }));
+  assert.deepEqual([mine[0]?.supplier, Number(mine[0]?.unit_cost)], ['Proveedor A', 3.5]);
+  assert.equal(rows(await rest(`inventory_costs?id=eq.${ITEM_A}&select=*`, { token: T.otherAdmin })).length, 0, 'otra empresa lee costes');
+  assert.ok((await rest(`inventory_costs?id=eq.${ITEM_A}`, { token: T.admin, method: 'PATCH', body: { unit_cost: 0 } })).status >= 400, 'la vista es solo lectura');
+  assert.ok(rows(await rest('inventory_items?select=id,name,quantity,unit', { token: T.javier })).length > 0, 'empleado ya no ve el material');
 });
 
 test('auditoría: nadie la escribe; solo el gerente la lee', async () => {
@@ -309,6 +327,14 @@ test('storage work-files: fotos privadas por empresa y parte', async () => {
     (await get('work-files', mine, T.admin)).status === 200, 'compañero borra foto');
   const put = await http(STORAGE, `/object/work-files/${mine}`, { token: T.marcos, method: 'PUT', body: png, headers: { 'Content-Type': 'image/png' } });
   assert.ok(put.status >= 400, 'compañero sobrescribe foto');
+  // Fotos sin asociar al parte: como mucho 40 archivos por parte.
+  let ok = 0, last;
+  for (let i = 0; i < 45; i++) {
+    last = await up('work-files', `${CO_A}/${ORDER_JAVIER}/n-${i}-${uid()}.png`, T.javier);
+    if (last.status !== 200) break;
+    ok++;
+  }
+  assert.ok(ok > 0 && ok < 40 && last.status >= 400, `sin tope de archivos por parte (${ok} subidas)`);
 });
 
 test('storage branding: solo el gerente sube imágenes de su empresa; lectura pública', async () => {
