@@ -14,6 +14,8 @@ grant select (id, company_id, name, sku, quantity, min_stock_alert, unit, create
   on public.inventory_items to authenticated;
 
 -- La vista se ejecuta con los permisos de su dueño, así que filtra ella misma.
+-- El «Security Advisor» de Supabase la marcará como «security definer view»: es a
+-- propósito. NO la pases a security_invoker: el gerente dejaría de ver los costes.
 create view public.inventory_costs with (security_barrier = true) as
   select id, supplier, unit_cost
   from public.inventory_items

@@ -1,7 +1,7 @@
 # Publica en Firebase Hosting (proyecto trazapp-103) solo cuando se lanza a mano:
 # GitHub → Actions → «Publicar» → Run workflow, o Claude tras pedirte confirmación.
-# Clave: secreto FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 (lo crea `firebase init hosting:github`;
-# cuenta de servicio con permiso solo de Hosting).
+# Clave: secreto FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 (lo crea `firebase init hosting:github`).
+# Revisa sus roles en Google Cloud → IAM: basta con «Administrador de Firebase Hosting».
 name: Publicar
 
 on:

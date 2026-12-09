@@ -30,7 +30,8 @@ export function AddMaterialSheet({
   }, [open]);
 
   const qtyValue = Number(qty.replace(',', '.'));
-  const qtyValid = Number.isFinite(qtyValue) && qtyValue > 0;
+  const tooMuch = qtyValue > MAX_QTY; // mismo tope que la base de datos para un trabajador
+  const qtyValid = Number.isFinite(qtyValue) && qtyValue > 0 && !tooMuch;
   const remaining = selected ? selected.quantity - (qtyValid ? qtyValue : 0) : 0;
 
   async function add() {
@@ -120,6 +121,13 @@ export function AddMaterialSheet({
             </Stepper>
           </div>
 
+          {tooMuch && (
+            <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-base text-amber-900">
+              <TriangleExclamationPoint className="mt-0.5 size-5 shrink-0" aria-hidden />
+              Como mucho {formatQty(MAX_QTY)} {selected.unit} por apunte. Si has usado más, añádelo en varias veces o avisa a la oficina.
+            </p>
+          )}
+
           {qtyValid && remaining <= selected.min_stock_alert && (
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-base text-amber-900">
               <TriangleExclamationPoint className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -141,4 +149,5 @@ export function AddMaterialSheet({
   );
 }
 
+const MAX_QTY = 1000;
 const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', ',');
