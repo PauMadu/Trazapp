@@ -45,11 +45,11 @@ until curl -sf localhost:9999/health >/dev/null; do sleep 1; done
 until curl -sf localhost:5000/status >/dev/null; do sleep 1; done
 
 for f in supabase/migrations/*.sql supabase/seed.sql; do
-  echo "· $f"; psql "$PG" -v ON_ERROR_STOP=1 -q -f "$f" 2>&1 | grep -v NOTICE || true
+  echo "· $f"; out=$(psql "$PG" -v ON_ERROR_STOP=1 -q -f "$f" 2>&1) || { echo "$out"; exit 1; }  # una migración rota para el script
 done
 
 docker run -d --name sbrest --network sbnet -p 3000:3000 \
   -e PGRST_DB_URI="postgres://authenticator:postgres@sbdb:5432/postgres" -e PGRST_DB_SCHEMAS=public,graphql_public \
   -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=$JWT postgrest/postgrest:v12.2.12 >/dev/null
-until curl -s -o /dev/null localhost:3000/; do sleep 1; done
+until curl -sf -o /dev/null localhost:3000/; do sleep 1; done  # -f: espera a que deje de dar 503 (caché del esquema)
 echo "Pila lista: Auth :9999 · REST :3000 · Storage :5000 · Postgres :54322"

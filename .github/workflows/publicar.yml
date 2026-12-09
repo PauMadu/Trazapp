@@ -1,6 +1,7 @@
 # Publica en Firebase Hosting (proyecto trazapp-103) solo cuando se lanza a mano:
 # GitHub → Actions → «Publicar» → Run workflow, o Claude tras pedirte confirmación.
-# Clave: secreto FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 (lo crea `firebase init hosting:github`).
+# Clave: secreto FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 (lo crea `firebase init hosting:github`;
+# cuenta de servicio con permiso solo de Hosting).
 name: Publicar
 
 on:
@@ -62,11 +63,13 @@ jobs:
             echo '{"projects":{"default":"trazapp-103"}}' > .firebaserc
           fi
       - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 }}
-          projectId: trazapp-103
-          channelId: live
-          entryPoint: ${{ matrix.dir }}
-          target: ${{ matrix.target }}
+        name: Publicar en Firebase Hosting
+        # firebase-tools con versión fija (sin acciones de terceros que reciban la clave).
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 }}
+          ONLY: ${{ matrix.target && format('hosting:{0}', matrix.target) || 'hosting' }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx -y firebase-tools@15.38.1 deploy --only "$ONLY" --project trazapp-103 --non-interactive
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
