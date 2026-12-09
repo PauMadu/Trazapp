@@ -3,12 +3,12 @@ import { ArrowRight, Lock, Palette, ShieldCheck, Smartphone } from 'lucide-react
 import { MSG } from '../config';
 import { EASE, rise, stagger } from '../lib/motion';
 import { ActionLink, WhatsAppButton, inner } from './ui';
-import { LiveDemo } from './LiveDemo';
+import appFichar from '../assets/app-fichar.webp';
 
 export function Hero() {
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
-  // Parallax suave de la tarjeta al bajar (en su propio contenedor: no choca con la inclinación 3D).
+  // Parallax suave del móvil al bajar (en su propio contenedor: no choca con la inclinación 3D).
   const parallax = useTransform(scrollY, [0, 700], [0, -56]);
 
   return (
@@ -71,7 +71,7 @@ export function Hero() {
         </m.div>
 
         <m.div style={{ y: reduce ? 0 : parallax }} className="relative min-w-0">
-          {/* Halo radial muy suave (#047857 al 6 %) detrás de la tarjeta; el fondo sigue siendo liso */}
+          {/* Halo radial muy suave (#047857 al 6 %) detrás del móvil; el fondo sigue siendo liso */}
           <div
             aria-hidden
             className="pointer-events-none absolute top-1/2 left-1/2 size-[44rem] -translate-x-1/2 -translate-y-1/2 rounded-full"
@@ -83,7 +83,17 @@ export function Hero() {
             transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
             className="relative"
           >
-            <LiveDemo />
+            {/* Captura fija de la app real: la demo interactiva vive en la sección de apps. */}
+            <div className="mx-auto w-[min(17rem,72%)] overflow-hidden rounded-[2.2rem] border-[7px] border-ink bg-ink shadow-[0_30px_60px_-24px_rgb(24_24_27/0.35)]">
+              <img
+                src={appFichar}
+                alt="App de Trazapp en el móvil: pantalla de fichaje con la jornada en curso y los botones Pausar y Finalizar jornada"
+                width={780}
+                height={1328}
+                fetchPriority="high"
+                className="block h-auto w-full rounded-[1.7rem]"
+              />
+            </div>
           </m.div>
         </m.div>
       </div>
