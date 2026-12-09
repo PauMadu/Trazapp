@@ -10,6 +10,15 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      // Solo la demo pública (build --mode demo) lleva vista previa para WhatsApp y redes.
+      mode === 'demo' && {
+        name: 'og-demo',
+        transformIndexHtml: () => [
+          ['og:type', 'website'], ['og:title', 'Demo de Trazapp · App de gestión'],
+          ['og:description', 'Ficha, rellena partes con fotos y descuenta material. Pruébalo sin registro.'],
+          ['og:image', 'https://trazapp-103.web.app/og-demo.jpg'], ['og:image:width', '1200'], ['og:image:height', '630'],
+        ].map(([property, content]) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' as const })),
+      },
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',

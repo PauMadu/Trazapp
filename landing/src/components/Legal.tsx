@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { LEGAL } from '../config';
+import { LEGAL, SITE_URL } from '../config';
 import { Logo, inner } from './ui';
 
 export const LEGAL_PAGES = { '/aviso-legal': 'Aviso legal', '/privacidad': 'Política de privacidad' } as const;
@@ -111,7 +111,8 @@ export function LegalPage({ path }: { path: LegalPath }) {
   const title = LEGAL_PAGES[path];
   useEffect(() => {
     document.title = `${title} · Trazapp`;
-  }, [title]);
+    document.querySelector('link[rel=canonical]')?.setAttribute('href', SITE_URL + path);
+  }, [title, path]);
 
   return (
     <>

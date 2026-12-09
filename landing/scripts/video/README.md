@@ -20,7 +20,9 @@ W=/tmp/video-trazapp && mkdir -p $W
 node landing/scripts/video/record.cjs $W      # graba las 4 escenas (Playwright)
 python3 landing/scripts/video/cards.py $W     # portada, separadores, rótulos, WhatsApp, cierre
 python3 landing/scripts/video/compose.py $W   # montaje con ffmpeg
-cp $W/demo-trazapp.mp4 landing/public/
+# compresión final (~0,8 MB: las tres webs comparten la cuota diaria de Firebase)
+ffmpeg -y -i $W/demo-trazapp.mp4 -an -vf fps=24 -c:v libx264 -preset veryslow -crf 35 -tune animation \
+  -pix_fmt yuv420p -movflags +faststart landing/public/demo-trazapp.mp4
 ```
 
 Necesita Playwright, Pillow y ffmpeg con libx264. Las tipografías (OFL) van incluidas en `fonts/`.

@@ -7,6 +7,9 @@ import dfAppAgenda from './assets/df-app-agenda.webp';
 
 // --- Enlaces ---------------------------------------------------------------------
 
+/** URL pública de la landing (canonical). Si cambia, también en index.html, public/robots.txt y public/sitemap.xml. */
+export const SITE_URL = 'https://trazapp-landing.web.app';
+
 /** Demo #1 · App de gestión. Pega aquí la URL de Firebase Hosting (también alimenta el QR). */
 export const DEMO_APP_URL = 'https://trazapp-103.web.app';
 
