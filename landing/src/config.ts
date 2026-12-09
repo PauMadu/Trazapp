@@ -8,13 +8,13 @@ import dfAppAgenda from './assets/df-app-agenda.webp';
 // --- Enlaces ---------------------------------------------------------------------
 
 /** Demo #1 · App de gestión. Pega aquí la URL de Firebase Hosting (también alimenta el QR). */
-export const DEMO_APP_URL = 'https://claude.ai/artifact/UQk8TpsfJYRQcQtiKJQobT'; // ← p. ej. https://demo-app.trazapp.es
+export const DEMO_APP_URL = 'https://trazapp-103.web.app';
 
 /** Demo #2 · Web rápida (Neumáticos Garbí). */
-export const DEMO_WEB_URL = 'https://claude.ai/artifact/6mFKsx1VjDQpHQDTQJseNC'; // ← p. ej. https://demo-web.trazapp.es
+export const DEMO_WEB_URL = 'https://trazapp-taller.web.app';
 
 /** Tu WhatsApp sin "+" ni espacios (p. ej. '34600111222'). Vacío: se abre el mensaje y se elige el chat. */
-export const WHATSAPP_NUMBER = '';
+export const WHATSAPP_NUMBER = '34622261573';
 
 /** Vídeo de 60 s: enlace de YouTube o .mp4 en /public. Vacío = portada con play. */
 export const VIDEO_URL = 'demo-trazapp.mp4';
