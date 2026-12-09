@@ -87,6 +87,8 @@ Desactiva el registro público en Authentication → Sign In / Providers → *Al
 
 ### Tests de seguridad (RLS, Storage, manipulación de campos)
 
+En GitHub se ejecutan solos en cada cambio (workflow «Comprobaciones», `.github/workflows/ci.yml`), junto con la compilación de las tres webs y `npm audit`. Para lanzarlos en local:
+
 Levantan Postgres, Auth, Storage y PostgREST en Docker en local (no tocan tu proyecto real), aplican las migraciones y el seed, y prueban lectura y escritura de cada tabla sin sesión, con un intruso, con otra empresa, con un trabajador y con el gerente:
 
 ```bash
