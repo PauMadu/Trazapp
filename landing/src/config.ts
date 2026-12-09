@@ -24,7 +24,7 @@ export const VIDEO_URL = 'demo-trazapp.mp4';
 export const LEGAL = {
   titular: 'Pau Madueño Sánchez',
   nif: '26599174L',
-  email: 'trazapp@gmail.com',
+  email: 'trazapp.cs@gmail.com',
   domicilio: '', // pendiente: la LSSI exige un domicilio; se muestra en cuanto se rellene
   ciudad: 'Castelló de la Plana',
   actualizado: '9 de diciembre de 2026',
