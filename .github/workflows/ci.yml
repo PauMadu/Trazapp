@@ -1,0 +1,56 @@
+# Comprobaciones en cada cambio: compila las tres webs, audita dependencias y pasa
+# los tests (CSV y seguridad de la base de datos con una pila local de Supabase).
+name: Comprobaciones
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    name: Compilar ${{ matrix.dir }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [., landing, demos/web-rapida-taller]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - run: npm ci
+      - name: Dependencias sin vulnerabilidades conocidas
+        run: npm audit --audit-level=moderate
+      - run: npm run build
+      - name: Tests unitarios
+        if: matrix.dir == '.'
+        run: node --test tests/*.test.mjs
+
+  seguridad:
+    name: Seguridad de la base de datos (RLS y Storage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pila local de Supabase con todas las migraciones
+        run: bash supabase/tests/run-local-stack.sh
+      - run: node --test supabase/tests/security.test.mjs
