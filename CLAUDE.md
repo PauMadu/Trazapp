@@ -13,3 +13,11 @@ ignorarlo en silencio.
 - Proyectos: app de gestión en la raíz (`src/`, `supabase/`), demo web en `demos/web-rapida-taller/`,
   landing en `landing/`. Cada uno tiene su `package.json`.
 - Idioma de la interfaz, los commits y la documentación: español.
+
+## Publicación (Firebase Hosting, proyecto `trazapp-103`)
+
+- Tras un cambio importante en la landing o en las demos, **pregunta a Pau si se publica**. Nunca publiques sin su «sí».
+- Con su confirmación, lanza el workflow «Publicar» (`.github/workflows/publicar.yml`) con
+  `gh api -X POST repos/PauMadu/Trazapp/actions/workflows/publicar.yml/dispatches -f ref=main -f inputs[sitio]=<landing|demo-app|demo-taller|todo>`,
+  sigue la ejecución y confirma el resultado con la URL.
+- Sitios: landing → `trazapp-landing.web.app`, app demo → `trazapp-103.web.app`, demo del taller → `trazapp-taller.web.app`.

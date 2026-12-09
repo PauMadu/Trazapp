@@ -1,0 +1,72 @@
+# Publica en Firebase Hosting (proyecto trazapp-103) solo cuando se lanza a mano:
+# GitHub → Actions → «Publicar» → Run workflow, o Claude tras pedirte confirmación.
+# Clave: secreto FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 (lo crea `firebase init hosting:github`).
+name: Publicar
+
+on:
+  workflow_dispatch:
+    inputs:
+      sitio:
+        description: Qué publicar
+        type: choice
+        options: [landing, demo-app, demo-taller, todo]
+        default: landing
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: landing
+            dir: landing
+            build: npm run build
+            target: landing
+            site: trazapp-landing
+          - id: demo-app
+            dir: .
+            build: npx tsc -b && npx vite build --mode demo # sin Supabase: datos de ejemplo
+            target: ''
+            site: trazapp-103
+          - id: demo-taller
+            dir: demos/web-rapida-taller
+            build: npm run build
+            target: taller
+            site: trazapp-taller
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        uses: actions/checkout@v4
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        run: npm ci
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        run: ${{ matrix.build }}
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        name: .firebaserc (no se versiona)
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            echo '{"projects":{"default":"trazapp-103"},"targets":{"trazapp-103":{"hosting":{"${{ matrix.target }}":["${{ matrix.site }}"]}}}}' > .firebaserc
+          else
+            echo '{"projects":{"default":"trazapp-103"}}' > .firebaserc
+          fi
+      - if: inputs.sitio == 'todo' || inputs.sitio == matrix.id
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 }}
+          projectId: trazapp-103
+          channelId: live
+          entryPoint: ${{ matrix.dir }}
+          target: ${{ matrix.target }}
