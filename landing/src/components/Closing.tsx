@@ -36,7 +36,11 @@ export function Footer() {
           <a href={DEMO_WEB_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">Demo web rápida</a>
           <a href={wa(MSG.general)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-ink">WhatsApp</a>
         </nav>
-        <p className="w-full text-sm">© {new Date().getFullYear()} Trazapp</p>
+        <p className="flex w-full flex-wrap items-center gap-x-5 text-sm">
+          <span>© {new Date().getFullYear()} Trazapp</span>
+          <a href="/aviso-legal" className="inline-flex min-h-11 items-center hover:text-ink">Aviso legal</a>
+          <a href="/privacidad" className="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
+        </p>
       </div>
     </footer>
   );
