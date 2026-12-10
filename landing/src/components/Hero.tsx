@@ -25,7 +25,7 @@ export function Hero() {
           </m.p>
 
           <m.h1 variants={rise} className="mt-6 text-[clamp(2.125rem,5.2vw,4rem)] leading-[1.03] font-extrabold">
-            Digitaliza tu negocio o lanza tu proyecto sin{' '}
+            Digitaliza tu negocio sin{' '}
             <span className="relative inline-block whitespace-nowrap">
               complicaciones
               <svg viewBox="0 0 300 14" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3.5 w-full overflow-visible" aria-hidden>
@@ -40,13 +40,12 @@ export function Hero() {
                   transition={{ duration: 0.9, delay: 0.75, ease: EASE }}
                 />
               </svg>
-            </span>{' '}
-            técnicas.
+            </span>
+            .
           </m.h1>
 
           <m.p variants={rise} className="mt-7 max-w-[36em] text-lg leading-relaxed text-muted">
-            Creamos tu app de gestión a medida (fichaje, partes de trabajo, stock o ideas propias) o tu página web
-            profesional lista para funcionar en días, con tu logo y sin que tengas que pelearte con la tecnología.
+            Apps de gestión a medida (fichaje, partes, stock) y webs profesionales listas en días, con tu logo.
           </m.p>
 
           <m.p variants={rise} className="mt-5 flex max-w-[36em] items-start gap-3 rounded-lg border border-line bg-white px-4 py-3 text-[16px] leading-snug">

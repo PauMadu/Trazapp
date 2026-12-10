@@ -34,7 +34,7 @@ const cards = [
     bg: '#F7F8F7', ink: '#111827',
     html: `<div class="text"><div class="logo">Trazapp<span style="color:#D97706">.</span></div>
       <div class="tag" style="background:#ECFDF5;color:#047857">Apps de gestión y webs rápidas · Castellón</div>
-      <h1>Digitaliza tu negocio sin complicaciones técnicas.</h1>
+      <h1>Digitaliza tu negocio sin complicaciones.</h1>
       <p style="color:#4B5563">Fichaje, partes de trabajo y stock desde el móvil, o tu web lista en días. Con tu logo.</p></div>
       <div class="phone"><img src="${img('app-fichar.webp')}"></div>`,
   },
