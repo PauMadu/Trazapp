@@ -14,7 +14,8 @@ export function Hero() {
   return (
     <section id="inicio" className="relative overflow-hidden pt-28 pb-20 sm:pt-36 lg:pb-28">
       <div className={`${inner} relative grid grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-12`}>
-        <m.div variants={stagger} initial="hidden" animate="show" className="min-w-0">
+        {/* initial={false}: el texto se pinta ya visible (es el LCP de la página); el resto sí se anima. */}
+        <m.div variants={stagger} initial={false} animate="show" className="min-w-0">
           <m.p variants={rise} className="card inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-muted">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/50 motion-reduce:hidden" />

@@ -178,7 +178,7 @@ function Row({ info, mock, flip = false }: { info: ReactNode; mock: ReactNode; f
 
 export function Solutions() {
   return (
-    <section id="soluciones" className="py-20 lg:py-28">
+    <section id="soluciones" className="overflow-x-clip py-20 lg:py-28">
       <div className={inner}>
         <SectionIntro
           title="Dos soluciones, cero complicaciones"

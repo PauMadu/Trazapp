@@ -1,9 +1,18 @@
 import { useEffect, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { LEGAL, SITE_URL } from '../config';
-import { Logo, inner } from './ui';
+import { LEGAL, MSG, SITE_URL } from '../config';
+import { ActionLink, Logo, WhatsAppButton, inner } from './ui';
 
-export const LEGAL_PAGES = { '/aviso-legal': 'Aviso legal', '/privacidad': 'Política de privacidad' } as const;
+export const LEGAL_PAGES = {
+  '/aviso-legal': {
+    title: 'Aviso legal',
+    description: 'Quién está detrás de Trazapp, condiciones de uso de la web y datos de contacto del titular.',
+  },
+  '/privacidad': {
+    title: 'Política de privacidad',
+    description: 'Qué datos trata Trazapp cuando visitas la web o escribes por WhatsApp o email, y cómo ejercer tus derechos.',
+  },
+} as const;
 export type LegalPath = keyof typeof LEGAL_PAGES;
 
 const Mail = () => (
@@ -107,27 +116,64 @@ function Privacidad() {
   );
 }
 
+/** Cabecera de las páginas sueltas (legales y 404): logo, volver y WhatsApp siempre a mano. */
+function PageHeader() {
+  return (
+    <header className="border-b border-line bg-white">
+      <div className={`${inner} flex min-h-16 items-center gap-4`}>
+        <a href="/" aria-label="Trazapp, volver al inicio" className="mr-auto"><Logo /></a>
+        <a href="/" className="hidden min-h-11 items-center gap-1.5 text-[15px] font-semibold text-muted hover:text-ink sm:inline-flex">
+          <ArrowLeft className="size-4" aria-hidden /> Volver a la web
+        </a>
+        <WhatsAppButton text={MSG.general} className="min-h-11 shrink-0 px-4 text-[15px] whitespace-nowrap">
+          <span className="hidden sm:inline">Hablar por WhatsApp</span>
+          <span className="sm:hidden">WhatsApp</span>
+        </WhatsAppButton>
+      </div>
+    </header>
+  );
+}
+
 export function LegalPage({ path }: { path: LegalPath }) {
-  const title = LEGAL_PAGES[path];
+  const { title, description } = LEGAL_PAGES[path];
   useEffect(() => {
     document.title = `${title} · Trazapp`;
+    document.querySelector('meta[name=description]')?.setAttribute('content', description);
     document.querySelector('link[rel=canonical]')?.setAttribute('href', SITE_URL + path);
-  }, [title, path]);
+  }, [title, description, path]);
 
   return (
     <>
-      <header className="border-b border-line bg-white">
-        <div className={`${inner} flex min-h-16 items-center justify-between gap-4`}>
-          <a href="/" aria-label="Trazapp, volver al inicio"><Logo /></a>
-          <a href="/" className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-muted hover:text-ink">
-            <ArrowLeft className="size-4" aria-hidden /> Volver a la web
-          </a>
-        </div>
-      </header>
+      <PageHeader />
       <main className="mx-auto w-full max-w-3xl px-4 pt-12 pb-20 sm:px-6">
         <h1 className="text-[clamp(2rem,4.5vw,2.75rem)] leading-tight font-extrabold">{title}</h1>
         <p className="mt-3 text-[15px] text-muted">Última actualización: {LEGAL.actualizado}</p>
         {path === '/aviso-legal' ? <AvisoLegal /> : <Privacidad />}
+      </main>
+    </>
+  );
+}
+
+/** Se sirve desde 404.html: Firebase lo entrega con código 404 real en cualquier dirección que no exista. */
+export function NotFoundPage() {
+  return (
+    <>
+      <PageHeader />
+      <main className="mx-auto w-full max-w-3xl px-4 pt-16 pb-24 sm:px-6">
+        <p className="font-display text-[15px] font-bold tracking-wide text-accent-ink uppercase">Error 404</p>
+        <h1 className="mt-3 text-[clamp(2rem,4.5vw,2.75rem)] leading-tight font-extrabold">Esta página no existe</h1>
+        <p className="mt-4 max-w-[36em] text-lg leading-relaxed text-muted">
+          Puede que el enlace esté mal escrito o que la página ya no exista. Desde aquí puedes volver al inicio o probar las demos.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ActionLink href="/">Ir al inicio</ActionLink>
+          <ActionLink href="/#soluciones" variant="secondary">Ver las demos</ActionLink>
+        </div>
+        <nav aria-label="Más páginas" className="mt-10 flex flex-wrap gap-x-6 text-[15px] text-muted">
+          <a href="/#faq" className="inline-flex min-h-11 items-center hover:text-ink">Preguntas frecuentes</a>
+          <a href="/aviso-legal" className="inline-flex min-h-11 items-center hover:text-ink">Aviso legal</a>
+          <a href="/privacidad" className="inline-flex min-h-11 items-center hover:text-ink">Privacidad</a>
+        </nav>
       </main>
     </>
   );
