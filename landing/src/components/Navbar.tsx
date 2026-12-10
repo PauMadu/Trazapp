@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { m, useMotionValueEvent, useScroll } from 'framer-motion';
 import { MSG, REAL_PROJECTS } from '../config';
 import { EASE } from '../lib/motion';
+import { LANG } from '../lib/lang';
 import { Logo, WhatsAppButton } from './ui';
 
+const va = LANG === 'va';
 const LINKS = [
-  ['#soluciones', 'Soluciones'],
+  ['#soluciones', va ? 'Solucions' : 'Soluciones'],
   ['#simulador', 'Simulador'],
-  ['#por-que', 'Por qué'],
+  ['#por-que', va ? 'Per què' : 'Por qué'],
   ['#video', 'Vídeo'],
-  ['#faq', 'Preguntas'],
+  ['#faq', va ? 'Preguntes' : 'Preguntas'],
 ] as const;
 
 /**
@@ -45,10 +47,20 @@ export function Navbar() {
           {LINKS.map(([href, label]) => (
             <a key={href} href={href} className="inline-flex min-h-11 items-center hover:text-ink">{label}</a>
           ))}
-          {hasProjects && <a href="#proyectos" className="inline-flex min-h-11 items-center hover:text-ink">Proyectos</a>}
+          {hasProjects && <a href="#proyectos" className="inline-flex min-h-11 items-center hover:text-ink">{va ? 'Projectes' : 'Proyectos'}</a>}
         </nav>
-        <WhatsAppButton text={MSG.general} className="ml-auto min-h-11 shrink-0 px-4 text-[15px] whitespace-nowrap lg:ml-0">
-          <span className="hidden sm:inline">Hablar por WhatsApp</span>
+        {/* Cambio de idioma: navegación completa (sin router); hreflang/lang ayudan a lectores y buscadores. */}
+        <a
+          href={va ? '/' : '/va'}
+          hrefLang={va ? 'es' : 'ca-ES-valencia'}
+          lang={va ? 'es' : 'ca-ES-valencia'}
+          className="ml-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-[15px] font-semibold text-muted hover:text-ink lg:ml-0"
+        >
+          <span className="sm:hidden">{va ? 'ES' : 'VA'}</span>
+          <span className="hidden sm:inline">{va ? 'Castellano' : 'Valencià'}</span>
+        </a>
+        <WhatsAppButton text={MSG.general} className="min-h-11 shrink-0 px-4 text-[15px] whitespace-nowrap">
+          <span className="hidden sm:inline">{va ? 'Parlar per WhatsApp' : 'Hablar por WhatsApp'}</span>
           <span className="sm:hidden">WhatsApp</span>
         </WhatsAppButton>
       </m.header>

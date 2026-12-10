@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { Plus } from 'lucide-react';
-import { FAQ } from '../config';
+import { FAQ, FAQ_VA } from '../config';
+import { LANG } from '../lib/lang';
 import { EASE, reveal } from '../lib/motion';
 import { h2, inner } from './ui';
 
@@ -44,17 +45,23 @@ function Item({ q, a, open, onToggle }: { q: string; a: string; open: boolean; o
   );
 }
 
+const va = LANG === 'va';
+
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="faq" className="py-20 lg:py-28">
       <div className={`${inner} grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
         <m.div {...reveal()}>
-          <h2 className={h2}>Preguntas frecuentes</h2>
-          <p className="mt-4 max-w-sm text-lg text-muted">Lo que nos preguntan antes de empezar. ¿Falta la tuya? Escríbenos por WhatsApp.</p>
+          <h2 className={h2}>{va ? 'Preguntes freqüents' : 'Preguntas frecuentes'}</h2>
+          <p className="mt-4 max-w-sm text-lg text-muted">
+            {va
+              ? 'El que ens pregunten abans de començar. Hi falta la teua? Escriu-nos per WhatsApp.'
+              : 'Lo que nos preguntan antes de empezar. ¿Falta la tuya? Escríbenos por WhatsApp.'}
+          </p>
         </m.div>
         <m.div {...reveal(0.1)} className="card min-w-0 rounded-2xl px-5 sm:px-7">
-          {FAQ.map((f, i) => (
+          {(va ? FAQ_VA : FAQ).map((f, i) => (
             <Item key={f.q} q={f.q} a={f.a} open={open === i} onToggle={() => setOpen(open === i ? null : i)} />
           ))}
         </m.div>

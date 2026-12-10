@@ -10,7 +10,7 @@
     "cleanUrls": true,
     "rewrites": [
       {
-        "regex": "^/(aviso-legal|privacidad)/?$",
+        "regex": "^/(aviso-legal|privacidad|va)/?$",
         "destination": "/index.html"
       }
     ],

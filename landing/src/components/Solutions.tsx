@@ -182,7 +182,7 @@ export function Solutions() {
       <div className={inner}>
         <SectionIntro
           title="Dos soluciones, cero complicaciones"
-          text="Prueba cada demo como si fuera tuya: son las mismas que adaptamos con tu logo, tus colores y tus datos."
+          text="Prueba cada demo como si fuera tuya, sin registrarte: son las mismas que adaptamos con tu logo, tus colores y tus datos."
         />
 
         <div className="mt-14 space-y-24 lg:mt-20 lg:space-y-32">
@@ -204,7 +204,7 @@ export function Solutions() {
                     'O el desarrollo de tu idea personal a medida, con tu logo y colores',
                   ]}
                 />
-                <Price value={`Desde ${PRICES.app.setup} €`} note={<>puesta en marcha <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/mes</strong> (nube, copias de seguridad y soporte)</>} />
+                <Price value={`Desde ${PRICES.app.setup} €`} note={<>puesta en marcha <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/mes</strong> (nube, copias de seguridad y soporte), sin permanencia</>} />
                 <div className="mt-6 flex flex-wrap gap-3">
                   <ActionLink href={DEMO_APP_URL} external>Probar Demo App de Gestión <ArrowRight className="size-5" aria-hidden /></ActionLink>
                   <a href={wa(MSG.app)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 px-2 text-[15px] font-semibold text-muted hover:text-ink">

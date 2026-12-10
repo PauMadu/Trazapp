@@ -4,6 +4,7 @@
 import dfWeb from './assets/df-web.webp';
 import dfAppPractica from './assets/df-app-practica.webp';
 import dfAppAgenda from './assets/df-app-agenda.webp';
+import { LANG } from './lib/lang';
 
 // --- Enlaces ---------------------------------------------------------------------
 
@@ -44,7 +45,9 @@ export const PRICES = {
 // --- Mensajes de WhatsApp -------------------------------------------------------------
 
 export const MSG = {
-  general: 'Hola, he visto Trazapp y me gustaría contarte lo que necesito.',
+  general: LANG === 'va'
+    ? 'Hola, he vist Trazapp i m’agradaria contar-te el que necessite.'
+    : 'Hola, he visto Trazapp y me gustaría contarte lo que necesito.',
   app: 'Hola, he visto Trazapp. Me interesa una app de gestión a medida para mi negocio o proyecto.',
   web: 'Hola, he visto Trazapp. Me interesa una web rápida para mi negocio.',
 };
@@ -136,7 +139,7 @@ export const REAL_PROJECTS: RealProject[] = [
 export const FAQ = [
   {
     q: '¿Qué pasa si en el futuro quiero modificar la app o cancelar el servicio?',
-    a: 'Puedes pedir cambios cuando lo necesites por WhatsApp; antes de tocar nada te decimos si entran en el soporte o si los presupuestamos aparte. Si cancelas, te llevas tus datos exportados (por ejemplo, el registro horario en CSV o PDF) y, si tienes dominio propio, sigue siendo tuyo porque está a tu nombre.',
+    a: 'No hay permanencia. Puedes pedir cambios cuando lo necesites por WhatsApp; antes de tocar nada te decimos si entran en el soporte o si los presupuestamos aparte. Si cancelas, te llevas tus datos exportados (por ejemplo, el registro horario en CSV o PDF) y, si tienes dominio propio, sigue siendo tuyo porque está a tu nombre.',
   },
   {
     q: '¿De quién son los datos de mi negocio y mis clientes?',
@@ -149,5 +152,25 @@ export const FAQ = [
   {
     q: '¿Necesito conocimientos técnicos o contratar servidores por mi cuenta?',
     a: `No. El alojamiento con HTTPS va incluido y nos encargamos de publicarlo todo; en las apps, la cuota mensual cubre la nube, las copias de seguridad y el soporte. Tú solo lo usas desde el móvil o el ordenador. El dominio propio es opcional (${PRICES.domain} €/año, a tu nombre).`,
+  },
+];
+
+/** FAQ en valenciano (página /va). Mismo orden y contenido que FAQ. */
+export const FAQ_VA: typeof FAQ = [
+  {
+    q: 'Què passa si en el futur vull modificar l’app o cancel·lar el servei?',
+    a: 'No hi ha permanència. Pots demanar canvis quan ho necessites per WhatsApp; abans de tocar res et diem si entren en el suport o si els pressupostem a banda. Si cancel·les, t’emportes les teues dades exportades (per exemple, el registre horari en CSV o PDF) i, si tens domini propi, continua sent teu perquè està al teu nom.',
+  },
+  {
+    q: 'De qui són les dades del meu negoci i dels meus clients?',
+    a: 'Teues. Les apps guarden la informació en servidors de la Unió Europea (RGPD) i cada empresa només pot veure les seues dades, amb permisos diferents per a gerent i treballadors. Pots exportar el registre horari i altres llistats en CSV o PDF quan vulgues.',
+  },
+  {
+    q: 'Quant tardeu realment a entregar la web o l’app?',
+    a: 'Primer t’ensenyem una proposta funcional adaptada al teu cas, perquè la proves. Una web ràpida sol estar llesta en dies; una app de gestió depén del que necessites i et donem la data tancada juntament amb el pressupost.',
+  },
+  {
+    q: 'Necessite coneixements tècnics o contractar servidors pel meu compte?',
+    a: `No. L’allotjament amb HTTPS va inclòs i ens encarreguem de publicar-ho tot; en les apps, la quota mensual cobreix el núvol, les còpies de seguretat i el suport. Tu només l’uses des del mòbil o l’ordinador. El domini propi és opcional (${PRICES.domain} €/any, al teu nom).`,
   },
 ];
