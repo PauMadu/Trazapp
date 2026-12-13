@@ -77,7 +77,7 @@ function AppMockup() {
 
 function TryOnPhone() {
   return (
-    <div className="mt-6 flex items-center gap-4 rounded-xl border border-line bg-white p-4">
+    <div className="mt-6 hidden items-center gap-4 rounded-xl border border-line bg-white p-4 lg:flex">
       <Qr value={DEMO_APP_URL} title="Código QR de la demo de la app de gestión" className="size-24 shrink-0 rounded-md sm:size-28" />
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold"><ScanLine className="size-5 text-primary" aria-hidden /> Pruébalo en tu móvil</p>
@@ -182,7 +182,7 @@ export function Solutions() {
       <div className={inner}>
         <SectionIntro
           title="Dos soluciones, cero complicaciones"
-          text="Prueba cada demo como si fuera tuya, sin registrarte: son las mismas que adaptamos con tu logo, tus colores y tus datos."
+          text="Pruébalas sin registrarte: son las mismas que adaptamos con tu logo y tus datos."
         />
 
         <div className="mt-14 space-y-24 lg:mt-20 lg:space-y-32">
@@ -191,20 +191,15 @@ export function Solutions() {
               <>
                 <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><LayoutDashboard className="size-4" aria-hidden /> Línea 1</p>
                 <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">Apps de Gestión y Proyectos a Medida</h3>
-                <p className="mt-3 text-[16px] leading-relaxed text-muted">
-                  <strong className="font-semibold text-ink">Para quién es:</strong> empresas con equipo, talleres, reformas, comercios o cualquier
-                  proyecto personal que necesite una app propia con usuarios y datos.
-                </p>
                 <Checklist
                   items={[
-                    'Control horario: fichaje desde el móvil',
-                    <><strong className="font-semibold">Registro horario válido para inspección laboral</strong> (exportable en 1 clic)</>,
-                    'Partes de trabajo',
-                    'Gestión de inventario y pedidos',
-                    'O el desarrollo de tu idea personal a medida, con tu logo y colores',
+                    'Fichaje desde el móvil',
+                    <><strong className="font-semibold">Registro horario para inspección</strong>, en 1 clic</>,
+                    'Partes de trabajo e inventario',
+                    'O tu propia idea, a medida',
                   ]}
                 />
-                <Price value={`Desde ${PRICES.app.setup} €`} note={<>puesta en marcha <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/mes</strong> (nube, copias de seguridad y soporte), sin permanencia</>} />
+                <Price value={`Desde ${PRICES.app.setup} €`} note={<>puesta en marcha <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/mes</strong> · nube, copias y soporte · sin permanencia</>} />
                 <div className="mt-6 flex flex-wrap gap-3">
                   <ActionLink href={DEMO_APP_URL} external>Probar Demo App de Gestión <ArrowRight className="size-5" aria-hidden /></ActionLink>
                   <a href={wa(MSG.app)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 px-2 text-[15px] font-semibold text-muted hover:text-ink">
@@ -223,16 +218,11 @@ export function Solutions() {
               <>
                 <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><Globe className="size-4" aria-hidden /> Línea 2</p>
                 <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">Webs Rápidas y Funcionales</h3>
-                <p className="mt-3 text-[16px] leading-relaxed text-muted">
-                  <strong className="font-semibold text-ink">Para quién es:</strong> negocios locales, autónomos, eventos o proyectos personales que aún
-                  no tienen web o tienen una anticuada.
-                </p>
                 <Checklist
                   items={[
-                    'Diseño moderno adaptado al móvil',
-                    'Botón directo a WhatsApp, mapa y galería',
-                    'Minifuncionalidad a elegir: calculadora de presupuestos, catálogo, reservas simples o carta digital',
-                    'Alojamiento en la nube con SSL incluido',
+                    'Diseño moderno pensado para el móvil',
+                    'WhatsApp, mapa y galería',
+                    'Calculadora, catálogo, reservas o carta digital',
                   ]}
                 />
                 <Price value={`Desde ${PRICES.web.setup} €`} note="pago único, sin cuotas obligatorias" />
@@ -242,7 +232,6 @@ export function Solutions() {
                     <MessageCircle className="size-4 text-primary" aria-hidden /> Pedir presupuesto
                   </a>
                 </div>
-                <p className="mt-6 text-[15px] text-muted">Toca los servicios de la calculadora: así responde la web de tu cliente.</p>
               </>
             }
             mock={<MiniCalc />}

@@ -1,22 +1,21 @@
 import { m } from 'framer-motion';
 import { Check, Minus } from 'lucide-react';
-import { PRICES } from '../config';
 import { reveal } from '../lib/motion';
 import { SectionIntro, inner } from './ui';
 
 const COLS = ['Software estándar (SaaS)', 'Agencia o freelance clásico', 'Trazapp'] as const;
 const ROWS = [
-  { label: 'Complejidad', values: ['Mil funciones genéricas que tu equipo no usa', 'Depende del proyecto; muchas reuniones', 'Solo lo que necesitas, con botones grandes'] },
-  { label: 'Plazo', values: ['Inmediato, pero adaptas tu negocio al programa', 'Semanas o meses', 'Propuesta funcional primero; web en días'] },
-  { label: 'Modelo de precio', values: ['Cuota por usuario que crece con tu equipo', 'Presupuesto alto por adelantado', `Desde ${PRICES.web.setup} € (web) o ${PRICES.app.setup} € + ${PRICES.app.monthly} €/mes (app), sin cuotas por usuario`] },
-  { label: 'Soporte', values: ['Tickets y centros de ayuda', 'Variable una vez entregado', 'Directo por WhatsApp, en Castellón'] },
+  { label: 'Complejidad', values: ['Mil funciones que no usas', 'Muchas reuniones', 'Solo lo que necesitas'] },
+  { label: 'Plazo', values: ['Te adaptas tú al programa', 'Semanas o meses', 'Web en días; app con fecha cerrada'] },
+  { label: 'Precio', values: ['Cuota por cada usuario', 'Presupuesto alto por adelantado', `Precio fijo, sin cuotas por usuario`] },
+  { label: 'Soporte', values: ['Tickets', 'Variable tras la entrega', 'Directo por WhatsApp'] },
 ];
 
 export function Comparison() {
   return (
     <section id="por-que" className="py-20 lg:py-28">
       <div className={inner}>
-        <SectionIntro eyebrow="Por qué Trazapp" title="Lo que te ahorras frente a las alternativas" text="Sin tecnicismos: así se compara con lo que probablemente ya has mirado." />
+        <SectionIntro eyebrow="Por qué Trazapp" title="Lo que te ahorras frente a las alternativas" text="Así se compara con lo que probablemente ya has mirado." />
 
         {/* Escritorio: tabla real */}
         <m.div {...reveal()} className="card mt-12 hidden overflow-hidden rounded-2xl md:block">

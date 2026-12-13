@@ -2,13 +2,9 @@ import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { Solutions } from './components/Solutions';
-import { Simulator } from './components/Simulator';
 import { Comparison } from './components/Comparison';
-import { Infrastructure } from './components/Infrastructure';
-import { VideoSection } from './components/VideoSection';
 import { RealProjects } from './components/RealProjects';
 import { About } from './components/About';
-import { Process } from './components/Process';
 import { Faq } from './components/Faq';
 import { FinalCta, Footer } from './components/Closing';
 import { MobileWhatsApp } from './components/MobileWhatsApp';
@@ -28,13 +24,9 @@ export default function App() {
         <main>
           <Hero />
           <Solutions />
-          <Simulator />
           <Comparison />
-          <Infrastructure />
-          <VideoSection />
           <RealProjects />
           <About />
-          <Process />
           <Faq />
           <FinalCta />
         </main>

@@ -8,9 +8,7 @@ import { Logo, WhatsAppButton } from './ui';
 const va = LANG === 'va';
 const LINKS = [
   ['#soluciones', va ? 'Solucions' : 'Soluciones'],
-  ['#simulador', 'Simulador'],
   ['#por-que', va ? 'Per què' : 'Por qué'],
-  ['#video', 'Vídeo'],
   ['#faq', va ? 'Preguntes' : 'Preguntas'],
 ] as const;
 

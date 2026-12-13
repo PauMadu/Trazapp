@@ -20,8 +20,6 @@ export const DEMO_WEB_URL = 'https://trazapp-taller.web.app';
 /** Tu WhatsApp sin "+" ni espacios (p. ej. '34600111222'). Vacío: se abre el mensaje y se elige el chat. */
 export const WHATSAPP_NUMBER = '34622261573';
 
-/** Vídeo de 60 s: enlace de YouTube o .mp4 en /public. Vacío = portada con play. */
-export const VIDEO_URL = 'demo-trazapp.mp4';
 
 // --- Titular de la web (aviso legal y privacidad · LSSI art. 10 y RGPD) -------------------
 
@@ -62,43 +60,6 @@ export const MINI_CALC = [
   { id: 'brakes', label: 'Frenos', detail: 'Pastillas delanteras + mano de obra', price: 79 },
 ] as const;
 
-// --- Simulador «Monta tu sistema» ------------------------------------------------------------
-
-export const BUSINESSES = [
-  { id: 'reformas', label: 'Reformas', note: 'Las cuadrillas fichan desde la obra y el parte llega con fotos y material.' },
-  { id: 'taller', label: 'Taller', note: 'Partes por vehículo, material descontado del stock y presupuestos desde la web.' },
-  { id: 'comercio', label: 'Comercio', note: 'Stock con alertas de reposición y una web con catálogo o calculadora.' },
-  { id: 'clinica', label: 'Clínica', note: 'Turnos del equipo controlados y una web con reservas simples de cita.' },
-  { id: 'asociacion', label: 'Asociación', note: "Como L'Escoleta DF!: socios, agenda, avisos y cuotas en una app propia." },
-] as const;
-
-export const NEEDS = [
-  {
-    id: 'horario',
-    label: 'Control horario y partes',
-    line: 'app',
-    modules: ['Fichaje desde el móvil con ubicación', 'Partes de trabajo con fotos y notas', 'Registro horario exportable (PDF/CSV)'],
-  },
-  {
-    id: 'stock',
-    label: 'Inventario / Stock',
-    line: 'app',
-    modules: ['Inventario con alertas de stock bajo', 'Material descontado por trabajo', 'Lista de reposición por proveedor'],
-  },
-  {
-    id: 'web',
-    label: 'Web con calculadora de presupuestos',
-    line: 'web',
-    modules: ['Web rápida adaptada al móvil', 'Calculadora de presupuestos con cita por WhatsApp', 'Mapa, horario y reseñas'],
-  },
-  {
-    id: 'custom',
-    label: 'App a medida',
-    line: 'app',
-    modules: ['App propia con tus usuarios y datos', 'Panel de gestión con tu logo y colores'],
-  },
-] as const;
-
 // --- Proyectos reales -------------------------------------------------------------------------
 
 export interface RealProject {
@@ -117,7 +78,7 @@ export const REAL_PROJECTS: RealProject[] = [
     sector: 'Asociación cultural',
     kind: 'Web corporativa',
     description:
-      'Web trilingüe (valenciano, castellano e inglés) de una sección de tambores y bombos de Castelló: noticias, agenda de actuaciones, galería, merchandising, contacto e inscripciones a su escuela.',
+      'Web trilingüe de una sección de tambores y bombos de Castelló: agenda, galería, tienda e inscripciones.',
     url: 'https://despertaferro-cs.web.app/',
     shots: { desktop: dfWeb },
   },
@@ -126,7 +87,7 @@ export const REAL_PROJECTS: RealProject[] = [
     sector: 'Escuela de música',
     kind: 'App a medida',
     description:
-      'App de la escuela de percusión para familias y alumnos: próxima clase y aviso de ausencia, práctica en casa con metrónomo, agenda, avisos y cuotas, y un camino de recompensas que engancha a los más pequeños.',
+      'App de la escuela de percusión: clases, práctica en casa con metrónomo, avisos, cuotas y recompensas para los peques.',
     url: 'https://df-escoleta.web.app/',
     shots: { phones: [dfAppPractica, dfAppAgenda] },
   },

@@ -10,7 +10,7 @@ export function RealProjects() {
   return (
     <section id="proyectos" className="py-20 lg:py-28">
       <div className={inner}>
-        <SectionIntro eyebrow="Proyectos reales" title="Además de las demos, esto ya está funcionando" text="Hechos en Castelló para gente de aquí, con el mismo sistema que usaríamos contigo." />
+        <SectionIntro eyebrow="Proyectos reales" title="Además de las demos, esto ya está funcionando" text="Hechos en Castelló, con el mismo sistema que usaríamos contigo." />
         <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {projects.map((p, i) => (
             <m.a
