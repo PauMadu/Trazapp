@@ -7,6 +7,7 @@ import { Comparison } from './components/Comparison';
 import { Infrastructure } from './components/Infrastructure';
 import { VideoSection } from './components/VideoSection';
 import { RealProjects } from './components/RealProjects';
+import { About } from './components/About';
 import { Process } from './components/Process';
 import { Faq } from './components/Faq';
 import { FinalCta, Footer } from './components/Closing';
@@ -32,6 +33,7 @@ export default function App() {
           <Infrastructure />
           <VideoSection />
           <RealProjects />
+          <About />
           <Process />
           <Faq />
           <FinalCta />
