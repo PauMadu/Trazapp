@@ -85,10 +85,11 @@ export function PhoneStage({ k, stop }: { k: MotionValue<number>; stop: number }
     const start = async () => {
       try {
         const { createPhoneScene } = await import('../lib/phoneScene');
-        if (disposed || !canvasRef.current || !boxRef.current) return;
-        const scene = await createPhoneScene(canvasRef.current, SCREENS, () => !disposed && setReady(true));
-        if (disposed) return scene.dispose();
+        const canvas = canvasRef.current;
         const box = boxRef.current;
+        if (disposed || !canvas || !box) return;
+        const scene = await createPhoneScene(canvas, SCREENS, () => !disposed && setReady(true));
+        if (disposed) return scene.dispose();
         const fit = () => scene.resize(box.clientWidth, box.clientHeight);
         fit();
         scene.setProgress(k.get());
@@ -97,10 +98,12 @@ export function PhoneStage({ k, stop }: { k: MotionValue<number>; stop: number }
         ro.observe(box);
         const io = new IntersectionObserver(([e]) => scene.setActive(e.isIntersecting));
         io.observe(box);
+        const onLost = () => setReady(false); // p. ej. iOS al pasar la pestaña a segundo plano
+        canvas.addEventListener('webglcontextlost', onLost);
         const fine = window.matchMedia('(pointer: fine)').matches;
         const onMove = (e: PointerEvent) => scene.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
         if (fine) window.addEventListener('pointermove', onMove, { passive: true });
-        cleanup = () => { unsub(); ro.disconnect(); io.disconnect(); window.removeEventListener('pointermove', onMove); scene.dispose(); };
+        cleanup = () => { unsub(); ro.disconnect(); io.disconnect(); window.removeEventListener('pointermove', onMove); canvas.removeEventListener('webglcontextlost', onLost); scene.dispose(); };
       } catch {
         // Sin 3D (GPU bloqueada, error de red…): la página sigue con los pósters.
       }

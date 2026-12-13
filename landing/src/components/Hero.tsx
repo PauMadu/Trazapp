@@ -106,7 +106,7 @@ export function Hero() {
         {/* En móvil este bloque envuelve móvil + pasos (para que el sticky dure todo el recorrido);
             en escritorio desaparece (contents) y sus hijos se colocan en la rejilla. */}
         <div className="lg:contents">
-        <div className="sticky top-0 z-10 bg-canvas pt-[4.75rem] pb-2 lg:static lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:bg-transparent lg:p-0">
+        <div className="sticky top-0 z-10 bg-canvas pt-[4.75rem] pb-2 [@media(max-height:500px)]:static lg:static lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:bg-transparent lg:p-0">
           <PhoneStage k={k} stop={stop} />
         </div>
 

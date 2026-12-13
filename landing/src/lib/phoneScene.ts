@@ -162,6 +162,8 @@ export async function createPhoneScene(canvas: HTMLCanvasElement, screens: strin
   let active = true;
   let last = performance.now();
   let lastKey = '';
+  let lastInput = performance.now();
+  let idle = 1; // amplitud de la flotación: se apaga sin actividad para dejar de redibujar
   let shownA = -1;
   let shownB = -1;
 
@@ -185,8 +187,9 @@ export async function createPhoneScene(canvas: HTMLCanvasElement, screens: strin
     const swing = Math.sin(Math.PI * (cur.k % 1)) * (cur.k < 1 ? 0 : 0.22) * (Math.floor(cur.k) % 2 ? -1 : 1);
     rig.rotation.set(p.rx - cur.py * 0.12, p.ry + swing + cur.px * 0.22, p.rz);
     rig.position.set(p.x, p.y, 0);
-    phone.position.y = Math.sin(now / 1400) * 0.025;
-    phone.rotation.z = Math.sin(now / 2100) * 0.008;
+    idle = MathUtils.damp(idle, now - lastInput < 4000 ? 1 : 0, 1.5, dt);
+    phone.position.y = Math.sin(now / 1400) * 0.025 * idle;
+    phone.rotation.z = Math.sin(now / 2100) * 0.008 * idle;
     shadowMat.opacity = 0.85 - phone.position.y * 3;
 
     // Pantalla: fundido entre la de la parada actual y la siguiente.
@@ -214,12 +217,12 @@ export async function createPhoneScene(canvas: HTMLCanvasElement, screens: strin
   loop();
 
   return {
-    setProgress(v) { k = MathUtils.clamp(v, 0, POSES.length - 1); },
-    setPointer(x, y) { px = x; py = y; },
+    setProgress(v) { k = MathUtils.clamp(v, 0, POSES.length - 1); lastInput = performance.now(); },
+    setPointer(x, y) { px = x; py = y; lastInput = performance.now(); },
     setActive(v) {
       if (v === active) return;
       active = v;
-      last = performance.now();
+      last = lastInput = performance.now();
       loop();
     },
     resize(width, height) {

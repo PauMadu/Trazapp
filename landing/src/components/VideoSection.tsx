@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { m, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { useState } from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import { Globe, LayoutDashboard, Lock, Play, Smartphone } from 'lucide-react';
 import webTaller from '../assets/web-taller.webp';
 import { VIDEO_URL } from '../config';
@@ -17,9 +17,6 @@ export function VideoSection() {
   const [playing, setPlaying] = useState(false);
   const reduce = useReducedMotion();
   const video = videoEmbed(VIDEO_URL);
-  const frame = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: frame, offset: ['start end', 'center center'] });
-  const scale = useTransform(scrollYProgress, [0, 1], [0.96, 1]);
 
   return (
     <section id="video" className="relative overflow-hidden bg-forest py-20 text-white lg:py-28">
@@ -35,7 +32,7 @@ export function VideoSection() {
           </ul>
         </m.div>
 
-        <m.figure ref={frame} style={{ scale: reduce ? 1 : scale }} className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-forest-2 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)]">
+        <m.figure className="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-forest-2 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)]">
           <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
             <span className="size-2.5 rounded-full bg-white/20" />
             <span className="size-2.5 rounded-full bg-white/20" />
