@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { REAL_PROJECTS } from '../config';
 import { EASE } from '../lib/motion';
 import { SectionIntro, inner } from './ui';
+import { t } from '../lib/lang';
 
 export function RealProjects() {
   const projects = REAL_PROJECTS.filter((p) => p.url && p.description);
@@ -10,7 +11,11 @@ export function RealProjects() {
   return (
     <section id="proyectos" className="py-20 lg:py-28">
       <div className={inner}>
-        <SectionIntro eyebrow="Proyectos reales" title="Además de las demos, ya tenemos casos reales en funcionamiento" text="Hechos en Castelló, con el mismo sistema que usaríamos contigo." />
+        <SectionIntro
+          eyebrow={t('Proyectos reales', 'Projectes reals')}
+          title={t('Además de las demos, ya tenemos casos reales en funcionamiento', 'A més de les demos, ja tenim casos reals en funcionament')}
+          text={t('Hechos en Castelló, con el mismo sistema que usaríamos contigo.', 'Fets a Castelló, amb el mateix sistema que faríem servir amb tu.')}
+        />
         <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {projects.map((p, i) => (
             <m.a
@@ -28,13 +33,13 @@ export function RealProjects() {
               {p.shots && (
                 <span className="relative flex h-64 items-end justify-center gap-4 overflow-hidden border-b border-line bg-[#F0E6D2] px-6 pt-6 sm:h-72">
                   {p.shots.desktop && (
-                    <img src={p.shots.desktop} alt={`Captura de ${p.name}`} width={1600} height={1000} loading="lazy" className="h-auto w-full self-start rounded-lg border border-black/10 transition-transform duration-700 group-hover:scale-[1.02]" />
+                    <img src={p.shots.desktop} alt={`${t('Captura de', 'Captura de')} ${p.name}`} width={1600} height={1000} loading="lazy" className="h-auto w-full self-start rounded-lg border border-black/10 transition-transform duration-700 group-hover:scale-[1.02]" />
                   )}
                   {p.shots.phones?.map((src, k) => (
                     <img
                       key={src}
                       src={src}
-                      alt={k === 0 ? `Capturas de ${p.name}` : ''}
+                      alt={k === 0 ? `${t('Capturas de', 'Captures de')} ${p.name}` : ''}
                       width={780}
                       height={1328}
                       loading="lazy"
@@ -51,7 +56,7 @@ export function RealProjects() {
                 <span className="mt-3 font-display text-2xl font-extrabold tracking-[-0.03em]">{p.name}</span>
                 <span className="mt-2 flex-1 text-[16px] leading-relaxed text-muted">{p.description}</span>
                 <span className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-primary">
-                  Visitar {new URL(p.url).host}
+                  {t('Visitar', 'Visitar')} {new URL(p.url).host}
                   <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" aria-hidden />
                 </span>
               </span>

@@ -7,6 +7,7 @@ import { EASE, reveal } from '../lib/motion';
 import { euro, wa } from '../lib/whatsapp';
 import { ActionLink, SectionIntro, inner } from './ui';
 import { Qr } from './Qr';
+import { t } from '../lib/lang';
 
 /** Mockup con perspectiva 3D suave que se endereza al entrar en pantalla. */
 function Tilted({ children, side }: { children: ReactNode; side: 'left' | 'right' }) {
@@ -69,7 +70,7 @@ function AppMockup() {
     <Tilted side="right">
       <div className="card overflow-hidden rounded-2xl">
         <BrowserBar host="reformas-castellon.trazapp.es/panel" />
-        <img src={appPanel} alt="Panel del gerente: quién trabaja ahora, partes de trabajo y alertas de stock" width={1600} height={1000} loading="lazy" className="block h-auto w-full" />
+        <img src={appPanel} alt={t('Panel del gerente: quién trabaja ahora, partes de trabajo y alertas de stock', 'Panell del gerent: qui treballa ara, parts de treball i alertes d’estoc')} width={1600} height={1000} loading="lazy" className="block h-auto w-full" />
       </div>
     </Tilted>
   );
@@ -78,12 +79,12 @@ function AppMockup() {
 function TryOnPhone() {
   return (
     <div className="mt-6 hidden items-center gap-4 rounded-xl border border-line bg-white p-4 lg:flex">
-      <Qr value={DEMO_APP_URL} title="Código QR de la demo de la app de gestión" className="size-24 shrink-0 rounded-md sm:size-28" />
+      <Qr value={DEMO_APP_URL} title={t('Código QR de la demo de la app de gestión', 'Codi QR de la demo de l’app de gestió')} className="size-24 shrink-0 rounded-md sm:size-28" />
       <div className="min-w-0">
-        <p className="flex items-center gap-2 font-semibold"><ScanLine className="size-5 text-primary" aria-hidden /> Pruébalo en tu móvil</p>
-        <p className="mt-1 text-[15px] leading-snug text-muted">Escanea con la cámara y ficha como lo haría tu equipo.</p>
+        <p className="flex items-center gap-2 font-semibold"><ScanLine className="size-5 text-primary" aria-hidden /> {t('Pruébalo en tu móvil', 'Prova-ho al teu mòbil')}</p>
+        <p className="mt-1 text-[15px] leading-snug text-muted">{t('Escanea con la cámara y ficha como lo haría tu equipo.', 'Escaneja amb la càmera i fitxa com ho faria el teu equip.')}</p>
         <a href={DEMO_APP_URL} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
-          o ábrela aquí <ArrowRight className="size-4" aria-hidden />
+          {t('o ábrela aquí', 'o obri-la ací')} <ArrowRight className="size-4" aria-hidden />
         </a>
       </div>
     </div>
@@ -105,11 +106,11 @@ function MiniCalc() {
         <BrowserBar host="neumaticosgarbi.es" />
         <div className="bg-[#18181B] px-5 py-4 text-white">
           <p className="font-display text-lg font-extrabold tracking-[-0.03em]">Neumáticos Garbí<span className="text-[#FFC20E]">.</span></p>
-          <p className="text-sm text-white/70">Taller en Castelló · cita en el día</p>
+          <p className="text-sm text-white/70">{t('Taller en Castelló · cita en el día', 'Taller a Castelló · cita en el dia')}</p>
         </div>
         <div className="p-5">
-          <p className="font-semibold">Presupuesto al instante</p>
-          <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Servicio">
+          <p className="font-semibold">{t('Presupuesto al instante', 'Pressupost a l’instant')}</p>
+          <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label={t('Servicio', 'Servei')}>
             {MINI_CALC.map((s) => {
               const on = s.id === id;
               const Icon = CALC_ICONS[s.id];
@@ -131,7 +132,7 @@ function MiniCalc() {
             })}
           </div>
           <div className="mt-4 rounded-xl border border-line bg-canvas p-4">
-            <p className="text-sm text-muted">Precio estimado · IVA incluido</p>
+            <p className="text-sm text-muted">{t('Precio estimado · IVA incluido', 'Preu estimat · IVA inclòs')}</p>
             <div className="h-12 overflow-hidden">
               <AnimatePresence mode="popLayout" initial={false}>
                 <m.p
@@ -156,9 +157,9 @@ function MiniCalc() {
             rel="noopener noreferrer"
             className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#FFC20E] px-4 font-bold text-[#18181B] transition-colors hover:bg-[#F2B200]"
           >
-            Abrir la calculadora completa <ArrowRight className="size-5" aria-hidden />
+            {t('Abrir la calculadora completa', 'Obrir la calculadora completa')} <ArrowRight className="size-5" aria-hidden />
           </a>
-          <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-sm text-muted"><Clock3 className="size-4 shrink-0" aria-hidden /> Allí el cliente pide cita por WhatsApp con todo detallado</p>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-sm text-muted"><Clock3 className="size-4 shrink-0" aria-hidden /> {t('Allí el cliente pide cita por WhatsApp con todo detallado', 'Allí el client demana cita per WhatsApp amb tot detallat')}</p>
         </div>
       </div>
     </Tilted>
@@ -181,29 +182,29 @@ export function Solutions() {
     <section id="soluciones" className="overflow-x-clip py-20 lg:py-28">
       <div className={inner}>
         <SectionIntro
-          title="Dos soluciones, cero complicaciones"
-          text="Pruébalas sin registrarte: son las mismas que adaptamos con tu logo y tus datos."
+          title={t('Dos soluciones, cero complicaciones', 'Dues solucions, zero complicacions')}
+          text={t('Pruébalas sin registrarte: son las mismas que adaptamos con tu logo y tus datos.', 'Prova-les sense registrar-te: són les mateixes que adaptem amb el teu logo i les teues dades.')}
         />
 
         <div className="mt-14 space-y-24 lg:mt-20 lg:space-y-32">
           <Row
             info={
               <>
-                <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><LayoutDashboard className="size-4" aria-hidden /> Línea 1</p>
-                <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">Apps de Gestión y Proyectos a Medida</h3>
+                <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><LayoutDashboard className="size-4" aria-hidden /> {t('Línea 1', 'Línia 1')}</p>
+                <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">{t('Apps de Gestión y Proyectos a Medida', 'Apps de Gestió i Projectes a Mida')}</h3>
                 <Checklist
                   items={[
-                    'Fichaje desde el móvil',
-                    <><strong className="font-semibold">Registro horario para inspección</strong>, en 1 clic</>,
-                    'Partes de trabajo e inventario',
-                    'O tu propia idea, a medida',
+                    t('Fichaje desde el móvil', 'Fitxatge des del mòbil'),
+                    <><strong className="font-semibold">{t('Registro horario para inspección', 'Registre horari per a inspecció')}</strong>, {t('en 1 clic', 'en 1 clic')}</>,
+                    t('Partes de trabajo e inventario', 'Parts de treball i inventari'),
+                    t('O tu propia idea, a medida', 'O la teua pròpia idea, a mida'),
                   ]}
                 />
-                <Price value={`Desde ${PRICES.app.setup} €`} note={<>puesta en marcha <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/mes</strong> · nube, copias y soporte · sin permanencia</>} />
+                <Price value={`${t('Desde', 'Des de')} ${PRICES.app.setup} €`} note={<>{t('puesta en marcha', 'posada en marxa')} <strong className="font-semibold text-ink">+ {PRICES.app.monthly} €/{t('mes', 'mes')}</strong> · {t('nube, copias y soporte · sin permanencia', 'núvol, còpies i suport · sense permanència')}</>} />
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <ActionLink href={DEMO_APP_URL} external>Probar Demo App de Gestión <ArrowRight className="size-5" aria-hidden /></ActionLink>
+                  <ActionLink href={DEMO_APP_URL} external>{t('Probar Demo App de Gestión', 'Provar Demo App de Gestió')} <ArrowRight className="size-5" aria-hidden /></ActionLink>
                   <a href={wa(MSG.app)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 px-2 text-[15px] font-semibold text-muted hover:text-ink">
-                    <MessageCircle className="size-4 text-primary" aria-hidden /> Pedir presupuesto
+                    <MessageCircle className="size-4 text-primary" aria-hidden /> {t('Pedir presupuesto', 'Demanar pressupost')}
                   </a>
                 </div>
                 <TryOnPhone />
@@ -216,20 +217,20 @@ export function Solutions() {
             flip
             info={
               <>
-                <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><Globe className="size-4" aria-hidden /> Línea 2</p>
-                <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">Webs Rápidas y Funcionales</h3>
+                <p className="flex items-center gap-2 text-sm font-semibold text-accent-ink"><Globe className="size-4" aria-hidden /> {t('Línea 2', 'Línia 2')}</p>
+                <h3 className="mt-2 text-[1.75rem] leading-tight font-extrabold sm:text-[2rem]">{t('Webs Rápidas y Funcionales', 'Webs Ràpides i Funcionals')}</h3>
                 <Checklist
                   items={[
-                    'Diseño moderno pensado para el móvil',
-                    'WhatsApp, mapa y galería',
-                    'Calculadora, catálogo, reservas o carta digital',
+                    t('Diseño moderno pensado para el móvil', 'Disseny modern pensat per al mòbil'),
+                    t('WhatsApp, mapa y galería', 'WhatsApp, mapa i galeria'),
+                    t('Calculadora, catálogo, reservas o carta digital', 'Calculadora, catàleg, reserves o carta digital'),
                   ]}
                 />
-                <Price value={`Desde ${PRICES.web.setup} €`} note="pago único, sin cuotas obligatorias" />
+                <Price value={`${t('Desde', 'Des de')} ${PRICES.web.setup} €`} note={t('pago único, sin cuotas obligatorias', 'pagament únic, sense quotes obligatòries')} />
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <ActionLink href={DEMO_WEB_URL} external>Probar Demo Web + Calculadora <ArrowRight className="size-5" aria-hidden /></ActionLink>
+                  <ActionLink href={DEMO_WEB_URL} external>{t('Probar Demo Web + Calculadora', 'Provar Demo Web + Calculadora')} <ArrowRight className="size-5" aria-hidden /></ActionLink>
                   <a href={wa(MSG.web)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 px-2 text-[15px] font-semibold text-muted hover:text-ink">
-                    <MessageCircle className="size-4 text-primary" aria-hidden /> Pedir presupuesto
+                    <MessageCircle className="size-4 text-primary" aria-hidden /> {t('Pedir presupuesto', 'Demanar pressupost')}
                   </a>
                 </div>
               </>

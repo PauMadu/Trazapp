@@ -40,8 +40,8 @@ export function Navbar() {
             : 'border-transparent bg-transparent'
         }`}
       >
-        <a href="#inicio" aria-label="Trazapp, inicio" className="flex min-h-11 items-center"><Logo /></a>
-        <nav className="ml-auto hidden items-center gap-5 text-[15px] whitespace-nowrap font-medium text-muted lg:flex" aria-label="Secciones">
+        <a href="#inicio" aria-label={va ? 'Trazapp, inici' : 'Trazapp, inicio'} className="flex min-h-11 items-center"><Logo /></a>
+        <nav className="ml-auto hidden items-center gap-5 text-[15px] whitespace-nowrap font-medium text-muted lg:flex" aria-label={va ? 'Seccions' : 'Secciones'}>
           {LINKS.map(([href, label]) => (
             <a key={href} href={href} className="inline-flex min-h-11 items-center hover:text-ink">{label}</a>
           ))}

@@ -4,7 +4,7 @@
 import dfWeb from './assets/df-web.webp';
 import dfAppPractica from './assets/df-app-practica.webp';
 import dfAppAgenda from './assets/df-app-agenda.webp';
-import { LANG } from './lib/lang';
+import { LANG, t } from './lib/lang';
 
 // --- Enlaces ---------------------------------------------------------------------
 
@@ -46,8 +46,10 @@ export const MSG = {
   general: LANG === 'va'
     ? 'Hola, he vist Trazapp i m’agradaria contar-te el que necessite.'
     : 'Hola, he visto Trazapp y me gustaría contarte lo que necesito.',
-  app: 'Hola, he visto Trazapp. Me interesa una app de gestión a medida para mi negocio o proyecto.',
-  web: 'Hola, he visto Trazapp. Me interesa una web rápida para mi negocio.',
+  app: t('Hola, he visto Trazapp. Me interesa una app de gestión a medida para mi negocio o proyecto.',
+    'Hola, he vist Trazapp. M’interessa una app de gestió a mida per al meu negoci o projecte.'),
+  web: t('Hola, he visto Trazapp. Me interesa una web rápida para mi negocio.',
+    'Hola, he vist Trazapp. M’interessa una web ràpida per al meu negoci.'),
 };
 
 // --- Mini-calculadora de la Línea 2 ------------------------------------------------------
@@ -55,9 +57,9 @@ export const MSG = {
 // Fuente: demos/web-rapida-taller/src/pricing.ts → total(service.lines(defaultSelection(service))).
 
 export const MINI_CALC = [
-  { id: 'tyres', label: 'Neumáticos', detail: '4 neumáticos 16"–17" · calidad-precio · montaje y equilibrado', price: 382.8 },
-  { id: 'oil', label: 'Aceite', detail: 'Aceite y filtro · compacto o SUV · revisión de 25 puntos', price: 89 },
-  { id: 'brakes', label: 'Frenos', detail: 'Pastillas delanteras + mano de obra', price: 79 },
+  { id: 'tyres', label: t('Neumáticos', 'Pneumàtics'), detail: t('4 neumáticos 16"–17" · calidad-precio · montaje y equilibrado', '4 pneumàtics 16"–17" · qualitat-preu · muntatge i equilibrat'), price: 382.8 },
+  { id: 'oil', label: t('Aceite', 'Oli'), detail: t('Aceite y filtro · compacto o SUV · revisión de 25 puntos', 'Oli i filtre · compacte o SUV · revisió de 25 punts'), price: 89 },
+  { id: 'brakes', label: t('Frenos', 'Frens'), detail: t('Pastillas delanteras + mano de obra', 'Pastilles davanteres + mà d’obra'), price: 79 },
 ] as const;
 
 // --- Proyectos reales -------------------------------------------------------------------------
@@ -75,19 +77,21 @@ export interface RealProject {
 export const REAL_PROJECTS: RealProject[] = [
   {
     name: 'Desperta, Ferro!',
-    sector: 'Asociación cultural',
-    kind: 'Web corporativa',
-    description:
+    sector: t('Asociación cultural', 'Associació cultural'),
+    kind: t('Web corporativa', 'Web corporativa'),
+    description: t(
       'Web trilingüe de una sección de tambores y bombos de Castelló: agenda, galería, tienda e inscripciones.',
+      'Web trilingüe d’una secció de tambors i bombos de Castelló: agenda, galeria, botiga i inscripcions.'),
     url: 'https://despertaferro-cs.web.app/',
     shots: { desktop: dfWeb },
   },
   {
     name: "L'Escoleta DF!",
-    sector: 'Escuela de música',
-    kind: 'App a medida',
-    description:
+    sector: t('Escuela de música', 'Escola de música'),
+    kind: t('App a medida', 'App a mida'),
+    description: t(
       'App de la escuela de percusión: clases, práctica en casa con metrónomo, avisos, cuotas y recompensas para los peques.',
+      'App de l’escola de percussió: classes, pràctica a casa amb metrònom, avisos, quotes i recompenses per als menuts.'),
     url: 'https://df-escoleta.web.app/',
     shots: { phones: [dfAppPractica, dfAppAgenda] },
   },

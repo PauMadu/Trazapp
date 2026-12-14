@@ -1,5 +1,8 @@
-/** Idioma por URL: /va = valenciano (hero, menú y FAQ); el resto de la landing sigue en castellano. */
+/** Idioma por URL: /va = valenciano en toda la landing (las páginas legales siguen en castellano). */
 export const LANG: 'es' | 'va' = location.pathname.replace(/\/$/, '') === '/va' ? 'va' : 'es';
+
+/** Texto según idioma: t('castellano', 'valencià'). */
+export const t = (es: string, va: string) => (LANG === 'va' ? va : es);
 
 if (LANG === 'va') {
   document.documentElement.lang = 'ca-ES-valencia';

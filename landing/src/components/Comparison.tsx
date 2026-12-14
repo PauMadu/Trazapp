@@ -2,28 +2,29 @@ import { m } from 'framer-motion';
 import { Check, Minus } from 'lucide-react';
 import { reveal } from '../lib/motion';
 import { SectionIntro, inner } from './ui';
+import { t } from '../lib/lang';
 
-const COLS = ['Software estándar (SaaS)', 'Agencia o freelance clásico', 'Trazapp'] as const;
+const COLS = [t('Software estándar (SaaS)', 'Programari estàndard (SaaS)'), t('Agencia o freelance clásico', 'Agència o freelance clàssic'), 'Trazapp'];
 const ROWS = [
-  { label: 'Complejidad', values: ['Mil funciones que no usas', 'Muchas reuniones', 'Solo lo que necesitas'] },
-  { label: 'Plazo', values: ['Te adaptas tú al programa', 'Semanas o meses', 'Web en días; app con fecha cerrada'] },
-  { label: 'Precio', values: ['Cuota por cada usuario', 'Presupuesto alto por adelantado', `Precio fijo, sin cuotas por usuario`] },
-  { label: 'Soporte', values: ['Tickets', 'Variable tras la entrega', 'Directo por WhatsApp'] },
+  { label: t('Complejidad', 'Complexitat'), values: [t('Mil funciones que no usas', 'Mil funcions que no uses'), t('Muchas reuniones', 'Moltes reunions'), t('Solo lo que necesitas', 'Només el que necessites')] },
+  { label: t('Plazo', 'Termini'), values: [t('Te adaptas tú al programa', 'T’adaptes tu al programa'), t('Semanas o meses', 'Setmanes o mesos'), t('Web en días; app con fecha cerrada', 'Web en dies; app amb data tancada')] },
+  { label: t('Precio', 'Preu'), values: [t('Cuota por cada usuario', 'Quota per cada usuari'), t('Presupuesto alto por adelantado', 'Pressupost alt per avançat'), t('Precio fijo, sin cuotas por usuario', 'Preu fix, sense quotes per usuari')] },
+  { label: t('Soporte', 'Suport'), values: [t('Tickets', 'Tiquets'), t('Variable tras la entrega', 'Variable després de l’entrega'), t('Directo por WhatsApp', 'Directe per WhatsApp')] },
 ];
 
 export function Comparison() {
   return (
     <section id="por-que" className="py-20 lg:py-28">
       <div className={inner}>
-        <SectionIntro eyebrow="Por qué Trazapp" title="Ventajas frente a las alternativas" />
+        <SectionIntro eyebrow={t('Por qué Trazapp', 'Per què Trazapp')} title={t('Ventajas frente a las alternativas', 'Avantatges davant de les alternatives')} />
 
         {/* Escritorio: tabla real */}
         <m.div {...reveal()} className="card mt-12 hidden overflow-hidden rounded-2xl md:block">
           <table className="w-full table-fixed text-left text-[15px]">
-            <caption className="sr-only">Comparativa entre software estándar, agencia clásica y Trazapp</caption>
+            <caption className="sr-only">{t('Comparativa entre software estándar, agencia clásica y Trazapp', 'Comparativa entre programari estàndard, agència clàssica i Trazapp')}</caption>
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="w-[18%] p-5"><span className="sr-only">Aspecto</span></th>
+                <th scope="col" className="w-[18%] p-5"><span className="sr-only">{t('Aspecto', 'Aspecte')}</span></th>
                 {COLS.map((c, i) => (
                   <th key={c} scope="col" className={`p-5 font-display text-[17px] font-extrabold tracking-[-0.02em] ${i === 2 ? 'bg-forest text-white' : ''}`}>{c}</th>
                 ))}
