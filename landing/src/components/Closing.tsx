@@ -11,7 +11,7 @@ export function FinalCta() {
         <m.div {...reveal()} className="relative overflow-hidden rounded-3xl bg-forest px-6 py-16 text-center text-white sm:px-12 lg:py-24">
           <div aria-hidden className="pointer-events-none absolute -bottom-48 left-1/2 size-[34rem] -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(closest-side, rgb(52 211 153 / 0.16), transparent)' }} />
           <p className="relative mx-auto max-w-3xl font-display text-[clamp(1.75rem,3.8vw,2.75rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">
-            Cuéntame qué necesitas por WhatsApp en 2 minutos y te digo cómo lo resolvemos y cuánto cuesta exactamente.
+            Cuéntame qué necesitas por WhatsApp en 2 minutos y buscamos una solución.
           </p>
           <div className="relative mt-10">
             <WhatsAppButton text={MSG.general} variant="light" className="min-h-14 px-8 text-lg">Hablar por WhatsApp</WhatsAppButton>

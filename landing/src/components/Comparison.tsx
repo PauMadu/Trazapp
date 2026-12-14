@@ -15,7 +15,7 @@ export function Comparison() {
   return (
     <section id="por-que" className="py-20 lg:py-28">
       <div className={inner}>
-        <SectionIntro eyebrow="Por qué Trazapp" title="Lo que te ahorras frente a las alternativas" text="Así se compara con lo que probablemente ya has mirado." />
+        <SectionIntro eyebrow="Por qué Trazapp" title="Ventajas frente a las alternativas" />
 
         {/* Escritorio: tabla real */}
         <m.div {...reveal()} className="card mt-12 hidden overflow-hidden rounded-2xl md:block">

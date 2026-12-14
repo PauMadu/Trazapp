@@ -81,7 +81,7 @@ function TryOnPhone() {
       <Qr value={DEMO_APP_URL} title="Código QR de la demo de la app de gestión" className="size-24 shrink-0 rounded-md sm:size-28" />
       <div className="min-w-0">
         <p className="flex items-center gap-2 font-semibold"><ScanLine className="size-5 text-primary" aria-hidden /> Pruébalo en tu móvil</p>
-        <p className="mt-1 text-[15px] leading-snug text-muted">Escanea con la cámara y ficha como lo haría tu equipo en la obra.</p>
+        <p className="mt-1 text-[15px] leading-snug text-muted">Escanea con la cámara y ficha como lo haría tu equipo.</p>
         <a href={DEMO_APP_URL} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-primary hover:underline">
           o ábrela aquí <ArrowRight className="size-4" aria-hidden />
         </a>

@@ -48,7 +48,7 @@ function Item({ q, a, open, onToggle }: { q: string; a: string; open: boolean; o
 const va = LANG === 'va';
 
 export function Faq() {
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <section id="faq" className="py-20 lg:py-28">
       <div className={`${inner} grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
