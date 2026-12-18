@@ -16,7 +16,7 @@ const PX = 52; // px por hora
 const STEP = 15;
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
-type Draft = { id?: string; title: string; date: string; start: string; end: string; colorId: string; description: string };
+type Draft = { id?: string; calendarId?: string; title: string; date: string; start: string; end: string; colorId: string; description: string };
 type Drag = { id: string; day: number; startMin: number; offsetMin: number; dur: number; x0: number; y0: number; moved: boolean };
 
 export default function Agenda() {
@@ -39,7 +39,9 @@ export default function Agenda() {
     setStatus('loading');
     setError(null);
     try {
-      setEvents(await source.list(weekStart, addDays(weekStart, 7)));
+      const r = await source.list(weekStart, addDays(weekStart, 7));
+      setEvents(r.events);
+      if (r.errors.length) setError(`No se pudo leer: ${r.errors.join(', ')}`);
       setSyncedAt(new Date());
     } catch (e) {
       setError((e as Error).message);
@@ -80,7 +82,7 @@ export default function Agenda() {
 
   // ---------- Arrastrar y soltar (pointer events: ratón y táctil) ----------
   function onPointerDown(e: React.PointerEvent, ev: CalEvent) {
-    if (ev.allDay || e.button !== 0) return;
+    if (ev.allDay || ev.readOnly || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const s = new Date(ev.start);
     const rect = e.currentTarget.getBoundingClientRect();
@@ -113,7 +115,7 @@ export default function Agenda() {
     const end = new Date(start.getTime() + d.dur * 60_000);
     if (start.toISOString() === new Date(ev.start).toISOString()) return;
     const patch = { start: start.toISOString(), end: end.toISOString() };
-    mutate(() => source.update(ev.id, patch), (evs) => evs.map((x) => (x.id === ev.id ? { ...x, ...patch } : x)));
+    mutate(() => source.update(ev.id, patch, ev.calendarId), (evs) => evs.map((x) => (x.id === ev.id ? { ...x, ...patch } : x)));
   }
 
   // ---------- Editor ----------
@@ -122,9 +124,10 @@ export default function Agenda() {
     setDraft({ title: '', date: dayKey(day), start: t(minute), end: t(Math.min(minute + 60, 23 * 60 + 59)), colorId: CATEGORIES[0].colorId, description: '' });
   }
   function openEdit(ev: CalEvent) {
-    if (ev.allDay) return setDraft({ id: ev.id, title: ev.title, date: ev.start, start: '', end: '', colorId: ev.colorId ?? '7', description: ev.description ?? '' });
+    if (ev.readOnly) return;
+    if (ev.allDay) return setDraft({ id: ev.id, calendarId: ev.calendarId, title: ev.title, date: ev.start, start: '', end: '', colorId: ev.colorId ?? '7', description: ev.description ?? '' });
     const s = new Date(ev.start), e = new Date(ev.end);
-    setDraft({ id: ev.id, title: ev.title, date: dayKey(s), start: fmtTime(s), end: fmtTime(e), colorId: ev.colorId ?? '7', description: ev.description ?? '' });
+    setDraft({ id: ev.id, calendarId: ev.calendarId, title: ev.title, date: dayKey(s), start: fmtTime(s), end: fmtTime(e), colorId: ev.colorId ?? '7', description: ev.description ?? '' });
   }
   function save(d: Draft) {
     const allDay = !d.start;
@@ -133,12 +136,12 @@ export default function Agenda() {
       ? { title: d.title, colorId: d.colorId, description: d.description }
       : { title: d.title, colorId: d.colorId, description: d.description, start: at(d.start), end: at(d.end), allDay: false };
     setDraft(null);
-    if (d.id) mutate(() => source.update(d.id!, body), (evs) => evs.map((x) => (x.id === d.id ? { ...x, ...body } : x)));
+    if (d.id) mutate(() => source.update(d.id!, body, d.calendarId), (evs) => evs.map((x) => (x.id === d.id ? { ...x, ...body } : x)));
     else mutate(async () => { const created = await source.create(body as Omit<CalEvent, 'id'>); setEvents((evs) => [...evs, created]); });
   }
-  function remove(id: string) {
+  function remove(id: string, calendarId?: string) {
     setDraft(null);
-    mutate(() => source.remove(id), (evs) => evs.filter((x) => x.id !== id));
+    mutate(() => source.remove(id, calendarId), (evs) => evs.filter((x) => x.id !== id));
   }
 
   const timed = events.filter((e) => !e.allDay);
@@ -191,7 +194,7 @@ export default function Agenda() {
                   <p className={`text-sm font-medium capitalize ${today ? 'text-primary-ink' : 'text-muted'}`}>{d.toLocaleDateString('es-ES', { weekday: 'short' })}</p>
                   <p className={`grid size-9 place-items-center rounded-full font-display text-lg font-bold ${today ? 'bg-primary text-white' : ''}`}>{d.getDate()}</p>
                   {allDay.map((e) => (
-                    <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: categoryOf(e.colorId).color }}>{e.title}</button>
+                    <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: e.color ?? categoryOf(e.colorId).color }}>{e.title}</button>
                   ))}
                 </div>
               );
@@ -256,7 +259,7 @@ function EventBlock({ ev, top, height, left, width, ghost, faded, onOpen, ...han
   ev: CalEvent; top: number; height: number; left: string; width: string; ghost?: boolean; faded?: boolean; onOpen?: () => void;
   onPointerDown?: (e: React.PointerEvent) => void; onPointerMove?: (e: React.PointerEvent) => void; onPointerUp?: () => void;
 }) {
-  const cat = categoryOf(ev.colorId);
+  const cat = { color: ev.color ?? categoryOf(ev.colorId).color };
   const s = new Date(ev.start);
   return (
     <button
@@ -275,7 +278,7 @@ function EventBlock({ ev, top, height, left, width, ghost, faded, onOpen, ...han
 }
 
 function EventEditor({ draft, onClose, onSave, onDelete }: {
-  draft: Draft | null; onClose: () => void; onSave: (d: Draft) => void; onDelete: (id: string) => void;
+  draft: Draft | null; onClose: () => void; onSave: (d: Draft) => void; onDelete: (id: string, calendarId?: string) => void;
 }) {
   const [d, setD] = useState<Draft | null>(draft);
   const [err, setErr] = useState('');
@@ -315,7 +318,7 @@ function EventEditor({ draft, onClose, onSave, onDelete }: {
           {err && <p role="alert" className="text-sm font-medium text-down">{err}</p>}
           <div className="flex gap-2">
             <button className="btn-primary flex-1">Guardar</button>
-            {d.id && <button type="button" className="btn-ghost text-down" onClick={() => confirm('¿Borrar este evento?') && onDelete(d.id!)}><Trash2 size={18} aria-hidden /> Borrar</button>}
+            {d.id && <button type="button" className="btn-ghost text-down" onClick={() => confirm('¿Borrar este evento?') && onDelete(d.id!, d.calendarId)}><Trash2 size={18} aria-hidden /> Borrar</button>}
           </div>
         </form>
       )}

@@ -3,6 +3,10 @@
 
 export type CalEvent = {
   id: string;
+  calendarId?: string;   // calendario de Google al que pertenece (para editarlo/borrarlo)
+  calendarName?: string;
+  color?: string;        // color final a pintar (categoría o color del calendario)
+  readOnly?: boolean;    // calendarios de solo lectura (festivos, suscripciones)
   title: string;
   start: string; // ISO; en eventos de día completo, 'YYYY-MM-DD'
   end: string;
@@ -13,10 +17,10 @@ export type CalEvent = {
 export type NewEvent = Omit<CalEvent, 'id'>;
 
 export interface CalendarSource {
-  list(from: Date, to: Date): Promise<CalEvent[]>;
+  list(from: Date, to: Date): Promise<{ events: CalEvent[]; errors: string[] }>;
   create(e: NewEvent): Promise<CalEvent>;
-  update(id: string, patch: Partial<NewEvent>): Promise<CalEvent>;
-  remove(id: string): Promise<void>;
+  update(id: string, patch: Partial<NewEvent>, calendarId?: string): Promise<CalEvent>;
+  remove(id: string, calendarId?: string): Promise<void>;
 }
 
 /** Categorías = colores de evento de Google Calendar (colorId), así el color viaja con el evento. */
@@ -39,7 +43,7 @@ const writeLocal = (evs: CalEvent[]) => localStorage.setItem(LS, JSON.stringify(
 
 export const localCalendar: CalendarSource = {
   async list(from, to) {
-    return readLocal().filter((e) => new Date(e.end) > from && new Date(e.start) < to);
+    return { events: readLocal().filter((e) => new Date(e.end) > from && new Date(e.start) < to), errors: [] };
   },
   async create(e) {
     const ev = { ...e, id: crypto.randomUUID() };
@@ -58,10 +62,12 @@ export const localCalendar: CalendarSource = {
 
 // ---------------------------------------------------------------- Google
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
-const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+// calendarList.readonly: para leer la lista de calendarios (los que tienes marcados en Google)
+const SCOPE = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'].join(' ');
+const API = 'https://www.googleapis.com/calendar/v3';
 const TOKEN_KEY = 'lp-gcal-token'; // sessionStorage: el token caduca en ~1 h y no debe sobrevivir al navegador
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const EVENT_HEX: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.colorId, c.color]));
 
 export const googleConfigured = Boolean(CLIENT_ID);
 
@@ -96,10 +102,9 @@ export async function connectGoogle(): Promise<void> {
         sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
         resolve();
       },
-      error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google.' : e.message)),
+      error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google.' : `Google no dejó iniciar sesión (${e.type}). Revisa los orígenes autorizados.`)),
     });
     // shortcut: flujo de token implícito sin backend; caduca cada hora y hay que pulsar «Reconectar».
-    // Para sesión permanente, pasar a flujo de código + refresh token con una Cloud Function.
     client.requestAccessToken({ prompt: '' });
   });
 }
@@ -124,15 +129,23 @@ async function gfetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+type GCal = { id: string; summary: string; backgroundColor?: string; accessRole: string; selected?: boolean };
 type GEvent = {
   id: string; summary?: string; description?: string; colorId?: string;
   start: { dateTime?: string; date?: string }; end: { dateTime?: string; date?: string };
 };
-const fromG = (g: GEvent): CalEvent => ({
+type CalInfo = Pick<GCal, 'id' | 'summary' | 'backgroundColor' | 'accessRole'>;
+
+const fromG = (g: GEvent, cal: CalInfo): CalEvent => ({
   id: g.id,
+  calendarId: cal.id,
+  calendarName: cal.summary,
   title: g.summary ?? '(Sin título)',
   description: g.description,
   colorId: g.colorId,
+  // Color del evento si tiene uno de la paleta; si no, el del calendario al que pertenece
+  color: (g.colorId && EVENT_HEX[g.colorId]) || cal.backgroundColor || '#616161',
+  readOnly: cal.accessRole === 'reader',
   allDay: !g.start.dateTime,
   start: g.start.dateTime ?? g.start.date!,
   end: g.end.dateTime ?? g.end.date!,
@@ -144,24 +157,35 @@ const toG = (e: Partial<NewEvent>) => ({
   ...(e.start && { start: e.allDay ? { date: e.start } : { dateTime: e.start, timeZone: TZ } }),
   ...(e.end && { end: e.allDay ? { date: e.end } : { dateTime: e.end, timeZone: TZ } }),
 });
+const evUrl = (calendarId = 'primary', id?: string) =>
+  `${API}/calendars/${encodeURIComponent(calendarId)}/events${id ? `/${encodeURIComponent(id)}` : ''}`;
 
 export const googleCalendar: CalendarSource = {
   async list(from, to) {
+    // Todos los calendarios marcados en tu lista de Google (no los ocultos) y sin los que solo ven disponibilidad
+    const { items } = await gfetch<{ items: GCal[] }>(`${API}/users/me/calendarList`);
+    const cals = items.filter((c) => c.selected !== false && c.accessRole !== 'freeBusyReader');
     const q = new URLSearchParams({
       timeMin: from.toISOString(), timeMax: to.toISOString(),
       singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
     });
-    const r = await gfetch<{ items: GEvent[] }>(`${API}?${q}`);
-    return r.items.map(fromG);
+    // Un calendario que falle no tumba los demás: se avisa de cuál falló
+    const results = await Promise.allSettled(cals.map((c) =>
+      gfetch<{ items: GEvent[] }>(`${evUrl(c.id)}?${q}`).then((r) => r.items.map((g) => fromG(g, c))),
+    ));
+    const events: CalEvent[] = [];
+    const errors: string[] = [];
+    results.forEach((r, i) => (r.status === 'fulfilled' ? events.push(...r.value) : errors.push(cals[i].summary)));
+    return { events, errors };
   },
   async create(e) {
-    return fromG(await gfetch<GEvent>(API, { method: 'POST', body: JSON.stringify(toG(e)) }));
+    return fromG(await gfetch<GEvent>(evUrl(), { method: 'POST', body: JSON.stringify(toG(e)) }), { id: 'primary', summary: '', accessRole: 'owner' });
   },
-  async update(id, patch) {
-    return fromG(await gfetch<GEvent>(`${API}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(toG(patch)) }));
+  async update(id, patch, calendarId) {
+    return fromG(await gfetch<GEvent>(evUrl(calendarId, id), { method: 'PATCH', body: JSON.stringify(toG(patch)) }), { id: calendarId ?? 'primary', summary: '', accessRole: 'owner' });
   },
-  async remove(id) {
-    await gfetch(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  async remove(id, calendarId) {
+    await gfetch(evUrl(calendarId, id), { method: 'DELETE' });
   },
 };
 
