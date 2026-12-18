@@ -32,6 +32,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # ID de cliente OAuth: público por diseño (va en el navegador). El client secret NO se usa.
+          VITE_GOOGLE_CLIENT_ID: 1089858493367-2pcilqasi5o7r84du4l6uoafc7sjgrff.apps.googleusercontent.com
       - name: Publicar en Firebase Hosting
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 }}
