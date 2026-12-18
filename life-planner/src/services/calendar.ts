@@ -1,0 +1,184 @@
+// Agenda: misma interfaz para Google Calendar (real) y para el calendario local de ejemplo.
+// Google se usa 100 % desde el navegador con Google Identity Services (token OAuth 2.0) y la API REST v3.
+import { sampleEvents } from '../data/sample';
+
+export type CalEvent = {
+  id: string;
+  title: string;
+  start: string; // ISO; en eventos de día completo, 'YYYY-MM-DD'
+  end: string;
+  colorId?: string;
+  description?: string;
+  allDay?: boolean;
+};
+export type NewEvent = Omit<CalEvent, 'id'>;
+
+export interface CalendarSource {
+  list(from: Date, to: Date): Promise<CalEvent[]>;
+  create(e: NewEvent): Promise<CalEvent>;
+  update(id: string, patch: Partial<NewEvent>): Promise<CalEvent>;
+  remove(id: string): Promise<void>;
+}
+
+/** Categorías = colores de evento de Google Calendar (colorId), así el color viaja con el evento. */
+export const CATEGORIES = [
+  { colorId: '7', name: 'Trabajo / freelance', color: '#039BE5' },
+  { colorId: '9', name: 'Universidad', color: '#3F51B5' },
+  { colorId: '6', name: 'Robótica', color: '#F4511E' },
+  { colorId: '2', name: 'Clases particulares', color: '#33B679' },
+  { colorId: '10', name: 'Deporte', color: '#0B8043' },
+  { colorId: '5', name: 'Música', color: '#F6BF26' },
+  { colorId: '4', name: 'Personal', color: '#E67C73' },
+  { colorId: '8', name: 'Otro', color: '#616161' },
+] as const;
+export const categoryOf = (colorId?: string) => CATEGORIES.find((c) => c.colorId === colorId) ?? CATEGORIES[0];
+
+// ---------------------------------------------------------------- Local (ejemplo)
+const LS = 'lp:agenda-local';
+const readLocal = (): CalEvent[] => JSON.parse(localStorage.getItem(LS) ?? 'null') ?? sampleEvents();
+const writeLocal = (evs: CalEvent[]) => localStorage.setItem(LS, JSON.stringify(evs));
+
+export const localCalendar: CalendarSource = {
+  async list(from, to) {
+    return readLocal().filter((e) => new Date(e.end) > from && new Date(e.start) < to);
+  },
+  async create(e) {
+    const ev = { ...e, id: crypto.randomUUID() };
+    writeLocal([...readLocal(), ev]);
+    return ev;
+  },
+  async update(id, patch) {
+    const evs = readLocal().map((e) => (e.id === id ? { ...e, ...patch } : e));
+    writeLocal(evs);
+    return evs.find((e) => e.id === id)!;
+  },
+  async remove(id) {
+    writeLocal(readLocal().filter((e) => e.id !== id));
+  },
+};
+
+// ---------------------------------------------------------------- Google
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+const TOKEN_KEY = 'lp-gcal-token'; // sessionStorage: el token caduca en ~1 h y no debe sobrevivir al navegador
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const googleConfigured = Boolean(CLIENT_ID);
+
+type Token = { value: string; exp: number };
+let token: Token | null = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null');
+
+export const googleConnected = () => !!token && token.exp > Date.now();
+
+let gisLoading: Promise<void> | null = null;
+function loadGis(): Promise<void> {
+  gisLoading ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('No se pudo cargar el inicio de sesión de Google.'));
+    document.head.appendChild(s);
+  });
+  return gisLoading;
+}
+
+/** Abre el popup de Google. Debe llamarse desde un clic (los navegadores bloquean popups sin gesto). */
+export async function connectGoogle(): Promise<void> {
+  if (!CLIENT_ID) throw new Error('Falta VITE_GOOGLE_CLIENT_ID en .env.local');
+  await loadGis();
+  await new Promise<void>((resolve, reject) => {
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPE,
+      callback: (r) => {
+        if (r.error || !r.access_token) return reject(new Error(r.error_description || 'Acceso denegado.'));
+        token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) - 60) * 1000 };
+        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+        resolve();
+      },
+      error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google.' : e.message)),
+    });
+    // shortcut: flujo de token implícito sin backend; caduca cada hora y hay que pulsar «Reconectar».
+    // Para sesión permanente, pasar a flujo de código + refresh token con una Cloud Function.
+    client.requestAccessToken({ prompt: '' });
+  });
+}
+
+export function disconnectGoogle() {
+  if (token && window.google) google.accounts.oauth2.revoke(token.value, () => {});
+  token = null;
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+async function gfetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  if (!googleConnected()) throw new Error('La sesión de Google ha caducado. Pulsa «Reconectar».');
+  const res = await fetch(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${token!.value}`, 'Content-Type': 'application/json', ...init.headers },
+  });
+  if (res.status === 401) {
+    disconnectGoogle();
+    throw new Error('La sesión de Google ha caducado. Pulsa «Reconectar».');
+  }
+  if (!res.ok) throw new Error(`Google Calendar respondió ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+type GEvent = {
+  id: string; summary?: string; description?: string; colorId?: string;
+  start: { dateTime?: string; date?: string }; end: { dateTime?: string; date?: string };
+};
+const fromG = (g: GEvent): CalEvent => ({
+  id: g.id,
+  title: g.summary ?? '(Sin título)',
+  description: g.description,
+  colorId: g.colorId,
+  allDay: !g.start.dateTime,
+  start: g.start.dateTime ?? g.start.date!,
+  end: g.end.dateTime ?? g.end.date!,
+});
+const toG = (e: Partial<NewEvent>) => ({
+  ...(e.title !== undefined && { summary: e.title }),
+  ...(e.description !== undefined && { description: e.description }),
+  ...(e.colorId !== undefined && { colorId: e.colorId }),
+  ...(e.start && { start: e.allDay ? { date: e.start } : { dateTime: e.start, timeZone: TZ } }),
+  ...(e.end && { end: e.allDay ? { date: e.end } : { dateTime: e.end, timeZone: TZ } }),
+});
+
+export const googleCalendar: CalendarSource = {
+  async list(from, to) {
+    const q = new URLSearchParams({
+      timeMin: from.toISOString(), timeMax: to.toISOString(),
+      singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
+    });
+    const r = await gfetch<{ items: GEvent[] }>(`${API}?${q}`);
+    return r.items.map(fromG);
+  },
+  async create(e) {
+    return fromG(await gfetch<GEvent>(API, { method: 'POST', body: JSON.stringify(toG(e)) }));
+  },
+  async update(id, patch) {
+    return fromG(await gfetch<GEvent>(`${API}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(toG(patch)) }));
+  },
+  async remove(id) {
+    await gfetch(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+};
+
+// Tipos mínimos de Google Identity Services (solo lo que usamos)
+declare global {
+  // eslint-disable-next-line no-var
+  var google: {
+    accounts: {
+      oauth2: {
+        initTokenClient(cfg: {
+          client_id: string; scope: string;
+          callback: (r: { access_token?: string; expires_in?: string; error?: string; error_description?: string }) => void;
+          error_callback?: (e: { type: string; message: string }) => void;
+        }): { requestAccessToken(o?: { prompt?: string }): void };
+        revoke(token: string, done: () => void): void;
+      };
+    };
+  };
+}

@@ -1,0 +1,49 @@
+# Life Planner
+
+Panel de control personal: Hoy (agua, pasos, hábitos, lectura, Year in Pixels, Focus + jardín), Agenda conectada a
+Google Calendar, Salud (gimnasio + Garmin), Capital, Wishlist y Metas. React 19 + TypeScript + Tailwind 4 + Lucide.
+Sin backend: todo lo que no es Google Calendar vive en `localStorage` (prefijo `lp:`), con copia JSON en Ajustes.
+
+```bash
+npm install
+cp .env.example .env.local   # y pega tu ID de cliente de Google
+npm run dev                  # http://localhost:5173
+npm test                     # tests de la lógica (fechas, carriles de la agenda, ruleta)
+```
+
+## Conectar Google Calendar (≈10 min)
+
+1. **Proyecto**: entra en <https://console.cloud.google.com/> → selector de proyectos → *Proyecto nuevo* → «life-planner».
+2. **Activar la API**: *APIs y servicios → Biblioteca* → busca «Google Calendar API» → *Habilitar*.
+3. **Pantalla de consentimiento** (*Google Auth Platform → Branding / Audiencia*):
+   - Tipo de usuario **Externo**, nombre «Life Planner», tu correo como soporte y contacto.
+   - En *Audiencia*, deja la app en **Prueba** y añade tu correo en **Usuarios de prueba** (si no, Google te bloquea).
+   - En *Acceso a datos* añade el ámbito `https://www.googleapis.com/auth/calendar.events`.
+4. **Credenciales**: *Clientes → Crear cliente* → tipo **Aplicación web**.
+   - **Orígenes de JavaScript autorizados**: `http://localhost:5173` (y la URL donde lo publiques, p. ej. `https://tu-sitio.web.app`).
+   - No hacen falta URI de redirección (se usa el popup de Google Identity Services).
+   - Copia el **ID de cliente** (`…apps.googleusercontent.com`). El *client secret* **no** se usa ni debe ir al front.
+5. **`.env.local`** en esta carpeta:
+   ```
+   VITE_GOOGLE_CLIENT_ID=123456789-xxxxxxxx.apps.googleusercontent.com
+   ```
+6. Reinicia `npm run dev`, abre **Agenda → Conectar Google Calendar**, elige tu cuenta y acepta. Verás «Google no ha
+   verificado esta app»: es normal en modo prueba → *Continuar*.
+
+Qué hace: lee la semana visible del calendario principal, crea/edita/borra eventos, los mueve arrastrando y cambia su
+categoría usando el **color del evento** de Google (`colorId`), así se ve igual en el móvil.
+
+Limitación conocida: sin backend, el token caduca a la hora y aparece «Reconectar Google» (un clic). Para sesión
+permanente hay que pasar al flujo de código con *refresh token* en una función de servidor (ver ROADMAP).
+
+## Estructura
+
+```
+src/
+  App.tsx                 cabecera + vista activa + dock
+  components/             SkyHeader (cielo por hora + clima), Dock, ui (Card, Ring, Bar, Modal…)
+  views/                  Today (+ today/*), Agenda, Health, Money, Wishlist, Goals, Settings
+  services/               calendar.ts (Google + local), garmin.ts (adaptador, hoy simulado), weather.ts (Open-Meteo)
+  lib/                    store (localStorage + copia), dates, agenda (carriles), wheel (ruleta), settings
+  data/sample.ts          datos de EJEMPLO: se sustituyen desde la interfaz
+```
