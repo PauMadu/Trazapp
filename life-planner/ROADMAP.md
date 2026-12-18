@@ -37,3 +37,7 @@ Pendiente:
 - [ ] Varios calendarios (no solo el principal) y redimensionar eventos arrastrando el borde.
 - [x] Precios de cripto con CoinGecko (botón «Precios cripto» en Capital).
 - [ ] Precio automático de los fondos indexados (hoy se actualiza el saldo a mano).
+
+## Publicación
+- Web: https://trazapp-lifeplanner.web.app (se actualiza con cada push a `Pau-life-planner` que toque `life-planner/`).
+- Pendiente: añadir la URL de la web como origen autorizado en el cliente OAuth de Google para que la Agenda conecte allí.
