@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { addDays, dayKey, fmtTime, fromKey, snapMinutes, startOfWeek } from '../lib/dates';
+import { layoutLanes } from '../lib/agenda';
+import { usePersisted } from '../lib/store';
+import { useNow } from '../lib/useNow';
+import {
+  CATEGORIES, categoryOf, connectGoogle, disconnectGoogle, googleCalendar, googleConfigured, googleConnected,
+  localCalendar, type CalEvent, type CalendarSource,
+} from '../services/calendar';
+import { Modal } from '../components/ui';
+
+const H_START = 6;
+const H_END = 24;
+const PX = 52; // px por hora
+const STEP = 15;
+const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
+
+type Draft = { id?: string; title: string; date: string; start: string; end: string; colorId: string; description: string };
+type Drag = { id: string; day: number; startMin: number; offsetMin: number; dur: number; x0: number; y0: number; moved: boolean };
+
+export default function Agenda() {
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'saving'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
+  const [wantsGoogle, setWantsGoogle] = usePersisted('gcal-wanted', false);
+  const [connected, setConnected] = useState(googleConnected());
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const now = useNow(60_000);
+
+  const source: CalendarSource = connected ? googleCalendar : localCalendar;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+  const load = useCallback(async () => {
+    setStatus('loading');
+    setError(null);
+    try {
+      setEvents(await source.list(weekStart, addDays(weekStart, 7)));
+      setSyncedAt(new Date());
+    } catch (e) {
+      setError((e as Error).message);
+      setConnected(googleConnected());
+    } finally {
+      setStatus('idle');
+    }
+  }, [source, weekStart]);
+
+  useEffect(() => { load(); }, [load]);
+
+  /** Aplica un cambio en local al momento y lo confirma con la fuente; si falla, recarga. */
+  async function mutate(run: () => Promise<unknown>, optimistic?: (evs: CalEvent[]) => CalEvent[]) {
+    if (optimistic) setEvents(optimistic);
+    setStatus('saving');
+    setError(null);
+    try {
+      await run();
+      setSyncedAt(new Date());
+    } catch (e) {
+      setError((e as Error).message);
+      setConnected(googleConnected());
+      load();
+    } finally {
+      setStatus('idle');
+    }
+  }
+
+  async function connect() {
+    try {
+      await connectGoogle();
+      setWantsGoogle(true);
+      setConnected(true);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  // ---------- Arrastrar y soltar (pointer events: ratón y táctil) ----------
+  function onPointerDown(e: React.PointerEvent, ev: CalEvent) {
+    if (ev.allDay || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const s = new Date(ev.start);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const d: Drag = {
+      id: ev.id, day: Math.floor((s.getTime() - weekStart.getTime()) / 86_400_000), startMin: minutesOf(s),
+      offsetMin: ((e.clientY - rect.top) / PX) * 60, dur: (new Date(ev.end).getTime() - s.getTime()) / 60_000,
+      x0: e.clientX, y0: e.clientY, moved: false,
+    };
+    dragRef.current = d;
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-day]');
+    if (!col) return;
+    const top = col.getBoundingClientRect().top;
+    const startMin = snapMinutes(((e.clientY - top) / PX) * 60 + H_START * 60 - d.offsetMin, STEP, H_START * 60, H_END * 60 - d.dur);
+    dragRef.current = { ...d, moved: true, day: Number(col.dataset.day), startMin };
+    setDrag(dragRef.current);
+  }
+  function onPointerUp(ev: CalEvent) {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    if (!d) return;
+    if (!d.moved) return openEdit(ev);
+    const start = addDays(weekStart, d.day);
+    start.setMinutes(d.startMin);
+    const end = new Date(start.getTime() + d.dur * 60_000);
+    if (start.toISOString() === new Date(ev.start).toISOString()) return;
+    const patch = { start: start.toISOString(), end: end.toISOString() };
+    mutate(() => source.update(ev.id, patch), (evs) => evs.map((x) => (x.id === ev.id ? { ...x, ...patch } : x)));
+  }
+
+  // ---------- Editor ----------
+  function openNew(day: Date, minute: number) {
+    const t = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    setDraft({ title: '', date: dayKey(day), start: t(minute), end: t(Math.min(minute + 60, 23 * 60 + 59)), colorId: CATEGORIES[0].colorId, description: '' });
+  }
+  function openEdit(ev: CalEvent) {
+    if (ev.allDay) return setDraft({ id: ev.id, title: ev.title, date: ev.start, start: '', end: '', colorId: ev.colorId ?? '7', description: ev.description ?? '' });
+    const s = new Date(ev.start), e = new Date(ev.end);
+    setDraft({ id: ev.id, title: ev.title, date: dayKey(s), start: fmtTime(s), end: fmtTime(e), colorId: ev.colorId ?? '7', description: ev.description ?? '' });
+  }
+  function save(d: Draft) {
+    const allDay = !d.start;
+    const at = (hhmm: string) => { const x = fromKey(d.date); const [h, m] = hhmm.split(':').map(Number); x.setHours(h, m); return x.toISOString(); };
+    const body = allDay
+      ? { title: d.title, colorId: d.colorId, description: d.description }
+      : { title: d.title, colorId: d.colorId, description: d.description, start: at(d.start), end: at(d.end), allDay: false };
+    setDraft(null);
+    if (d.id) mutate(() => source.update(d.id!, body), (evs) => evs.map((x) => (x.id === d.id ? { ...x, ...body } : x)));
+    else mutate(async () => { const created = await source.create(body as Omit<CalEvent, 'id'>); setEvents((evs) => [...evs, created]); });
+  }
+  function remove(id: string) {
+    setDraft(null);
+    mutate(() => source.remove(id), (evs) => evs.filter((x) => x.id !== id));
+  }
+
+  const timed = events.filter((e) => !e.allDay);
+  const nowTop = ((minutesOf(now) - H_START * 60) / 60) * PX;
+
+  return (
+    <section className="card p-0">
+      {/* Barra superior */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+        <div className="flex items-center gap-1">
+          <button className="icon-btn" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={20} /></button>
+          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>Hoy</button>
+          <button className="icon-btn" aria-label="Semana siguiente" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={20} /></button>
+          <h2 className="ml-2 flex items-center gap-2 text-lg font-bold">
+            <CalendarDays size={20} className="text-muted" aria-hidden />
+            {weekStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – {addDays(weekStart, 6).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
+            {status !== 'idle' ? <><Loader2 size={16} className="animate-spin" aria-hidden /> {status === 'loading' ? 'Cargando…' : 'Guardando…'}</>
+              : syncedAt && <>{connected ? 'Sincronizado' : 'Guardado en local'} a las {fmtTime(syncedAt)}</>}
+          </span>
+          <button className="icon-btn" aria-label="Recargar" onClick={load}><RefreshCw size={18} /></button>
+          {!googleConfigured ? (
+            <span className="chip" title="Añade VITE_GOOGLE_CLIENT_ID en .env.local (ver README)"><CloudOff size={14} aria-hidden /> Modo local · falta configurar Google</span>
+          ) : connected ? (
+            <button className="btn-ghost min-h-10 text-sm" onClick={() => { disconnectGoogle(); setWantsGoogle(false); setConnected(false); }}>
+              <span className="size-2 rounded-full bg-up" aria-hidden /> Google Calendar <Link2Off size={16} aria-label="Desconectar" />
+            </button>
+          ) : (
+            <button className="btn-primary min-h-10 text-sm" onClick={connect}>
+              <Link2 size={16} aria-hidden /> {wantsGoogle ? 'Reconectar Google' : 'Conectar Google Calendar'}
+            </button>
+          )}
+        </div>
+      </div>
+      {error && <p role="alert" className="border-b border-line bg-down/10 px-4 py-2 text-sm font-medium text-down">{error}</p>}
+
+      {/* Rejilla semanal */}
+      <div className="overflow-x-auto">
+        <div className="min-w-[760px]">
+          <div className="sticky top-0 z-10 grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-line bg-surface">
+            <div />
+            {days.map((d) => {
+              const today = dayKey(d) === dayKey(now);
+              const allDay = events.filter((e) => e.allDay && e.start <= dayKey(d) && e.end > dayKey(d));
+              return (
+                <div key={dayKey(d)} className="min-w-0 border-l border-line px-2 py-2">
+                  <p className={`text-sm font-medium capitalize ${today ? 'text-primary-ink' : 'text-muted'}`}>{d.toLocaleDateString('es-ES', { weekday: 'short' })}</p>
+                  <p className={`grid size-9 place-items-center rounded-full font-display text-lg font-bold ${today ? 'bg-primary text-white' : ''}`}>{d.getDate()}</p>
+                  {allDay.map((e) => (
+                    <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: categoryOf(e.colorId).color }}>{e.title}</button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]" style={{ height: (H_END - H_START) * PX }}>
+            <div className="relative">
+              {Array.from({ length: H_END - H_START }, (_, i) => (
+                <span key={i} className="absolute right-2 -translate-y-1/2 text-xs text-muted tabular-nums" style={{ top: i * PX }}>{i ? `${H_START + i}:00` : ''}</span>
+              ))}
+            </div>
+            {days.map((d, di) => {
+              const k = dayKey(d);
+              const dayEvents = timed.filter((e) => dayKey(new Date(e.start)) === k);
+              const lanes = layoutLanes(dayEvents.map((e) => ({ id: e.id, start: minutesOf(new Date(e.start)), end: minutesOf(new Date(e.start)) + (new Date(e.end).getTime() - new Date(e.start).getTime()) / 60_000 })));
+              const dragged = drag && drag.day === di ? timed.find((e) => e.id === drag.id) : null;
+              return (
+                <div
+                  key={k} data-day={di}
+                  className="relative border-l border-line"
+                  style={{ backgroundImage: `repeating-linear-gradient(to bottom, var(--color-line) 0 1px, transparent 1px ${PX}px)` }}
+                  onClick={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    const m = snapMinutes(((e.clientY - e.currentTarget.getBoundingClientRect().top) / PX) * 60 + H_START * 60 - 30, 30, H_START * 60, 23 * 60);
+                    openNew(d, m);
+                  }}
+                >
+                  {dayEvents.map((ev) => {
+                    const s = new Date(ev.start);
+                    const dur = (new Date(ev.end).getTime() - s.getTime()) / 60_000;
+                    const l = lanes.get(ev.id)!;
+                    return (
+                      <EventBlock key={ev.id} ev={ev} top={((minutesOf(s) - H_START * 60) / 60) * PX} height={(dur / 60) * PX}
+                        left={`${(l.lane / l.lanes) * 100}%`} width={`${100 / l.lanes}%`} faded={drag?.id === ev.id} onOpen={() => openEdit(ev)}
+                        onPointerDown={(e) => onPointerDown(e, ev)} onPointerMove={onPointerMove} onPointerUp={() => onPointerUp(ev)} />
+                    );
+                  })}
+                  {dragged && drag && (
+                    <EventBlock ev={dragged} ghost top={((drag.startMin - H_START * 60) / 60) * PX} height={(drag.dur / 60) * PX} left="0" width="100%" />
+                  )}
+                  {k === dayKey(now) && nowTop > 0 && (
+                    <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 h-0.5 bg-down" style={{ top: nowTop }}>
+                      <span className="absolute -top-1 -left-1 size-2.5 rounded-full bg-down" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <p className="border-t border-line px-4 py-3 text-sm text-muted">Toca un hueco para crear un evento · arrastra un bloque para moverlo · tócalo para editarlo.</p>
+
+      <EventEditor draft={draft} onClose={() => setDraft(null)} onSave={save} onDelete={remove} />
+    </section>
+  );
+}
+
+// El bloque original conserva la captura del puntero durante el arrastre; el fantasma solo dibuja el destino.
+function EventBlock({ ev, top, height, left, width, ghost, faded, onOpen, ...handlers }: {
+  ev: CalEvent; top: number; height: number; left: string; width: string; ghost?: boolean; faded?: boolean; onOpen?: () => void;
+  onPointerDown?: (e: React.PointerEvent) => void; onPointerMove?: (e: React.PointerEvent) => void; onPointerUp?: () => void;
+}) {
+  const cat = categoryOf(ev.colorId);
+  const s = new Date(ev.start);
+  return (
+    <button
+      {...handlers}
+      onPointerCancel={handlers.onPointerUp}
+      onClick={(e) => { e.stopPropagation(); if (e.detail === 0) onOpen?.(); /* detail 0 = teclado */ }}
+      tabIndex={ghost ? -1 : 0}
+      aria-hidden={ghost || undefined}
+      className={`absolute z-10 touch-none overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-xs transition-shadow select-none hover:shadow-md ${ghost ? 'pointer-events-none z-30 opacity-95 shadow-lg ring-2 ring-ink/20' : faded ? 'cursor-grabbing opacity-35' : 'cursor-grab'}`}
+      style={{ top, height: Math.max(height - 2, 22), left, width: `calc(${width} - 4px)`, marginLeft: 2, background: `${cat.color}26`, borderColor: cat.color }}
+    >
+      <span className="block truncate font-semibold text-ink">{ev.title}</span>
+      {height > 34 && <span className="block truncate text-muted tabular-nums">{fmtTime(s)} – {fmtTime(new Date(ev.end))}</span>}
+    </button>
+  );
+}
+
+function EventEditor({ draft, onClose, onSave, onDelete }: {
+  draft: Draft | null; onClose: () => void; onSave: (d: Draft) => void; onDelete: (id: string) => void;
+}) {
+  const [d, setD] = useState<Draft | null>(draft);
+  const [err, setErr] = useState('');
+  useEffect(() => { setD(draft); setErr(''); }, [draft]);
+  const allDay = d && !d.start && d.id;
+  return (
+    <Modal open={!!draft} onClose={onClose} title={draft?.id ? 'Editar evento' : 'Nuevo evento'}>
+      {d && (
+        <form className="space-y-4" onSubmit={(e) => {
+          e.preventDefault();
+          if (!d.title.trim()) return setErr('Ponle un título.');
+          if (!allDay && d.end <= d.start) return setErr('La hora de fin debe ser posterior a la de inicio.');
+          onSave({ ...d, title: d.title.trim() });
+        }}>
+          <div><label className="label" htmlFor="ev-t">Título</label>
+            <input id="ev-t" autoFocus className="field" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></div>
+          {!allDay && (
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2">
+              <div><label className="label" htmlFor="ev-d">Día</label><input id="ev-d" type="date" className="field" value={d.date} onChange={(e) => setD({ ...d, date: e.target.value })} /></div>
+              <div><label className="label" htmlFor="ev-s">Inicio</label><input id="ev-s" type="time" step={900} className="field" value={d.start} onChange={(e) => setD({ ...d, start: e.target.value })} /></div>
+              <div><label className="label" htmlFor="ev-e">Fin</label><input id="ev-e" type="time" step={900} className="field" value={d.end} onChange={(e) => setD({ ...d, end: e.target.value })} /></div>
+            </div>
+          )}
+          <fieldset>
+            <legend className="label">Categoría (color en Google Calendar)</legend>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((c) => (
+                <button type="button" key={c.colorId} onClick={() => setD({ ...d, colorId: c.colorId })} aria-pressed={d.colorId === c.colorId}
+                  className={`flex min-h-10 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium ${d.colorId === c.colorId ? 'border-ink' : 'border-line'}`}>
+                  <span className="size-3.5 rounded-full" style={{ background: c.color }} aria-hidden />{c.name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div><label className="label" htmlFor="ev-n">Notas</label>
+            <textarea id="ev-n" rows={2} className="field py-2" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} /></div>
+          {err && <p role="alert" className="text-sm font-medium text-down">{err}</p>}
+          <div className="flex gap-2">
+            <button className="btn-primary flex-1">Guardar</button>
+            {d.id && <button type="button" className="btn-ghost text-down" onClick={() => confirm('¿Borrar este evento?') && onDelete(d.id!)}><Trash2 size={18} aria-hidden /> Borrar</button>}
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}

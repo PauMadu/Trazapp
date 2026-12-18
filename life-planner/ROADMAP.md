@@ -1,0 +1,37 @@
+# Roadmap
+
+## 1. Garmin Forerunner 165 (cuando llegue el reloj, ~1 semana)
+
+Hoy `src/services/garmin.ts` devuelve datos simulados con la interfaz `GarminAdapter.fetchToday(): GarminData`.
+La vista Salud ya pinta sueño, pulso en reposo, Body Battery, estrés, pasos y actividades a partir de esa interfaz;
+conectar el reloj = implementar otro adaptador y cambiar la última línea del archivo.
+
+Opciones, de más a menos recomendable para un uso personal:
+- [ ] **Garmin Connect + librería no oficial `garminconnect` (Python)** en una función programada (Cloud Function /
+      GitHub Action cada hora) que escriba un JSON (Firestore o un bucket). El front solo lee ese JSON. Pros: datos
+      completos (sueño, HRV, Body Battery). Contras: no oficial, puede romperse.
+- [ ] **Health Connect (Android)**: la app Garmin Connect sincroniza con Health Connect; útil si la tablet es Android.
+- [ ] **Garmin Health API oficial**: requiere alta como empresa en el programa de desarrolladores. Descartado salvo
+      que salga un proyecto con el UJI Robotics Team.
+- [ ] Sustituir el contador manual de pasos de «Hoy» por los pasos del reloj cuando haya datos reales.
+
+## 2. Modo Tablet / Kiosko horizontal (en ~2 semanas)
+
+Lo que ya está preparado:
+- Interfaz *responsive*, objetivos táctiles ≥ 44 px y el arrastre de la agenda hecho con *pointer events*
+  (funciona con dedo, no solo ratón).
+- Tema oscuro para la noche y cielo dinámico que cambia solo con la hora.
+
+Pendiente:
+- [ ] Ruta `?kiosk=1`: oculta Ajustes, pantalla completa (`requestFullscreen`), sin dock o con dock auto-ocultable,
+      y rejilla fija apaisada (reloj + agenda del día + agua + focus).
+- [ ] `navigator.wakeLock.request('screen')` para que la pantalla no se apague; brillo bajo de noche (tema oscuro auto).
+- [ ] PWA instalable (manifest + service worker) para abrirla a pantalla completa desde el escritorio de la tablet.
+- [ ] Si la tablet es vieja: probar rendimiento (desactivar la animación de la nube/estrellas con un flag).
+- [ ] Sincronizar datos entre PC y tablet: hoy cada dispositivo tiene su `localStorage`. Pasar a Firestore
+      (o importar la copia JSON a mano como solución inmediata).
+
+## 3. Otras ideas
+- [ ] Refresh token de Google con backend (sesión que no caduca cada hora).
+- [ ] Varios calendarios (no solo el principal) y redimensionar eventos arrastrando el borde.
+- [ ] Precios automáticos de cripto/fondos (CoinGecko, sin clave) para actualizar saldos de inversión.

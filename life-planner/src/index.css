@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/*
+  Sistema de diseño Trazapp (DESIGN_SYSTEM.md) adaptado a un panel personal con tema claro/oscuro.
+  Los tokens cambian de valor bajo .dark, así las utilidades (bg-canvas, text-ink…) sirven para los dos temas.
+*/
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, sans-serif;
+
+  --color-canvas: #F9F8F6;
+  --color-surface: #FFFFFF;
+  --color-sunken: #F4F4F5;
+  --color-line: #E4E4E7;
+  --color-ink: #18181B;
+  --color-muted: #52525B;
+  --color-primary: #15803D;        /* fondo de botón con texto blanco (5:1) */
+  --color-primary-hover: #166534;
+  --color-primary-ink: #15803D;    /* verde como texto */
+  --color-primary-soft: #DCFCE7;
+  --color-accent: #D97706;
+  --color-accent-ink: #B45309;
+  --color-up: #15803D;
+  --color-down: #B91C1C;
+}
+
+.dark {
+  --color-canvas: #101012;
+  --color-surface: #18181B;
+  --color-sunken: #222226;
+  --color-line: #2E2E34;
+  --color-ink: #F4F4F5;
+  --color-muted: #A1A1AA;          /* 7,6:1 sobre surface */
+  --color-primary-ink: #4ADE80;
+  --color-primary-soft: #14532D;
+  --color-accent-ink: #FBBF24;
+  --color-up: #4ADE80;
+  --color-down: #F87171;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-canvas font-sans text-[16px] text-ink antialiased;
+    overflow-x: clip;
+    transition: background-color 300ms, color 300ms;
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-primary-ink; }
+  input, select, textarea { font-size: 16px; }
+}
+
+/* Tailwind 4 solo permite @apply de clases propias si se declaran con @utility */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-all duration-200
+    hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50
+    motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-surface p-5 transition-colors duration-300; }
+  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
+  .btn-ghost { @apply btn border border-line bg-surface text-ink hover:border-ink/30; }
+  .icon-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink;
+  }
+  .field {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted/70;
+  }
+  .label { @apply mb-1 block text-sm font-medium text-muted; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-0.5 text-sm font-medium text-muted; }
+}
+
+/* ---------- Animaciones (todas se anulan con movimiento reducido) ---------- */
+@keyframes view-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50px); } } /* px = unidades del SVG */
+@keyframes coin-drop {
+  0% { transform: translate(-50%, -90px) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  80% { transform: translate(-50%, var(--drop, 60px)) rotate(540deg); opacity: 1; }
+  100% { transform: translate(-50%, var(--drop, 60px)) rotate(540deg); opacity: 0; }
+}
+@keyframes bloom { from { transform: scale(0) translateY(8px); } to { transform: scale(1) translateY(0); } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes twinkle { 50% { opacity: 0.3; } }
+@keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(110%); } }
+
+.animate-view-in { animation: view-in 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-wave { animation: wave 3s linear infinite; }
+.animate-coin { animation: coin-drop 750ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.animate-bloom { animation: bloom 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: bottom center; }
+.animate-pop { animation: pop 300ms ease-out; }
+.animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
+.animate-drift { animation: drift 90s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
