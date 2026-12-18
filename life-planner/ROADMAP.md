@@ -13,6 +13,7 @@ Opciones, de más a menos recomendable para un uso personal:
 - [ ] **Health Connect (Android)**: la app Garmin Connect sincroniza con Health Connect; útil si la tablet es Android.
 - [ ] **Garmin Health API oficial**: requiere alta como empresa en el programa de desarrolladores. Descartado salvo
       que salga un proyecto con el UJI Robotics Team.
+- [ ] **Al enlazarlo, borrar los datos falsos**: eliminar `mockGarmin` y el generador con semilla de `src/services/garmin.ts`, y quitar el aviso «Datos simulados» de la vista Salud.
 - [ ] Sustituir el contador manual de pasos de «Hoy» por los pasos del reloj cuando haya datos reales.
 
 ## 2. Modo Tablet / Kiosko horizontal (en ~2 semanas)
@@ -34,4 +35,5 @@ Pendiente:
 ## 3. Otras ideas
 - [ ] Refresh token de Google con backend (sesión que no caduca cada hora).
 - [ ] Varios calendarios (no solo el principal) y redimensionar eventos arrastrando el borde.
-- [ ] Precios automáticos de cripto/fondos (CoinGecko, sin clave) para actualizar saldos de inversión.
+- [x] Precios de cripto con CoinGecko (botón «Precios cripto» en Capital).
+- [ ] Precio automático de los fondos indexados (hoy se actualiza el saldo a mano).

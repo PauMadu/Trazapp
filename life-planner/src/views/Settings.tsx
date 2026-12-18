@@ -10,6 +10,15 @@ export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dar
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = (p: Partial<S>) => setSettings({ ...settings, ...p });
+  const [pasted, setPasted] = useState('');
+  const paste = () => {
+    try {
+      importBackup(pasted);
+      location.reload();
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+  };
   const num = (v: string, fallback: number) => (Number(v) > 0 ? Number(v) : fallback);
 
   const download = () => {
@@ -44,10 +53,11 @@ export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dar
 
       <section className="card">
         <CardTitle icon={<Target size={18} />} title="Metas diarias y anuales" />
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div><label className="label" htmlFor="s-w">Agua (ml)</label><input id="s-w" type="number" inputMode="numeric" step={250} className="field" value={settings.waterGoal} onChange={(e) => set({ waterGoal: num(e.target.value, 2500) })} /></div>
           <div><label className="label" htmlFor="s-st">Pasos</label><input id="s-st" type="number" inputMode="numeric" step={500} className="field" value={settings.stepsGoal} onChange={(e) => set({ stepsGoal: num(e.target.value, 10000) })} /></div>
-          <div><label className="label" htmlFor="s-b">Libros / año</label><input id="s-b" type="number" inputMode="numeric" className="field" value={settings.booksGoal} onChange={(e) => set({ booksGoal: num(e.target.value, 12) })} /></div>
+          <div><label className="label" htmlFor="s-y">Año del reto</label><input id="s-y" type="number" inputMode="numeric" className="field" value={settings.readingYear} onChange={(e) => set({ readingYear: num(e.target.value, 2027) })} /></div>
+          <div><label className="label" htmlFor="s-b">Libros en el reto</label><input id="s-b" type="number" inputMode="numeric" className="field" value={settings.booksGoal} onChange={(e) => set({ booksGoal: num(e.target.value, 12) })} /></div>
         </div>
         <label className="label mt-4" htmlFor="s-h">Hábitos (uno por línea)</label>
         <textarea id="s-h" rows={4} className="field py-2" defaultValue={settings.habits.join('\n')}
@@ -88,6 +98,12 @@ export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dar
             <RotateCcw size={18} aria-hidden /> Restablecer ejemplo
           </button>
         </div>
+        <details className="mt-4">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Importar pegando el texto</summary>
+          <label className="sr-only" htmlFor="s-paste">JSON de la copia</label>
+          <textarea id="s-paste" rows={5} className="field py-2 font-mono text-sm" placeholder='{"app":"life-planner", …}' value={pasted} onChange={(e) => setPasted(e.target.value)} />
+          <button className="btn-primary mt-2" disabled={!pasted.trim()} onClick={paste}><Upload size={18} aria-hidden /> Importar texto</button>
+        </details>
         {msg && <p role="status" className={`mt-3 text-sm font-medium ${msg.ok ? 'text-up' : 'text-down'}`}>{msg.text}</p>}
       </section>
 

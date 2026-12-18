@@ -51,7 +51,7 @@ export function exportBackup(): string {
 
 /** Valida y restaura una copia. Lanza un error legible si el archivo no es válido. */
 export function importBackup(json: string) {
-  let parsed: { app?: string; data?: Record<string, unknown> };
+  let parsed: { app?: string; merge?: boolean; data?: Record<string, unknown> };
   try {
     parsed = JSON.parse(json);
   } catch {
@@ -60,7 +60,7 @@ export function importBackup(json: string) {
   if (parsed.app !== 'life-planner' || typeof parsed.data !== 'object' || !parsed.data) {
     throw new Error('Este archivo no es una copia de Life Planner.');
   }
-  clearAll();
+  if (!parsed.merge) clearAll(); // con "merge": true solo se sobrescriben las claves del archivo
   for (const [k, v] of Object.entries(parsed.data)) localStorage.setItem(PREFIX + k, JSON.stringify(v));
 }
 

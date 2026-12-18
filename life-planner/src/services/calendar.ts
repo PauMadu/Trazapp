@@ -1,6 +1,5 @@
 // Agenda: misma interfaz para Google Calendar (real) y para el calendario local de ejemplo.
 // Google se usa 100 % desde el navegador con Google Identity Services (token OAuth 2.0) y la API REST v3.
-import { sampleEvents } from '../data/sample';
 
 export type CalEvent = {
   id: string;
@@ -35,7 +34,7 @@ export const categoryOf = (colorId?: string) => CATEGORIES.find((c) => c.colorId
 
 // ---------------------------------------------------------------- Local (ejemplo)
 const LS = 'lp:agenda-local';
-const readLocal = (): CalEvent[] => JSON.parse(localStorage.getItem(LS) ?? 'null') ?? sampleEvents();
+const readLocal = (): CalEvent[] => JSON.parse(localStorage.getItem(LS) ?? 'null') ?? [];
 const writeLocal = (evs: CalEvent[]) => localStorage.setItem(LS, JSON.stringify(evs));
 
 export const localCalendar: CalendarSource = {

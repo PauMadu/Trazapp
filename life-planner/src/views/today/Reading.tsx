@@ -1,26 +1,31 @@
 import { useState } from 'react';
 import { BookOpen, Plus, Trash2 } from 'lucide-react';
-import { addDays, dayKey, fromKey, startOfWeek } from '../../lib/dates';
+import { addDays, dayKey, startOfWeek } from '../../lib/dates';
 import { useSettings } from '../../lib/settings';
 import { uid, usePersisted } from '../../lib/store';
-import { sampleBooks, sampleReading, type Book } from '../../data/sample';
+import type { Book } from '../../data/sample';
 import { Bar, CardTitle, Modal, textOn } from '../../components/ui';
 
 const SPINE_COLORS = ['#1E3A8A', '#B91C1C', '#15803D', '#D97706', '#0F766E', '#7C2D12', '#334155', '#BE185D'];
+// Solo el libro de ahora; el reto del año de Ajustes (2027) empieza vacío.
+const defaultBooks: Book[] = [{ id: 'b1', title: 'Mi persona vitamina', color: '#BE185D', finished: '2026-12-18' }];
 const heat = (m: number) => (m === 0 ? 'var(--color-sunken)' : m < 15 ? '#FDE68A' : m < 30 ? '#FBBF24' : m < 45 ? '#D97706' : '#92400E');
 
 export function Reading() {
   const [settings] = useSettings();
-  const [books, setBooks] = usePersisted<Book[]>('books', sampleBooks);
-  const [log] = usePersisted<Record<string, number>>('reading-log', sampleReading);
+  const [books, setBooks] = usePersisted<Book[]>('books', defaultBooks);
+  const [log] = usePersisted<Record<string, number>>('reading-log', {});
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
   const now = new Date();
-  const year = books.filter((b) => b.finished.startsWith(String(now.getFullYear())));
+  const ry = settings.readingYear;
+  const inYear = (b: Book) => b.finished.startsWith(String(ry));
+  const year = books.filter(inYear);
   const dayOfYear = Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / 86_400_000);
-  const expected = (settings.booksGoal * dayOfYear) / 365;
-  const diff = year.length - expected;
+  const diff = year.length - (settings.booksGoal * dayOfYear) / 365;
+  const pace = now.getFullYear() < ry ? `El reto arranca el 1 de enero de ${ry}` : now.getFullYear() > ry ? 'Reto cerrado'
+    : `${Math.abs(diff).toFixed(1).replace('.', ',')} ${diff >= 0 ? 'por delante' : 'por detrás'} del ritmo`;
   const sel = books.find((b) => b.id === selected);
 
   // Mapa de calor: 12 semanas (columnas) × 7 días (filas), terminando en la semana actual.
@@ -30,16 +35,14 @@ export function Reading() {
 
   return (
     <section className="card">
-      <CardTitle icon={<BookOpen size={18} />} title={`Reto de lectura ${now.getFullYear()}`}
+      <CardTitle icon={<BookOpen size={18} />} title={`Reto de lectura ${ry}`}
         extra={<button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAdding(true)}><Plus size={16} aria-hidden /> Libro</button>} />
 
       <div className="mb-2 flex items-end justify-between gap-3">
         <p className="font-display text-3xl font-extrabold tabular-nums">
           {year.length}<span className="text-base font-semibold text-muted"> / {settings.booksGoal} libros</span>
         </p>
-        <p className={`text-sm font-semibold ${diff >= 0 ? 'text-up' : 'text-accent-ink'}`}>
-          {diff >= 0 ? `${diff.toFixed(1).replace('.', ',')} por delante del ritmo` : `${Math.abs(diff).toFixed(1).replace('.', ',')} por detrás del ritmo`}
-        </p>
+        <p className={`text-right text-sm font-semibold ${now.getFullYear() === ry && diff < 0 ? 'text-accent-ink' : 'text-muted'}`}>{pace}</p>
       </div>
       <Bar value={year.length / settings.booksGoal} color="var(--color-accent)" label="Progreso del reto de lectura" />
 
@@ -48,8 +51,8 @@ export function Reading() {
         {books.map((b, i) => {
           const h = 104 + ((b.title.length * 7 + i * 13) % 36);
           return (
-            <button key={b.id} onClick={() => setSelected(b.id === selected ? null : b.id)} title={`${b.title} · ${b.author}`}
-              className={`animate-bloom flex w-9 shrink-0 items-center justify-center overflow-hidden rounded-t-md px-1 text-xs font-semibold transition-transform hover:-translate-y-1.5 ${b.id === selected ? '-translate-y-2.5' : ''}`}
+            <button key={b.id} onClick={() => setSelected(b.id === selected ? null : b.id)} title={`${b.title}${b.author ? ` · ${b.author}` : ''}${inYear(b) ? '' : ' · antes del reto'}`}
+              className={`${inYear(b) ? '' : 'opacity-55'} animate-bloom flex w-9 shrink-0 items-center justify-center overflow-hidden rounded-t-md px-1 text-xs font-semibold transition-transform hover:-translate-y-1.5 ${b.id === selected ? '-translate-y-2.5' : ''}`}
               style={{ height: h, background: b.color, color: textOn(b.color), writingMode: 'vertical-rl', animationDelay: `${i * 60}ms` }}>
               <span className="truncate">{b.title}</span>
             </button>
@@ -61,7 +64,14 @@ export function Reading() {
       </div>
       {sel && (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2">
-          <p className="min-w-0 truncate text-sm"><b>{sel.title}</b> · {sel.author} · terminado el {fromKey(sel.finished).toLocaleDateString('es-ES')}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+            <b className="truncate">{sel.title}</b>{sel.author && <span>· {sel.author}</span>}
+            <label className="flex items-center gap-1.5 text-muted">terminado el
+              <input type="date" aria-label="Fecha en que lo terminaste" className="min-h-10 rounded-md border border-line bg-surface px-1.5 text-ink" value={sel.finished}
+                onChange={(e) => e.target.value && setBooks(books.map((b) => (b.id === sel.id ? { ...b, finished: e.target.value } : b)))} />
+            </label>
+            {!inYear(sel) && <span className="chip">fuera del reto {ry}</span>}
+          </div>
           <button className="icon-btn" aria-label={`Quitar ${sel.title}`} onClick={() => { setBooks(books.filter((b) => b.id !== sel.id)); setSelected(null); }}>
             <Trash2 size={18} />
           </button>
@@ -95,7 +105,7 @@ function AddBook({ open, onClose, onAdd }: { open: boolean; onClose: () => void;
       <form className="space-y-4" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        onAdd({ id: uid(), title: String(f.get('title')).trim(), author: String(f.get('author')).trim(), finished: String(f.get('finished')), color });
+        onAdd({ id: uid(), title: String(f.get('title')).trim(), author: String(f.get('author')).trim() || undefined, finished: String(f.get('finished')), color });
         onClose();
       }}>
         <div><label className="label" htmlFor="bk-t">Título</label><input id="bk-t" name="title" required className="field" /></div>

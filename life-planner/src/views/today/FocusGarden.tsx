@@ -4,7 +4,6 @@ import { addDays, dayKey, startOfWeek } from '../../lib/dates';
 import { readPersisted, usePersisted } from '../../lib/store';
 import { useNow } from '../../lib/useNow';
 import { CardTitle, Ring } from '../../components/ui';
-import { sampleGarden } from '../../data/sample';
 
 type Focus = { mode: 'focus' | 'break'; minutes: number; endAt: number | null; remaining: number };
 const initial: Focus = { mode: 'focus', minutes: 25, endAt: null, remaining: 25 * 60_000 };
@@ -25,7 +24,7 @@ function chime() {
 
 export function FocusGarden() {
   const [focus, setFocus] = usePersisted<Focus>('focus', initial);
-  const [garden, setGarden] = usePersisted<Record<string, number>>('garden', sampleGarden);
+  const [garden, setGarden] = usePersisted<Record<string, number>>('garden', {});
   const now = useNow(1000).getTime();
 
   // Al terminar: se lee el estado fresco de localStorage para no sumar dos flores (StrictMode, varias pestañas).

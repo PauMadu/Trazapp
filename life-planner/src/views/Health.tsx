@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Activity, BatteryMedium, Dumbbell, Flame, HeartPulse, Moon, Plus, Trash2, Watch } from 'lucide-react';
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
-import { sampleGym, type GymSession } from '../data/sample';
+import type { GymSession } from '../data/sample';
 import { garmin, type GarminData } from '../services/garmin';
+import { BodyMap } from '../components/BodyMap';
 import { CardTitle, Ring, Segmented } from '../components/ui';
 
 const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Piernas', 'Glúteos'];
-const TYPES = ['Fuerza', 'Running', 'Pádel', 'Ciclismo', 'Movilidad', 'Otro'];
+const TYPES = ['Fuerza', 'Fuerza + cardio', 'Running', 'Pádel', 'Ciclismo', 'Movilidad', 'Otro'];
 
 export default function Health() {
   const [sub, setSub] = usePersisted<'gym' | 'garmin'>('health-tab', 'gym');
@@ -22,21 +23,29 @@ export default function Health() {
 
 // ------------------------------------------------------------------ Gimnasio
 function Gym() {
-  const [sessions, setSessions] = usePersisted<GymSession[]>('gym', sampleGym);
-  const [form, setForm] = useState({ date: dayKey(), minutes: 60, type: 'Fuerza', muscles: [] as string[] });
+  const [sessions, setSessions] = usePersisted<GymSession[]>('gym', []);
+  const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
+  const [sel, setSel] = useState<string | null>(null);
   const now = new Date();
-  const month = sessions.filter((s) => s.date.slice(0, 7) === dayKey(now).slice(0, 7));
+  const todayKey = dayKey(now);
+  const done = sessions.filter((s) => s.date <= todayKey); // las futuras son planes
+  const month = done.filter((s) => s.date.slice(0, 7) === todayKey.slice(0, 7));
   const weekStart = startOfWeek(now);
   const week = Array.from({ length: 7 }, (_, i) => dayKey(addDays(weekStart, i)));
-  const streak = streakWeeks(sessions.map((s) => s.date), now);
+  const streak = streakWeeks(done.map((s) => s.date), now);
+  const chosen = sessions.find((s) => s.id === sel);
+
+  // Lo que ilumina el cuerpo: la sesión elegida, o toda la semana (más color = más veces).
+  const counts: Record<string, number> = {};
+  (chosen ? [chosen] : done.filter((s) => s.date >= week[0])).forEach((s) => s.muscles.forEach((m) => (counts[m] = (counts[m] ?? 0) + 1)));
 
   const status = (m: string) => {
-    const hits = sessions.filter((s) => s.muscles.includes(m)).map((s) => s.date).sort().reverse();
-    const daysAgo = hits[0] ? Math.round((fromKey(dayKey(now)).getTime() - fromKey(hits[0]).getTime()) / 86_400_000) : Infinity;
+    const hits = done.filter((s) => s.muscles.includes(m)).map((s) => s.date).sort().reverse();
+    const daysAgo = hits[0] ? Math.round((fromKey(todayKey).getTime() - fromKey(hits[0]).getTime()) / 86_400_000) : Infinity;
     const thisWeek = hits.filter((d) => d >= week[0]).length;
-    if (daysAgo <= 1) return { label: 'Descansa', tone: 'bg-accent/20 border-accent', thisWeek };
-    if (thisWeek > 0) return { label: `${thisWeek}× esta semana`, tone: 'bg-primary-soft border-primary', thisWeek };
-    return { label: daysAgo === Infinity ? 'Sin registros' : `Toca · hace ${daysAgo} d`, tone: 'bg-sunken border-line', thisWeek };
+    if (daysAgo <= 1) return { label: 'Descansa', tone: 'bg-accent/20 border-accent' };
+    if (thisWeek > 0) return { label: `${thisWeek}× esta semana`, tone: 'bg-primary-soft border-primary' };
+    return { label: daysAgo === Infinity ? 'Sin registros' : `Toca · hace ${daysAgo} d`, tone: 'bg-sunken border-line' };
   };
 
   return (
@@ -45,7 +54,7 @@ function Gym() {
         {[
           { icon: Dumbbell, label: 'Sesiones este mes', value: month.length },
           { icon: Flame, label: 'Racha (semanas seguidas)', value: streak },
-          { icon: Activity, label: 'Horas este mes', value: (month.reduce((s, x) => s + x.minutes, 0) / 60).toFixed(1).replace('.', ',') },
+          { icon: Activity, label: 'Horas este mes', value: month.some((x) => x.minutes) ? (month.reduce((s, x) => s + x.minutes, 0) / 60).toFixed(1).replace('.', ',') : '—' },
         ].map(({ icon: Icon, label, value }) => (
           <div key={label} className="card flex min-w-0 flex-col gap-1 p-4">
             <Icon size={20} className="text-muted" aria-hidden />
@@ -56,30 +65,38 @@ function Gym() {
       </div>
 
       <section className="card lg:col-span-7">
-        <CardTitle icon={<Dumbbell size={18} />} title="Grupos musculares" extra={
-          <div className="flex gap-1" aria-label="Días entrenados esta semana">
-            {week.map((d) => <span key={d} className={`size-3 rounded-full ${sessions.some((s) => s.date === d) ? 'bg-primary' : 'bg-sunken'}`} title={d} />)}
-          </div>} />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {MUSCLES.map((m) => {
-            const st = status(m);
-            return (
-              <div key={m} className={`rounded-xl border-2 p-3 transition-colors ${st.tone}`}>
-                <p className="font-semibold">{m}</p>
-                <p className="text-sm text-muted">{st.label}</p>
-              </div>
-            );
-          })}
+        <CardTitle icon={<Dumbbell size={18} />} title={chosen ? `${chosen.type} · ${fromKey(chosen.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}` : 'Músculos de esta semana'} extra={
+          chosen ? <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setSel(null)}>Ver semana</button> : (
+            <div className="flex gap-1" aria-label="Días entrenados esta semana">
+              {week.map((d) => <span key={d} className={`size-3 rounded-full ${done.some((s) => s.date === d) ? 'bg-primary' : 'bg-sunken'}`} title={d} />)}
+            </div>)} />
+        <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <BodyMap counts={counts} label={`Músculos trabajados: ${Object.keys(counts).join(', ') || 'ninguno'}`} />
+          <div className="grid grid-cols-2 gap-2">
+            {MUSCLES.map((m) => {
+              const st = status(m);
+              return (
+                <div key={m} className={`rounded-xl border-2 p-2.5 transition-colors ${counts[m] ? 'border-primary bg-primary-soft' : st.tone}`}>
+                  <p className="font-semibold">{m}</p>
+                  <p className="text-sm text-muted">{chosen ? (counts[m] ? 'Trabajado' : '—') : st.label}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <h3 className="mt-6 mb-2 font-bold">Últimas sesiones</h3>
+
+        <h3 className="mt-6 mb-2 font-bold">Sesiones <span className="text-sm font-normal text-muted">· toca una para verla en el cuerpo</span></h3>
+        {sessions.length === 0 && <p className="text-muted">Aún no hay sesiones. Registra la primera a la derecha.</p>}
         <ul className="divide-y divide-line">
-          {[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="font-semibold">{s.type} · <span className="tabular-nums">{s.minutes} min</span></p>
-                <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {s.muscles.join(', ') || '—'}</p>
-              </div>
-              <button className="icon-btn" aria-label="Borrar sesión" onClick={() => setSessions(sessions.filter((x) => x.id !== s.id))}><Trash2 size={18} /></button>
+          {[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map((s) => (
+            <li key={s.id} className="flex items-center gap-1">
+              <button onClick={() => setSel(sel === s.id ? null : s.id)} aria-pressed={sel === s.id}
+                className={`min-h-14 min-w-0 flex-1 rounded-lg px-2 py-2 text-left transition-colors ${sel === s.id ? 'bg-sunken' : 'hover:bg-sunken/60'}`}>
+                <p className="font-semibold">{s.type}{s.minutes > 0 && <> · <span className="tabular-nums">{s.minutes} min</span></>}
+                  {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
+                <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {s.muscles.join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
+              </button>
+              <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); }}><Trash2 size={18} /></button>
             </li>
           ))}
         </ul>
@@ -89,12 +106,12 @@ function Gym() {
         <CardTitle icon={<Plus size={18} />} title="Registrar sesión" />
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
-          setSessions([...sessions, { id: uid(), ...form }]);
-          setForm({ ...form, muscles: [] });
+          setSessions([...sessions, { id: uid(), ...form, note: form.note.trim() || undefined }]);
+          setForm({ ...form, muscles: [], note: '' });
         }}>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label" htmlFor="g-d">Fecha</label><input id="g-d" type="date" required className="field" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
-            <div><label className="label" htmlFor="g-m">Duración (min)</label><input id="g-m" type="number" inputMode="numeric" min={5} max={600} required className="field" value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })} /></div>
+            <div><label className="label" htmlFor="g-m">Minutos (opcional)</label><input id="g-m" type="number" inputMode="numeric" min={0} max={600} className="field" value={form.minutes || ''} onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) || 0 })} /></div>
           </div>
           <fieldset>
             <legend className="label">Tipo</legend>
@@ -118,6 +135,8 @@ function Gym() {
               })}
             </div>
           </fieldset>
+          <div><label className="label" htmlFor="g-n">Nota (opcional)</label><input id="g-n" className="field" placeholder="Ej. salir a correr" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
+          <p className="text-sm text-muted">Con una fecha futura se guarda como planificada y no cuenta hasta que llegue el día.</p>
           <button className="btn-primary w-full"><Plus size={18} aria-hidden /> Guardar sesión</button>
         </form>
       </section>

@@ -3,7 +3,6 @@ import { Palette } from 'lucide-react';
 import { dayKey, fromKey } from '../../lib/dates';
 import { usePersisted } from '../../lib/store';
 import { CardTitle } from '../../components/ui';
-import { sampleMoods } from '../../data/sample';
 
 export const MOODS = [
   { v: 5, label: 'Genial', color: '#15803D' },
@@ -17,7 +16,7 @@ const MONTHS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 type Entry = { m: number; note?: string };
 
 export function MoodPixels() {
-  const [moods, setMoods] = usePersisted<Record<string, Entry>>('moods', sampleMoods);
+  const [moods, setMoods] = usePersisted<Record<string, Entry>>('moods', {});
   const now = new Date();
   const [sel, setSel] = useState(dayKey(now));
   const year = now.getFullYear();

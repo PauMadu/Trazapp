@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Camera, Coins, Landmark, PiggyBank, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Coins, Landmark, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
-import { sampleAccounts, sampleJars, sampleSnapshots, type Account, type AssetType, type SavingGoal } from '../data/sample';
+import type { Account, AssetType, SavingGoal } from '../data/sample';
+import { investmentSummary, valueOf, yearlyInterest } from '../lib/money';
+import { fetchCryptoPrices } from '../services/prices';
 import { Bar, CardTitle } from '../components/ui';
 
 const TYPES: { id: AssetType; label: string; color: string }[] = [
@@ -12,61 +14,114 @@ const TYPES: { id: AssetType; label: string; color: string }[] = [
   { id: 'efectivo', label: 'Efectivo', color: '#A1A1AA' },
 ];
 
+const fmtPrice = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 1 ? 4 : 2 });
+const pctText = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2).replace('.', ',')} %`;
+
 export default function Money() {
-  const [accounts, setAccounts] = usePersisted<Account[]>('accounts', sampleAccounts);
-  const [snaps, setSnaps] = usePersisted<{ date: string; total: number }[]>('net-worth', sampleSnapshots);
-  const total = accounts.reduce((s, a) => s + a.balance, 0);
+  const [accounts, setAccounts] = usePersisted<Account[]>('accounts', []);
+  const [snaps, setSnaps] = usePersisted<{ date: string; total: number }[]>('net-worth', []);
+  const [priceMsg, setPriceMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loadingPrices, setLoadingPrices] = useState(false);
+  const total = accounts.reduce((s, a) => s + valueOf(a), 0);
+  const inv = investmentSummary(accounts);
   const prev = [...snaps].filter((s) => s.date !== dayKey()).at(-1);
   const delta = prev ? total - prev.total : 0;
   const patch = (id: string, p: Partial<Account>) => setAccounts(accounts.map((a) => (a.id === id ? { ...a, ...p } : a)));
+  const cryptoIds = accounts.flatMap((a) => (a.coingeckoId ? [a.coingeckoId] : []));
+
+  // El histórico se guarda solo: una foto por día (la última del día).
+  const lastTotal = useRef(-1);
+  useEffect(() => {
+    const t = Math.round(total * 100) / 100;
+    if (!accounts.length || t === lastTotal.current) return;
+    lastTotal.current = t;
+    setSnaps((all) => [...all.filter((x) => x.date !== dayKey()), { date: dayKey(), total: t }].sort((a, b) => a.date.localeCompare(b.date)));
+  }, [total, accounts.length, setSnaps]);
+
+  async function updatePrices() {
+    setLoadingPrices(true);
+    setPriceMsg(null);
+    try {
+      const prices = await fetchCryptoPrices(cryptoIds);
+      const at = new Date().toISOString();
+      const missing = accounts.filter((a) => a.coingeckoId && prices[a.coingeckoId] === undefined).map((a) => a.name);
+      setAccounts(accounts.map((a) => (a.coingeckoId && prices[a.coingeckoId] !== undefined ? { ...a, price: prices[a.coingeckoId], priceAt: at } : a)));
+      setPriceMsg(missing.length ? { ok: false, text: `Sin precio para: ${missing.join(', ')}. Ponlo a mano.` } : { ok: true, text: 'Precios actualizados.' });
+    } catch (e) {
+      setPriceMsg({ ok: false, text: (e as Error).message === 'Failed to fetch' ? 'No se pudo conectar con CoinGecko.' : (e as Error).message });
+    } finally {
+      setLoadingPrices(false);
+    }
+  }
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <section className="card lg:col-span-5">
         <CardTitle icon={<Landmark size={18} />} title="Patrimonio neto" />
         <Donut accounts={accounts} total={total} />
-        <p className={`mt-4 flex items-center gap-1.5 font-semibold ${delta >= 0 ? 'text-up' : 'text-down'}`}>
-          {delta >= 0 ? <TrendingUp size={18} aria-hidden /> : <TrendingDown size={18} aria-hidden />}
-          {delta >= 0 ? '+' : ''}{fmtEuro(delta)} {prev && <span className="font-normal text-muted">desde el {fromKey(prev.date).toLocaleDateString('es-ES')}</span>}
+        {inv.invested > 0 && (
+          <p className={`mt-4 flex flex-wrap items-center gap-x-1.5 font-semibold ${inv.gain >= 0 ? 'text-up' : 'text-down'}`}>
+            {inv.gain >= 0 ? <TrendingUp size={18} aria-hidden /> : <TrendingDown size={18} aria-hidden />}
+            Inversiones {inv.gain >= 0 ? '+' : ''}{fmtEuro(Math.round(inv.gain * 100) / 100)} ({pctText(inv.pct)})
+            <span className="font-normal text-muted">sobre {fmtEuro(Math.round(inv.invested * 100) / 100)} aportados</span>
+          </p>
+        )}
+        <p className="mt-1 text-sm text-muted">
+          {prev ? <>{delta >= 0 ? '+' : ''}{fmtEuro(Math.round(delta * 100) / 100)} desde el {fromKey(prev.date).toLocaleDateString('es-ES')}</> : 'La evolución diaria empieza a guardarse hoy.'}
         </p>
       </section>
 
       <section className="card lg:col-span-7">
-        <CardTitle icon={<TrendingUp size={18} />} title="Evolución" extra={
-          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setSnaps([...snaps.filter((s) => s.date !== dayKey()), { date: dayKey(), total }])}>
-            <Camera size={16} aria-hidden /> Guardar foto de hoy
-          </button>} />
+        <CardTitle icon={<TrendingUp size={18} />} title="Evolución" />
         <History snaps={snaps} />
-        <p className="mt-2 text-sm text-muted">Guarda una foto cada mes (o cuando actualices saldos) para ver la tendencia.</p>
+        <p className="mt-2 text-sm text-muted">Se guarda sola una foto por cada día que abres la app.</p>
       </section>
 
       <section className="card lg:col-span-7">
         <CardTitle icon={<Coins size={18} />} title="Cuentas y activos" extra={
-          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAccounts([...accounts, { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 }])}>
-            <Plus size={16} aria-hidden /> Añadir
-          </button>} />
+          <div className="flex gap-2">
+            {cryptoIds.length > 0 && <button className="btn-ghost min-h-10 px-3 text-sm" disabled={loadingPrices} onClick={updatePrices}><RefreshCw size={16} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /> Precios cripto</button>}
+            <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAccounts([...accounts, { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 }])}><Plus size={16} aria-hidden /> Añadir</button>
+          </div>} />
+        {priceMsg && <p role="status" className={`mb-3 text-sm font-medium ${priceMsg.ok ? 'text-up' : 'text-down'}`}>{priceMsg.text}</p>}
+        {accounts.length === 0 && <p className="text-muted">Aún no hay cuentas. Añade una o pega tus datos en Ajustes → Copia de seguridad.</p>}
         <ul className="space-y-2">
           {accounts.map((a) => {
-            const gain = a.invested ? a.balance - a.invested : null;
+            const crypto = a.units != null;
+            const value = valueOf(a);
+            const gain = a.invested ? value - a.invested : null;
             return (
               <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-line p-3">
                 <input aria-label="Nombre" className="field font-semibold" value={a.name} onChange={(e) => patch(a.id, { name: e.target.value })} />
                 <button className="icon-btn" aria-label={`Borrar ${a.name}`} onClick={() => confirm(`¿Borrar «${a.name}»?`) && setAccounts(accounts.filter((x) => x.id !== a.id))}><Trash2 size={18} /></button>
-                <div className="col-span-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className={`col-span-2 grid grid-cols-1 gap-2 ${crypto ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
                   <select aria-label="Tipo" className="field" value={a.type} onChange={(e) => patch(a.id, { type: e.target.value as AssetType })}>
                     {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                   </select>
-                  <MoneyInput label="Saldo actual" value={a.balance} onChange={(v) => patch(a.id, { balance: v })} />
-                  <div>
-                    <MoneyInput label="Invertido (opcional)" value={a.invested ?? 0} onChange={(v) => patch(a.id, { invested: v || undefined })} />
-                    {gain !== null && <p className={`mt-0.5 text-right text-xs font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(gain)} ({((gain / a.invested!) * 100).toFixed(1).replace('.', ',')} %)</p>}
-                  </div>
+                  {crypto ? (
+                    <>
+                      <NumInput label="Unidades" value={a.units!} onChange={(v) => patch(a.id, { units: v })} />
+                      <NumInput label="Precio actual" suffix="€" value={a.price ?? 0} onChange={(v) => patch(a.id, { price: v, priceAt: new Date().toISOString() })} />
+                    </>
+                  ) : (
+                    <NumInput label="Saldo actual" suffix="€" value={a.balance} onChange={(v) => patch(a.id, { balance: v })} />
+                  )}
+                  <NumInput label="Invertido (opcional)" suffix="€" value={a.invested ?? 0} onChange={(v) => patch(a.id, { invested: v || undefined })} />
                 </div>
+                <p className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                  <span className="font-semibold text-ink tabular-nums">{fmtEuro(Math.round(value * 100) / 100)}</span>
+                  {gain !== null && (Math.abs(gain) < 0.005
+                    ? <span>sin variación</span>
+                    : <span className={`font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(Math.round(gain * 100) / 100)} ({pctText((gain / a.invested!) * 100)})</span>)}
+                  {crypto && a.invested ? <span className="tabular-nums">precio medio {fmtPrice(a.invested / a.units!)}</span> : null}
+                  {a.rate ? <span className="tabular-nums">{String(a.rate).replace('.', ',')} % TAE · ≈ {fmtEuro(Math.round(yearlyInterest(a)))}/año</span> : null}
+                  {a.monthly ? <span className="tabular-nums">plan de {a.monthly} €/mes</span> : null}
+                  {crypto && !a.priceAt && <span className="chip bg-accent/20 text-accent-ink">precio sin actualizar (valorado a coste)</span>}
+                </p>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-muted">Los datos son de ejemplo: sustitúyelos por tus saldos y posiciones.</p>
       </section>
 
       <div className="lg:col-span-5"><Jar /></div>
@@ -74,13 +129,18 @@ export default function Money() {
   );
 }
 
-function MoneyInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function NumInput({ label, value, onChange, suffix }: { label: string; value: number; onChange: (v: number) => void; suffix?: string }) {
+  const show = (v: number) => (v ? String(Number(v.toFixed(v >= 1 ? 4 : 6))).replace('.', ',') : '');
+  const [text, setText] = useState(show(value));
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setText(show(value)); }, [value]);
   return (
     <label className="relative block">
       <span className="sr-only">{label}</span>
-      <input type="number" inputMode="decimal" step="0.01" title={label} placeholder={label} className="field pr-7 text-right tabular-nums"
-        value={value || ''} onChange={(e) => onChange(Number(e.target.value) || 0)} />
-      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" aria-hidden>€</span>
+      <input type="text" inputMode="decimal" title={label} placeholder={label} className={`field text-right tabular-nums ${suffix ? 'pr-7' : ''}`} value={text}
+        onFocus={() => (focused.current = true)} onBlur={() => { focused.current = false; setText(show(value)); }}
+        onChange={(e) => { setText(e.target.value); const n = parseFloat(e.target.value.replace(',', '.')); onChange(Number.isFinite(n) && n >= 0 ? n : 0); }} />
+      {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" aria-hidden>{suffix}</span>}
     </label>
   );
 }
@@ -89,7 +149,8 @@ function Donut({ accounts, total }: { accounts: Account[]; total: number }) {
   const [hover, setHover] = useState<AssetType | null>(null);
   const r = 70, c = 2 * Math.PI * r;
   let acc = 0;
-  const parts = TYPES.map((t) => ({ ...t, value: accounts.filter((a) => a.type === t.id).reduce((s, a) => s + a.balance, 0) })).filter((p) => p.value > 0);
+  const parts = TYPES.map((t) => ({ ...t, value: accounts.filter((a) => a.type === t.id).reduce((s, a) => s + valueOf(a), 0) })).filter((p) => p.value > 0);
+  if (!parts.length) return <p className="py-8 text-center text-muted">Sin datos todavía.</p>;
   const shown = parts.find((p) => p.id === hover);
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row">
@@ -109,7 +170,7 @@ function Donut({ accounts, total }: { accounts: Account[]; total: number }) {
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-sm text-muted">{shown ? shown.label : 'Total'}</p>
-            <p className="font-display text-2xl font-extrabold tabular-nums">{fmtEuro(shown ? shown.value : total)}</p>
+            <p className="font-display text-xl font-extrabold tabular-nums">{fmtEuro(Math.round((shown ? shown.value : total) * 100) / 100)}</p>
             {shown && <p className="text-sm text-muted tabular-nums">{((shown.value / total) * 100).toFixed(0)} %</p>}
           </div>
         </div>
@@ -121,7 +182,7 @@ function Donut({ accounts, total }: { accounts: Account[]; total: number }) {
               className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors ${hover === p.id ? 'bg-sunken' : ''}`}>
               <span className="size-3 rounded-full" style={{ background: p.color }} aria-hidden />
               <span className="flex-1">{p.label}</span>
-              <span className="font-semibold tabular-nums">{fmtEuro(p.value)}</span>
+              <span className="font-semibold tabular-nums">{fmtEuro(Math.round(p.value * 100) / 100)}</span>
             </button>
           </li>
         ))}
@@ -155,11 +216,19 @@ function History({ snaps }: { snaps: { date: string; total: number }[] }) {
 
 // ------------------------------------------------------------------ Hucha
 function Jar() {
-  const [jars, setJars] = usePersisted<SavingGoal[]>('jars', sampleJars);
+  const [jars, setJars] = usePersisted<SavingGoal[]>('jars', []);
   const [active, setActive] = useState(jars[0]?.id);
   const [coins, setCoins] = useState<{ id: number; x: number }[]>([]);
   const jar = jars.find((j) => j.id === active) ?? jars[0];
-  if (!jar) return null;
+  if (!jar) {
+    return (
+      <section className="card h-full">
+        <CardTitle icon={<PiggyBank size={18} />} title="Hucha" />
+        <p className="mb-4 text-muted">Crea una meta de ahorro y llénala con monedas.</p>
+        <button className="btn-primary" onClick={() => { const j = { id: uid(), name: 'Fondo de emergencia', target: 1000, saved: 0 }; setJars([j]); setActive(j.id); }}><Plus size={18} aria-hidden /> Crear meta</button>
+      </section>
+    );
+  }
   const pct = Math.min(1, jar.saved / jar.target);
   const JAR_H = 170; // altura interior del bote en px
 
