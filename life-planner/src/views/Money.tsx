@@ -38,21 +38,38 @@ export default function Money() {
     setSnaps((all) => [...all.filter((x) => x.date !== dayKey()), { date: dayKey(), total: t }].sort((a, b) => a.date.localeCompare(b.date)));
   }, [total, accounts.length, setSnaps]);
 
-  async function updatePrices() {
-    setLoadingPrices(true);
-    setPriceMsg(null);
-    try {
-      const prices = await fetchCryptoPrices(cryptoIds);
-      const at = new Date().toISOString();
-      const missing = accounts.filter((a) => a.coingeckoId && prices[a.coingeckoId] === undefined).map((a) => a.name);
-      setAccounts(accounts.map((a) => (a.coingeckoId && prices[a.coingeckoId] !== undefined ? { ...a, price: prices[a.coingeckoId], priceAt: at } : a)));
-      setPriceMsg(missing.length ? { ok: false, text: `Sin precio para: ${missing.join(', ')}. Ponlo a mano.` } : { ok: true, text: 'Precios actualizados.' });
-    } catch (e) {
-      setPriceMsg({ ok: false, text: (e as Error).message === 'Failed to fetch' ? 'No se pudo conectar con CoinGecko.' : (e as Error).message });
-    } finally {
-      setLoadingPrices(false);
-    }
-  }
+  // Precios en vivo: cada 2 min mientras la pestaña esté visible, y al volver a ella.
+  const cryptoKey = cryptoIds.join(',');
+  const [tick, setTick] = useState(0); // el botón de refresco fuerza una consulta
+  useEffect(() => {
+    if (!cryptoKey) return;
+    const ids = cryptoKey.split(',');
+    let alive = true;
+    const run = async () => {
+      if (document.visibilityState !== 'visible') return;
+      setLoadingPrices(true);
+      try {
+        const q = await fetchCryptoPrices(ids);
+        if (!alive) return;
+        const at = new Date().toISOString();
+        setAccounts((prev) => prev.map((a) => {
+          const x = a.coingeckoId ? q[a.coingeckoId] : undefined;
+          return x ? { ...a, price: x.eur, change24h: x.change24h, priceAt: at } : a;
+        }));
+        const missing = ids.filter((id) => !q[id]);
+        setPriceMsg(missing.length ? { ok: false, text: `Sin precio en CoinGecko para: ${missing.join(', ')}. Ponlo a mano.` } : null);
+      } catch (e) {
+        if (alive) setPriceMsg({ ok: false, text: `No se pudieron actualizar los precios (${(e as Error).message === 'Failed to fetch' ? 'sin conexión' : (e as Error).message}). Reintento en 2 min.` });
+      } finally {
+        if (alive) setLoadingPrices(false);
+      }
+    };
+    run();
+    const timer = setInterval(run, 120_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') run(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }, [cryptoKey, tick, setAccounts]);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -80,9 +97,10 @@ export default function Money() {
       <section className="card lg:col-span-7">
         <CardTitle icon={<Coins size={18} />} title="Cuentas y activos" extra={
           <div className="flex gap-2">
-            {cryptoIds.length > 0 && <button className="btn-ghost min-h-10 px-3 text-sm" disabled={loadingPrices} onClick={updatePrices}><RefreshCw size={16} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /> Precios cripto</button>}
+            {cryptoIds.length > 0 && <button className="icon-btn border border-line" aria-label="Actualizar precios ahora" onClick={() => setTick((t) => t + 1)}><RefreshCw size={18} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /></button>}
             <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAccounts([...accounts, { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 }])}><Plus size={16} aria-hidden /> Añadir</button>
           </div>} />
+        {cryptoIds.length > 0 && !priceMsg && <p className="mb-3 text-sm text-muted">Cripto en vivo desde CoinGecko: se actualiza cada 2 minutos mientras tengas la app abierta.</p>}
         {priceMsg && <p role="status" className={`mb-3 text-sm font-medium ${priceMsg.ok ? 'text-up' : 'text-down'}`}>{priceMsg.text}</p>}
         {accounts.length === 0 && <p className="text-muted">Aún no hay cuentas. Añade una o pega tus datos en Ajustes → Copia de seguridad.</p>}
         <ul className="space-y-2">
@@ -113,6 +131,8 @@ export default function Money() {
                   {gain !== null && (Math.abs(gain) < 0.005
                     ? <span>sin variación</span>
                     : <span className={`font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(Math.round(gain * 100) / 100)} ({pctText((gain / a.invested!) * 100)})</span>)}
+                  {crypto && a.change24h != null && <span className={`font-semibold tabular-nums ${a.change24h >= 0 ? 'text-up' : 'text-down'}`}>{pctText(a.change24h)} hoy</span>}
+                  {crypto && a.priceAt && <span className="tabular-nums">· act. {new Date(a.priceAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>}
                   {crypto && a.invested ? <span className="tabular-nums">precio medio {fmtPrice(a.invested / a.units!)}</span> : null}
                   {a.rate ? <span className="tabular-nums">{String(a.rate).replace('.', ',')} % TAE · ≈ {fmtEuro(Math.round(yearlyInterest(a)))}/año</span> : null}
                   {a.monthly ? <span className="tabular-nums">plan de {a.monthly} €/mes</span> : null}

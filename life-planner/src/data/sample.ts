@@ -13,6 +13,7 @@ export type Account = {
   invested?: number;      // coste total aportado (con comisiones)
   units?: number;         // cripto: unidades que tienes
   price?: number;         // cripto: precio actual en €
+  change24h?: number;    // variación de las últimas 24 h (%)
   priceAt?: string;       // cuándo se actualizó el precio (ISO); sin valor = estimado al coste
   coingeckoId?: string;   // para «Actualizar precios»
   rate?: number;          // TAE % de cuentas remuneradas
