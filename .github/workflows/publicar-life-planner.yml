@@ -1,0 +1,45 @@
+# Publica el Life Planner en Firebase Hosting (proyecto trazapp-103, sitio trazapp-lifeplanner)
+# cada vez que se sube un cambio de life-planner/ a la rama Pau-life-planner, o a mano desde Actions.
+# Usa el mismo secreto que «Publicar». Un commit con «[skip ci]» en el mensaje no publica.
+name: Publicar Life Planner
+
+on:
+  push:
+    branches: [Pau-life-planner]
+    paths: ['life-planner/**', '.github/workflows/publicar-life-planner.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: life-planner-hosting
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: life-planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: life-planner/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publicar en Firebase Hosting
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAZAPP_103 }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          echo '{"projects":{"default":"trazapp-103"},"targets":{"trazapp-103":{"hosting":{"lifeplanner":["trazapp-lifeplanner"]}}}}' > .firebaserc
+          # El sitio se crea la primera vez; si ya existe, este paso solo avisa.
+          npx -y firebase-tools@15.38.1 hosting:sites:create trazapp-lifeplanner --project trazapp-103 --non-interactive || echo "Sitio ya creado (o sin permiso para crearlo)."
+          npx -y firebase-tools@15.38.1 deploy --only hosting:lifeplanner --project trazapp-103 --non-interactive
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

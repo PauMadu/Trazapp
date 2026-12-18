@@ -47,3 +47,14 @@ src/
   lib/                    store (localStorage + copia), dates, agenda (carriles), wheel (ruleta), settings
   data/sample.ts          datos de EJEMPLO: se sustituyen desde la interfaz
 ```
+
+## Publicar en la web (Firebase Hosting)
+
+`.github/workflows/publicar-life-planner.yml` compila, pasa los tests y publica en **https://trazapp-lifeplanner.web.app**
+cada vez que se sube un cambio de `life-planner/` a la rama `Pau-life-planner` (o a mano desde GitHub → Actions).
+Un commit con `[skip ci]` en el mensaje no publica. Usa el mismo secreto que el workflow «Publicar» de Trazapp.
+
+Importante al publicar:
+- Añade `https://trazapp-lifeplanner.web.app` en Google Cloud → Clientes → tu cliente OAuth → **Orígenes de JavaScript autorizados**.
+- Los datos viven en el navegador y cada dirección tiene los suyos: lo de `localhost` no aparece en la web. Pásalos con
+  Ajustes → Exportar JSON y Importar JSON (o pegando el texto).
