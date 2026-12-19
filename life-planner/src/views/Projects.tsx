@@ -77,7 +77,7 @@ function ProjectCard({ p, patch, onDelete }: { p: Project; patch: (x: Partial<Pr
         <p className="mb-2 flex items-baseline justify-between text-sm text-muted">
           <span>Progreso</span><span className="text-xl font-light text-ink tabular-nums">{Math.round(pct * 100)} %</span>
         </p>
-        <Bar value={pct} color="var(--color-accent)" label={`Progreso de ${p.name}`} />
+        <Bar value={pct} color="var(--color-wine)" label={`Progreso de ${p.name}`} />
       </div>
       <label className="flex items-center justify-between gap-3 text-sm text-muted">
         <span>Fecha límite{left !== null && p.status !== 'completado' && (

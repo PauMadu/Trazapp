@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Masthead } from './components/Masthead';
 import { TopBar, TABS, type TabId } from './components/TopBar';
-import { AgendaDoc, TasksPanel } from './views/agenda/TasksPanel';
+import { TasksPanel } from './views/agenda/TasksPanel';
 import { usePersisted } from './lib/store';
 import Today from './views/Today';
 import { Splash } from './components/Splash';
@@ -26,6 +26,11 @@ export default function App() {
   const [, setAccounts] = usePersisted<Account[]>('accounts', []);
   const [settings] = useSettings();
   const [agendaOpen, setAgendaOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setAgendaOpen(true);
+    window.addEventListener('lp-open-agenda', open);
+    return () => window.removeEventListener('lp-open-agenda', open);
+  }, []);
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   useEffect(() => {
@@ -45,7 +50,7 @@ export default function App() {
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const view = {
     hoy: <Today />, agenda: <Agenda />, salud: <Health />, capital: <Money />,
-    notas: <section className="card sm:p-10"><AgendaDoc /></section>, proyectos: <Projects />, viajar: <Travel />,
+    proyectos: <Projects />, viajar: <Travel />,
     wishlist: <Wishlist />, metas: <Goals />, ajustes: <Settings theme={theme} toggleTheme={toggleTheme} />,
   }[current.id];
 

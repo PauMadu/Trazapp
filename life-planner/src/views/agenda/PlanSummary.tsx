@@ -18,7 +18,9 @@ export function PlanSummary() {
   const active = projects.filter((p) => p.status === 'curso');
   const trip = nextTrip(trips);
   const priorities = tasks.filter((t) => !t.done && t.group !== 'pendiente').slice(0, 5);
-  const go = (t: TabId) => <button className="icon-btn" aria-label="Abrir" onClick={() => { setTab(t); scrollTo({ top: 0 }); }}><ArrowUpRight size={18} /></button>;
+  const go = (t: TabId | 'agenda-panel') => (
+    <button className="icon-btn" aria-label="Abrir" onClick={() => (t === 'agenda-panel' ? window.dispatchEvent(new Event('lp-open-agenda')) : (setTab(t), scrollTo({ top: 0 })))}><ArrowUpRight size={18} /></button>
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -29,7 +31,7 @@ export function PlanSummary() {
           {active.slice(0, 3).map((p) => (
             <li key={p.id}>
               <p className="mb-1.5 flex justify-between gap-3"><span className="truncate">{p.name}</span><span className="text-sm text-muted tabular-nums">{Math.round(progress(p) * 100)} %</span></p>
-              <Bar value={progress(p)} color="var(--color-accent)" label={`Progreso de ${p.name}`} />
+              <Bar value={progress(p)} color="var(--color-wine)" label={`Progreso de ${p.name}`} />
             </li>
           ))}
         </ul>
@@ -49,7 +51,7 @@ export function PlanSummary() {
       </section>
 
       <section className="card lift">
-        <CardTitle icon={<ListChecks size={18} />} title="Prioridades" extra={go('notas')} />
+        <CardTitle icon={<ListChecks size={18} />} title="Prioridades" extra={go('agenda-panel')} />
         {priorities.length === 0 && <p className="text-muted">Nada urgente para hoy ni esta semana.</p>}
         <ul className="divide-y divide-line">
           {priorities.map((t) => (

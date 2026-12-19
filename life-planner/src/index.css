@@ -23,6 +23,7 @@
   --color-primary-soft: #EEE8DB;   /* champagne muy suave */
   --color-accent: #B09A7A;         /* champagne / bronce apagado: bordes, iconos, detalles */
   --color-accent-ink: #7A6648;     /* el mismo tono, apto para texto (5,5:1) */
+  --color-wine: #5C1A24;           /* burdeos profundo: estados activos y avisos (blanco encima: 13:1) */
   --color-up: #4F5B2A;             /* verde oliva oscuro */
   --color-down: #9B2C2C;
 }
@@ -40,6 +41,7 @@
   --color-primary-ink: #F2F1EE;
   --color-primary-soft: #26231C;
   --color-accent-ink: #CDB892;
+  --color-wine: #7A2433;
   --color-up: #B4C183;
   --color-down: #E59A9A;
   color-scheme: dark;
@@ -106,7 +108,21 @@
 }
 @keyframes grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
-@keyframes twinkle { 50% { opacity: 0.3; } }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+/* Escena del saludo */
+@keyframes sun-rise { from { transform: translateY(46px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sun-set { from { transform: translateY(-34px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes breathe { 50% { opacity: 0.45; transform: scale(1.08); } }
+@keyframes cloud { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+@keyframes rocket-float { 50% { transform: translateY(-4px); } }
+@keyframes rocket-launch {
+  0% { transform: translate(0, 0); opacity: 1; }
+  60% { transform: translate(-70px, -110px); opacity: 1; }
+  75% { transform: translate(-92px, -142px); opacity: 0; }
+  76% { transform: translate(0, 0); opacity: 0; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+@keyframes rocket-trail { 0% { transform: scaleY(0); opacity: 0; } 30% { opacity: 0.9; } 60% { transform: scaleY(1); opacity: 0.6; } 75% { transform: scaleY(1); opacity: 0; } 100% { opacity: 0; } }
 @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(110%); } }
 
 .animate-view-in { animation: view-in 300ms ease-out; }
@@ -136,6 +152,13 @@
 .animate-grow { animation: grow 450ms ease-out both; transform-origin: bottom; }
 .animate-pop { animation: pop 300ms ease-out; }
 .animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
+.scene-sun-rise { animation: sun-rise 1800ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scene-sun-set { animation: sun-set 1800ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scene-breathe { animation: breathe 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.scene-cloud { animation: cloud 14s ease-in-out infinite alternate; }
+.rocket-float { animation: rocket-float 3.2s ease-in-out infinite; }
+.rocket-launch { animation: rocket-launch 2.8s ease-in-out both; }
+.rocket-trail { animation: rocket-trail 2.8s ease-in-out both; transform-box: fill-box; transform-origin: top; }
 .animate-drift { animation: drift 90s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
