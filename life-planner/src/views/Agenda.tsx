@@ -53,6 +53,16 @@ export default function Agenda() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Sesión permanente «de verdad»: si ya conectaste antes y el token caducó, se renueva solo.
+  // Primero al abrir; si el navegador bloquea la ventana sin gesto, en el primer toque.
+  useEffect(() => {
+    if (!wantsGoogle || connected || !googleConfigured) return;
+    const renew = () => connectGoogle(true).then(() => setConnected(true), () => {});
+    renew();
+    window.addEventListener('pointerdown', renew, { once: true });
+    return () => window.removeEventListener('pointerdown', renew);
+  }, [wantsGoogle, connected]);
+
   /** Aplica un cambio en local al momento y lo confirma con la fuente; si falla, recarga. */
   async function mutate(run: () => Promise<unknown>, optimistic?: (evs: CalEvent[]) => CalEvent[]) {
     if (optimistic) setEvents(optimistic);
@@ -150,18 +160,18 @@ export default function Agenda() {
   return (
     <section className="card p-0">
       {/* Barra superior */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line p-3 sm:p-4">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
           <button className="icon-btn" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={20} /></button>
           <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>Hoy</button>
           <button className="icon-btn" aria-label="Semana siguiente" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={20} /></button>
-          <h2 className="ml-2 flex items-center gap-2 text-lg font-bold">
-            <CalendarDays size={20} className="text-muted" aria-hidden />
-            {weekStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – {addDays(weekStart, 6).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+          <h2 className="ml-auto flex min-w-0 items-center gap-2 text-base font-bold whitespace-nowrap sm:ml-2 sm:text-lg">
+            <CalendarDays size={20} className="hidden text-muted sm:block" aria-hidden />
+            {weekStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – {addDays(weekStart, 6).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <span className="mr-auto flex items-center gap-1.5 text-sm text-muted sm:mr-0" aria-live="polite">
             {status !== 'idle' ? <><Loader2 size={16} className="animate-spin" aria-hidden /> {status === 'loading' ? 'Cargando…' : 'Guardando…'}</>
               : syncedAt && <>{connected ? 'Sincronizado' : 'Guardado en local'} a las {fmtTime(syncedAt)}</>}
           </span>

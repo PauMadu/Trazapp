@@ -65,14 +65,15 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 // calendarList.readonly: para leer la lista de calendarios (los que tienes marcados en Google)
 const SCOPE = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'].join(' ');
 const API = 'https://www.googleapis.com/calendar/v3';
-const TOKEN_KEY = 'lp-gcal-token'; // sessionStorage: el token caduca en ~1 h y no debe sobrevivir al navegador
+const TOKEN_KEY = 'lp-gcal-token'; // localStorage: así sobrevive al cierre; caduca en ~1 h y se renueva en silencio
+const HINT_KEY = 'lp-gcal-hint'; // correo de la cuenta, para que Google renueve sin preguntar cuál
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const EVENT_HEX: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.colorId, c.color]));
 
 export const googleConfigured = Boolean(CLIENT_ID);
 
 type Token = { value: string; exp: number };
-let token: Token | null = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? 'null');
+let token: Token | null = JSON.parse(localStorage.getItem(TOKEN_KEY) ?? 'null');
 
 export const googleConnected = () => !!token && token.exp > Date.now();
 
@@ -89,30 +90,32 @@ function loadGis(): Promise<void> {
 }
 
 /** Abre el popup de Google. Debe llamarse desde un clic (los navegadores bloquean popups sin gesto). */
-export async function connectGoogle(): Promise<void> {
+export async function connectGoogle(silent = false): Promise<void> {
   if (!CLIENT_ID) throw new Error('Falta VITE_GOOGLE_CLIENT_ID en .env.local');
   await loadGis();
   await new Promise<void>((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPE,
+      hint: silent ? localStorage.getItem(HINT_KEY) ?? undefined : undefined,
       callback: (r) => {
         if (r.error || !r.access_token) return reject(new Error(r.error_description || 'Acceso denegado.'));
         token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) - 60) * 1000 };
-        sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+        localStorage.setItem(TOKEN_KEY, JSON.stringify(token));
         resolve();
       },
       error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google.' : `Google no dejó iniciar sesión (${e.type}). Revisa los orígenes autorizados.`)),
     });
-    // shortcut: flujo de token implícito sin backend; caduca cada hora y hay que pulsar «Reconectar».
-    client.requestAccessToken({ prompt: '' });
+    // shortcut: flujo implícito sin backend (sin refresh token); la renovación silenciosa puede fallar si Google pide interacción, y entonces queda «Reconectar».
+    client.requestAccessToken({ prompt: silent ? 'none' : '' });
   });
 }
 
 export function disconnectGoogle() {
   if (token && window.google) google.accounts.oauth2.revoke(token.value, () => {});
   token = null;
-  sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(HINT_KEY);
 }
 
 async function gfetch<T>(url: string, init: RequestInit = {}): Promise<T> {
@@ -129,7 +132,7 @@ async function gfetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-type GCal = { id: string; summary: string; backgroundColor?: string; accessRole: string; selected?: boolean };
+type GCal = { id: string; summary: string; backgroundColor?: string; accessRole: string; selected?: boolean; primary?: boolean };
 type GEvent = {
   id: string; summary?: string; description?: string; colorId?: string;
   start: { dateTime?: string; date?: string }; end: { dateTime?: string; date?: string };
@@ -164,6 +167,8 @@ export const googleCalendar: CalendarSource = {
   async list(from, to) {
     // Todos los calendarios marcados en tu lista de Google (no los ocultos) y sin los que solo ven disponibilidad
     const { items } = await gfetch<{ items: GCal[] }>(`${API}/users/me/calendarList`);
+    const me = items.find((c) => c.primary)?.id;
+    if (me) localStorage.setItem(HINT_KEY, me);
     const cals = items.filter((c) => c.selected !== false && c.accessRole !== 'freeBusyReader');
     const q = new URLSearchParams({
       timeMin: from.toISOString(), timeMax: to.toISOString(),
@@ -196,7 +201,7 @@ declare global {
     accounts: {
       oauth2: {
         initTokenClient(cfg: {
-          client_id: string; scope: string;
+          client_id: string; scope: string; hint?: string;
           callback: (r: { access_token?: string; expires_in?: string; error?: string; error_description?: string }) => void;
           error_callback?: (e: { type: string; message: string }) => void;
         }): { requestAccessToken(o?: { prompt?: string }): void };

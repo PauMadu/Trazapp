@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Activity, BatteryMedium, Dumbbell, Flame, HeartPulse, Moon, Plus, Trash2, Watch } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Activity, Check, BatteryMedium, Dumbbell, Flame, HeartPulse, Moon, Pencil, Plus, Trash2, Watch } from 'lucide-react';
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { GymSession } from '../data/sample';
@@ -26,6 +26,8 @@ function Gym() {
   const [sessions, setSessions] = usePersisted<GymSession[]>('gym', []);
   const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
   const [sel, setSel] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const formRef = useRef<HTMLElement>(null);
   const now = new Date();
   const todayKey = dayKey(now);
   const done = sessions.filter((s) => s.date <= todayKey); // las futuras son planes
@@ -96,18 +98,26 @@ function Gym() {
                   {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
                 <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {s.muscles.join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
               </button>
-              <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); }}><Trash2 size={18} /></button>
+              <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
+                setEditId(s.id);
+                setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: s.muscles, note: s.note ?? '' });
+                formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}><Pencil size={18} /></button>
+              <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="card lg:col-span-5">
-        <CardTitle icon={<Plus size={18} />} title="Registrar sesión" />
+      <section ref={formRef} className="card scroll-mt-4 lg:col-span-5">
+        <CardTitle icon={editId ? <Pencil size={18} /> : <Plus size={18} />} title={editId ? 'Editar sesión' : 'Registrar sesión'}
+          extra={editId ? <button type="button" className="btn-ghost min-h-10 px-3 text-sm" onClick={() => { setEditId(null); setForm({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [], note: '' }); }}>Cancelar</button> : undefined} />
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
-          setSessions([...sessions, { id: uid(), ...form, note: form.note.trim() || undefined }]);
-          setForm({ ...form, muscles: [], note: '' });
+          const next = { ...form, note: form.note.trim() || undefined };
+          setSessions(editId ? sessions.map((s) => (s.id === editId ? { ...s, ...next } : s)) : [...sessions, { id: uid(), ...next }]);
+          setEditId(null);
+          setForm({ ...form, minutes: 0, muscles: [], note: '' });
         }}>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label" htmlFor="g-d">Fecha</label><input id="g-d" type="date" required className="field" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
@@ -137,7 +147,7 @@ function Gym() {
           </fieldset>
           <div><label className="label" htmlFor="g-n">Nota (opcional)</label><input id="g-n" className="field" placeholder="Ej. salir a correr" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
           <p className="text-sm text-muted">Con una fecha futura se guarda como planificada y no cuenta hasta que llegue el día.</p>
-          <button className="btn-primary w-full"><Plus size={18} aria-hidden /> Guardar sesión</button>
+          <button className="btn-primary w-full">{editId ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />} {editId ? 'Guardar cambios' : 'Guardar sesión'}</button>
         </form>
       </section>
     </div>
