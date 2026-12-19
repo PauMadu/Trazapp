@@ -3,6 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 // Todo lo local vive en localStorage bajo el prefijo 'lp:'. Así la copia de seguridad es un volcado de esas claves.
 const PREFIX = 'lp:';
 const EVENT = 'lp-sync';
+// Marca de tiempo por clave (ms) para la sincronización en la nube: gana la edición más reciente.
+const TS = 'lp-ts';
+export const readTs = (): Record<string, number> => {
+  try { return JSON.parse(localStorage.getItem(TS) ?? '{}'); } catch { return {}; }
+};
+export const stampKey = (key: string, t = Date.now()) => localStorage.setItem(TS, JSON.stringify({ ...readTs(), [key]: t }));
+const touch = (key: string) => { stampKey(key); window.dispatchEvent(new CustomEvent('lp-changed', { detail: key })); };
 
 export function readPersisted<T>(key: string, initial: T): T {
   try {
@@ -31,6 +38,7 @@ export function usePersisted<T>(key: string, initial: T) {
       const resolved = typeof next === 'function' ? (next as (p: T) => T)(readPersisted(key, initial)) : next;
       localStorage.setItem(PREFIX + key, JSON.stringify(resolved));
       setValue(resolved);
+      touch(key);
       window.dispatchEvent(new CustomEvent(EVENT, { detail: key }));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,7 +69,10 @@ export function importBackup(json: string) {
     throw new Error('Este archivo no es una copia de Life Planner.');
   }
   if (!parsed.merge) clearAll(); // con "merge": true solo se sobrescriben las claves del archivo
-  for (const [k, v] of Object.entries(parsed.data)) localStorage.setItem(PREFIX + k, JSON.stringify(v));
+  for (const [k, v] of Object.entries(parsed.data)) {
+    localStorage.setItem(PREFIX + k, JSON.stringify(v));
+    stampKey(k);
+  }
 }
 
 export function clearAll() {

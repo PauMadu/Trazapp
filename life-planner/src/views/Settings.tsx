@@ -1,9 +1,43 @@
-import { useRef, useState } from 'react';
-import { Download, Moon, RotateCcw, Sun, Upload, UserRound, CloudSun, Target, Database, CalendarDays } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Download, Moon, RotateCcw, Sun, Upload, UserRound, CloudSun, Target, Database, CalendarDays, Cloud } from 'lucide-react';
 import { clearAll, exportBackup, importBackup } from '../lib/store';
 import { defaultSettings, useSettings, type Settings as S } from '../lib/settings';
 import { googleConfigured } from '../services/calendar';
 import { CardTitle } from '../components/ui';
+import { cloudConfigured, onCloud, sendLink, signOut, type CloudState } from '../services/cloud';
+
+function CloudSync() {
+  const [st, setSt] = useState<CloudState>({ status: 'off' });
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => onCloud(setSt), []);
+  const send = async () => {
+    setErr('');
+    try { await sendLink(email.trim()); setSent(true); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <section className="card">
+      <CardTitle icon={<Cloud size={18} />} title="Sincronizar dispositivos" />
+      {!cloudConfigured ? <p className="text-sm text-muted">Pendiente de configurar Firebase (ver pasos en el chat).</p>
+        : st.email ? (
+          <div className="space-y-3 text-sm">
+            <p>Sesión: <b>{st.email}</b> · {st.status === 'ok' ? 'sincronizado' : st.status === 'error' ? `error: ${st.error}` : 'sincronizando…'}</p>
+            <button className="btn-ghost" onClick={() => signOut()}>Cerrar sesión</button>
+          </div>
+        ) : sent ? <p className="text-sm">Te he enviado un enlace a <b>{email}</b>. Ábrelo en este mismo navegador para entrar.</p>
+        : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">Entra con el mismo correo en cada dispositivo y tus datos se mantienen al día.</p>
+            <label className="label" htmlFor="s-mail">Correo</label>
+            <input id="s-mail" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button className="btn-primary" disabled={!email.includes('@')} onClick={send}>Enviarme el enlace</button>
+            {err && <p className="text-sm text-down">{err}</p>}
+          </div>
+        )}
+    </section>
+  );
+}
 
 export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dark'; toggleTheme: () => void }) {
   const [settings, setSettings] = useSettings();
@@ -87,6 +121,7 @@ export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dar
         )}
       </section>
 
+      <CloudSync />
       <section className="card">
         <CardTitle icon={<Database size={18} />} title="Copia de seguridad" />
         <p className="mb-3 text-sm text-muted">Todo (menos los eventos de Google Calendar) se guarda en este navegador. Exporta una copia de vez en cuando.</p>

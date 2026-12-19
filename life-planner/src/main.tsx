@@ -6,6 +6,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import './index.css';
 import App from './App';
 import { importBackup } from './lib/store';
+import { startCloud } from './services/cloud';
 
 // Enlace de importación: /#import=<JSON en base64url>. El «#» no se envía al servidor, así que tus datos no salen del navegador.
 const m = location.hash.match(/^#import=(.+)$/);
@@ -19,6 +20,8 @@ if (m) {
     alert((e as Error).message || 'El enlace de importación no es válido.');
   }
 }
+
+startCloud();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
