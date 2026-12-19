@@ -18,6 +18,8 @@ export type Account = {
   coingeckoId?: string;   // para «Actualizar precios»
   rate?: number;          // TAE % de cuentas remuneradas
   monthly?: number;       // plan de inversión mensual en €
+  fundedFrom?: string;    // id de la cuenta de la que sale el plan (se resta el día 16)
+  lastPlan?: string;      // último periodo («AAAA-MM») ya aportado
 };
 export type SavingGoal = { id: string; name: string; target: number; saved: number };
 

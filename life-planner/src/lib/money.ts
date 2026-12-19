@@ -13,3 +13,39 @@ export function investmentSummary(accounts: Account[]) {
 
 /** Intereses estimados al año de una cuenta remunerada (TAE en %). */
 export const yearlyInterest = (a: Account) => (a.rate ? (valueOf(a) * a.rate) / 100 : 0);
+
+/** Periodo de aportación de una fecha: el plan se carga el día 16, así que antes del 16 sigue el mes anterior. */
+export function planPeriod(d: Date) {
+  const x = new Date(d.getFullYear(), d.getMonth() - (d.getDate() >= 16 ? 0 : 1), 1);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
+const nextPeriod = (p: string) => {
+  const [y, m] = p.split('-').map(Number);
+  return planPeriod(new Date(y, m, 16)); // el 16 del mes siguiente
+};
+
+/**
+ * Aplica los planes mensuales pendientes: suma al fondo y resta de la cuenta de origen (por defecto,
+ * la cuenta bancaria remunerada). Un fondo sin `lastPlan` solo se marca al día, sin tocar saldos.
+ * Devuelve el mismo array si no hay nada que hacer.
+ */
+export function applyPlans(accounts: Account[], today = new Date()): Account[] {
+  const cur = planPeriod(today);
+  const out = accounts.map((a) => ({ ...a }));
+  let changed = false;
+  for (const a of out) {
+    if (!a.monthly) continue;
+    if (!a.lastPlan) { a.lastPlan = cur; changed = true; continue; }
+    let n = 0;
+    for (let p = a.lastPlan; p < cur && n < 24; p = nextPeriod(p)) n++;
+    if (!n) continue;
+    const from = out.find((x) => x.id === (a.fundedFrom ?? out.find((y) => y.type === 'banco' && y.rate)?.id));
+    a.lastPlan = cur;
+    changed = true;
+    if (!from || from === a) continue;
+    a.balance += n * a.monthly;
+    a.invested = (a.invested ?? 0) + n * a.monthly;
+    from.balance -= n * a.monthly;
+  }
+  return changed ? out : accounts;
+}

@@ -3,10 +3,10 @@ import { X } from 'lucide-react';
 
 export function CardTitle({ icon, title, extra }: { icon: ReactNode; title: string; extra?: ReactNode }) {
   return (
-    <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
+    <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sunken text-muted">{icon}</span>
-        <span className="truncate">{title}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-ink">{icon}</span>
+        <span>{title}</span>
       </h2>
       {extra}
     </div>

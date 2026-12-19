@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { investmentSummary, valueOf, yearlyInterest } from './money.ts';
+import { applyPlans, investmentSummary, planPeriod, valueOf, yearlyInterest } from './money.ts';
 
 const acc = (p: object) => ({ id: 'x', name: 'x', type: 'banco', balance: 0, ...p }) as never;
 
@@ -19,4 +19,30 @@ test('investmentSummary ignora cuentas sin coste', () => {
 test('yearlyInterest', () => {
   assert.ok(Math.abs(yearlyInterest(acc({ balance: 1000, rate: 2.5 })) - 25) < 1e-9);
   assert.equal(yearlyInterest(acc({ balance: 1000 })), 0);
+});
+
+test('planPeriod: el periodo cambia el día 16', () => {
+  assert.equal(planPeriod(new Date(2026, 11, 15)), '2026-11');
+  assert.equal(planPeriod(new Date(2026, 11, 16)), '2026-12');
+  assert.equal(planPeriod(new Date(2027, 0, 3)), '2026-12');
+});
+
+test('applyPlans: aporta los meses pendientes y los resta de la cuenta', () => {
+  const base = [
+    { id: 'tr', name: 'TR', type: 'banco', balance: 1000, rate: 2 },
+    { id: 'f', name: 'Fondo', type: 'indexados', balance: 100, invested: 90, monthly: 50, lastPlan: '2026-12' },
+  ] as Parameters<typeof applyPlans>[0];
+  assert.equal(applyPlans(base, new Date(2027, 0, 10)), base); // aún no es 16 de enero
+  const r = applyPlans(base, new Date(2027, 1, 20)); // 16 ene y 16 feb
+  assert.equal(r[1].balance, 200);
+  assert.equal(r[1].invested, 190);
+  assert.equal(r[0].balance, 900);
+  assert.equal(r[1].lastPlan, '2027-02');
+});
+
+test('applyPlans: sin lastPlan solo marca el periodo', () => {
+  const base = [{ id: 'f', name: 'F', type: 'indexados', balance: 10, monthly: 5 }] as Parameters<typeof applyPlans>[0];
+  const r = applyPlans(base, new Date(2026, 11, 19));
+  assert.equal(r[0].balance, 10);
+  assert.equal(r[0].lastPlan, '2026-12');
 });

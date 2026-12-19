@@ -57,9 +57,9 @@ function Gym() {
           { icon: Dumbbell, label: 'Sesiones este mes', value: month.length },
           { icon: Flame, label: 'Racha (semanas seguidas)', value: streak },
           { icon: Activity, label: 'Horas este mes', value: month.some((x) => x.minutes) ? (month.reduce((s, x) => s + x.minutes, 0) / 60).toFixed(1).replace('.', ',') : '—' },
-        ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="card flex min-w-0 flex-col gap-1 p-4">
-            <Icon size={20} className="text-muted" aria-hidden />
+        ].map(({ icon: Icon, label, value }, i) => (
+          <div key={label} style={{ ['--tint' as string]: ['#15803D', '#B45309', '#0369A1'][i] }} className="card tinted flex min-w-0 flex-col gap-1 p-4">
+            <Icon size={20} style={{ color: ['#15803D', '#B45309', '#0369A1'][i] }} aria-hidden />
             <span className="font-display text-3xl font-extrabold tabular-nums">{value}</span>
             <span className="text-sm text-muted">{label}</span>
           </div>

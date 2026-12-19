@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, Landmark, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { Banknote, Bitcoin, Check, Coins, Landmark, Pencil, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { Account, AssetType, SavingGoal } from '../data/sample';
@@ -7,11 +7,11 @@ import { investmentSummary, valueOf, yearlyInterest } from '../lib/money';
 import { fetchCryptoPrices } from '../services/prices';
 import { Bar, CardTitle } from '../components/ui';
 
-const TYPES: { id: AssetType; label: string; color: string }[] = [
-  { id: 'banco', label: 'Cuentas bancarias', color: '#15803D' },
-  { id: 'indexados', label: 'Fondos indexados', color: '#0EA5E9' },
-  { id: 'cripto', label: 'Criptomonedas', color: '#D97706' },
-  { id: 'efectivo', label: 'Efectivo', color: '#A1A1AA' },
+const TYPES: { id: AssetType; label: string; color: string; icon: typeof Landmark }[] = [
+  { id: 'banco', label: 'Cuentas bancarias', color: '#15803D', icon: Landmark },
+  { id: 'indexados', label: 'Fondos indexados', color: '#0369A1', icon: TrendingUp },
+  { id: 'cripto', label: 'Criptomonedas', color: '#B45309', icon: Bitcoin },
+  { id: 'efectivo', label: 'Efectivo', color: '#71717A', icon: Banknote },
 ];
 
 const fmtPrice = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 1 ? 4 : 2 });
@@ -71,82 +71,149 @@ export default function Money() {
     return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [cryptoKey, tick, setAccounts]);
 
+  const [editId, setEditId] = useState<string | null>(null);
+  const groups = TYPES.map((t) => ({ ...t, items: accounts.filter((a) => a.type === t.id) })).filter((g) => g.items.length);
+  const addAccount = () => {
+    const a: Account = { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 };
+    setAccounts([...accounts, a]);
+    setEditId(a.id);
+  };
+  const round = (n: number) => Math.round(n * 100) / 100;
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <section className="card lg:col-span-5">
-        <CardTitle icon={<Landmark size={18} />} title="Patrimonio neto" />
-        <Donut accounts={accounts} total={total} />
-        {inv.invested > 0 && (
-          <p className={`mt-4 flex flex-wrap items-center gap-x-1.5 font-semibold ${inv.gain >= 0 ? 'text-up' : 'text-down'}`}>
-            {inv.gain >= 0 ? <TrendingUp size={18} aria-hidden /> : <TrendingDown size={18} aria-hidden />}
-            Inversiones {inv.gain >= 0 ? '+' : ''}{fmtEuro(Math.round(inv.gain * 100) / 100)} ({pctText(inv.pct)})
-            <span className="font-normal text-muted">sobre {fmtEuro(Math.round(inv.invested * 100) / 100)} aportados</span>
-          </p>
-        )}
-        <p className="mt-1 text-sm text-muted">
-          {prev ? <>{delta >= 0 ? '+' : ''}{fmtEuro(Math.round(delta * 100) / 100)} desde el {fromKey(prev.date).toLocaleDateString('es-ES')}</> : 'La evolución diaria empieza a guardarse hoy.'}
-        </p>
+      {/* Resumen global */}
+      <section className="card tinted lg:col-span-12" style={{ ['--tint' as string]: '#15803D' }}>
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-muted"><Landmark size={18} aria-hidden /> Patrimonio neto</h2>
+            <p className="mt-1 font-display text-5xl font-extrabold tracking-tight tabular-nums sm:text-6xl">{fmtEuro(round(total))}</p>
+            <p className="mt-2 text-sm text-muted">
+              {prev ? <>{delta >= 0 ? '+' : ''}{fmtEuro(round(delta))} desde el {fromKey(prev.date).toLocaleDateString('es-ES')}</> : 'La evolución diaria empieza a guardarse hoy.'}
+            </p>
+            {inv.invested > 0 && (
+              <p className={`mt-3 inline-flex flex-wrap items-center gap-x-1.5 rounded-xl bg-surface/70 px-3 py-2 font-semibold ${inv.gain >= 0 ? 'text-up' : 'text-down'}`}>
+                {inv.gain >= 0 ? <TrendingUp size={18} aria-hidden /> : <TrendingDown size={18} aria-hidden />}
+                Inversiones {inv.gain >= 0 ? '+' : ''}{fmtEuro(round(inv.gain))} ({pctText(inv.pct)})
+                <span className="font-normal text-muted">sobre {fmtEuro(round(inv.invested))}</span>
+              </p>
+            )}
+          </div>
+          <Donut accounts={accounts} total={total} />
+        </div>
       </section>
+
+      {/* Cuentas: lo primero que quieres ver */}
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-12">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight"><Coins size={22} aria-hidden /> Mis cuentas</h2>
+        <div className="flex gap-2">
+          {cryptoIds.length > 0 && <button className="btn-ghost min-h-11 px-3 text-sm" aria-label="Actualizar precios ahora" onClick={() => setTick((t) => t + 1)}><RefreshCw size={16} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /> Precios</button>}
+          <button className="btn-primary min-h-11 px-3 text-sm" onClick={addAccount}><Plus size={16} aria-hidden /> Añadir</button>
+        </div>
+      </div>
+      {priceMsg && <p role="status" className="text-sm font-medium text-down lg:col-span-12">{priceMsg.text}</p>}
+      {accounts.length === 0 && <p className="card text-muted lg:col-span-12">Aún no hay cuentas. Añade una o importa tus datos en Ajustes → Copia de seguridad.</p>}
+      {groups.map((g) => {
+        const sub = g.items.reduce((x, a) => x + valueOf(a), 0);
+        const Icon = g.icon;
+        return (
+          <section key={g.id} className={`card tinted min-w-0 ${g.id === 'cripto' ? 'lg:col-span-12' : 'lg:col-span-6'}`} style={{ ['--tint' as string]: g.color }}>
+            <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl text-white" style={{ background: g.color }} aria-hidden><Icon size={22} /></span>
+              <div className="min-w-[9rem] flex-1">
+                <h3 className="text-base font-bold">{g.label}</h3>
+                <p className="text-sm text-muted tabular-nums">{total ? Math.round((sub / total) * 100) : 0} % del total</p>
+              </div>
+              <p className="ml-auto font-display text-2xl font-extrabold tabular-nums">{fmtEuro(round(sub))}</p>
+            </header>
+            <ul className="divide-y divide-ink/10">
+              {g.items.map((a) => (
+                <AccountRow key={a.id} a={a} accounts={accounts} editing={editId === a.id} onEdit={() => setEditId(editId === a.id ? null : a.id)}
+                  patch={(p) => patch(a.id, p)} onDelete={() => { if (confirm(`¿Borrar «${a.name}»?`)) { setAccounts(accounts.filter((x) => x.id !== a.id)); setEditId(null); } }} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
       <section className="card lg:col-span-7">
         <CardTitle icon={<TrendingUp size={18} />} title="Evolución" />
         <History snaps={snaps} />
         <p className="mt-2 text-sm text-muted">Se guarda sola una foto por cada día que abres la app.</p>
       </section>
-
-      <section className="card lg:col-span-7">
-        <CardTitle icon={<Coins size={18} />} title="Cuentas y activos" extra={
-          <div className="flex gap-2">
-            {cryptoIds.length > 0 && <button className="icon-btn border border-line" aria-label="Actualizar precios ahora" onClick={() => setTick((t) => t + 1)}><RefreshCw size={18} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /></button>}
-            <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAccounts([...accounts, { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 }])}><Plus size={16} aria-hidden /> Añadir</button>
-          </div>} />
-        {cryptoIds.length > 0 && !priceMsg && <p className="mb-3 text-sm text-muted">Cripto en vivo desde CoinGecko: se actualiza cada 2 minutos mientras tengas la app abierta.</p>}
-        {priceMsg && <p role="status" className={`mb-3 text-sm font-medium ${priceMsg.ok ? 'text-up' : 'text-down'}`}>{priceMsg.text}</p>}
-        {accounts.length === 0 && <p className="text-muted">Aún no hay cuentas. Añade una o pega tus datos en Ajustes → Copia de seguridad.</p>}
-        <ul className="space-y-2">
-          {accounts.map((a) => {
-            const crypto = a.units != null;
-            const value = valueOf(a);
-            const gain = a.invested ? value - a.invested : null;
-            return (
-              <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-line p-3">
-                <input aria-label="Nombre" className="field font-semibold" value={a.name} onChange={(e) => patch(a.id, { name: e.target.value })} />
-                <button className="icon-btn" aria-label={`Borrar ${a.name}`} onClick={() => confirm(`¿Borrar «${a.name}»?`) && setAccounts(accounts.filter((x) => x.id !== a.id))}><Trash2 size={18} /></button>
-                <div className={`col-span-2 grid grid-cols-1 gap-2 ${crypto ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
-                  <select aria-label="Tipo" className="field" value={a.type} onChange={(e) => patch(a.id, { type: e.target.value as AssetType })}>
-                    {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                  </select>
-                  {crypto ? (
-                    <>
-                      <NumInput label="Unidades" value={a.units!} onChange={(v) => patch(a.id, { units: v })} />
-                      <NumInput label="Precio actual" suffix="€" value={a.price ?? 0} onChange={(v) => patch(a.id, { price: v, priceAt: new Date().toISOString() })} />
-                    </>
-                  ) : (
-                    <NumInput label="Saldo actual" suffix="€" value={a.balance} onChange={(v) => patch(a.id, { balance: v })} />
-                  )}
-                  <NumInput label="Invertido (opcional)" suffix="€" value={a.invested ?? 0} onChange={(v) => patch(a.id, { invested: v || undefined })} />
-                </div>
-                <p className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                  <span className="font-semibold text-ink tabular-nums">{fmtEuro(Math.round(value * 100) / 100)}</span>
-                  {gain !== null && (Math.abs(gain) < 0.005
-                    ? <span>sin variación</span>
-                    : <span className={`font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(Math.round(gain * 100) / 100)} ({pctText((gain / a.invested!) * 100)})</span>)}
-                  {crypto && a.change24h != null && <span className={`font-semibold tabular-nums ${a.change24h >= 0 ? 'text-up' : 'text-down'}`}>{pctText(a.change24h)} hoy</span>}
-                  {crypto && a.priceAt && <span className="tabular-nums">· act. {new Date(a.priceAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>}
-                  {crypto && a.invested ? <span className="tabular-nums">precio medio {fmtPrice(a.invested / a.units!)}</span> : null}
-                  {a.rate ? <span className="tabular-nums">{String(a.rate).replace('.', ',')} % TAE · ≈ {fmtEuro(Math.round(yearlyInterest(a)))}/año</span> : null}
-                  {a.monthly ? <span className="tabular-nums">plan de {a.monthly} €/mes</span> : null}
-                  {crypto && !a.priceAt && <span className="chip bg-accent/20 text-accent-ink">precio sin actualizar (valorado a coste)</span>}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
       <div className="lg:col-span-5"><Jar /></div>
     </div>
   );
+}
+
+function AccountRow({ a, accounts, editing, onEdit, patch, onDelete }: {
+  a: Account; accounts: Account[]; editing: boolean; onEdit: () => void; patch: (p: Partial<Account>) => void; onDelete: () => void;
+}) {
+  const crypto = a.units != null;
+  const value = valueOf(a);
+  const gain = a.invested ? value - a.invested : null;
+  const fundings = accounts.filter((x) => x.type === 'banco' && x.id !== a.id);
+  const info: string[] = [];
+  if (crypto) info.push(`${String(Number(a.units!.toFixed(8))).replace('.', ',')} uds · ${a.price ? fmtPrice(a.price) : 'sin precio'}`);
+  if (a.rate) info.push(`${String(a.rate).replace('.', ',')} % TAE · ≈ ${fmtEuro(Math.round(yearlyInterest(a)))}/año`);
+  if (a.monthly) info.push(`${a.monthly} €/mes · próxima aportación el 16 de ${nextMonth()}`);
+  return (
+    <li className="py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="order-1 min-w-0 basis-[calc(100%-3.5rem)] sm:flex-1 sm:basis-0">
+          <p className="font-semibold break-words">{a.name}</p>
+          {info.map((t) => <p key={t} className="text-sm text-muted tabular-nums">{t}</p>)}
+          {crypto && !a.priceAt && <span className="chip mt-1 bg-accent/20 text-accent-ink">precio sin actualizar (valorado a coste)</span>}
+        </div>
+        <div className="order-3 flex basis-full flex-wrap items-baseline gap-x-3 sm:order-2 sm:block sm:basis-auto sm:text-right">
+          <p className="font-display text-2xl font-extrabold tabular-nums sm:text-xl">{fmtEuro(Math.round(value * 100) / 100)}</p>
+          {gain !== null && (Math.abs(gain) < 0.005 ? null :
+            <p className={`text-sm font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(Math.round(gain * 100) / 100)} ({pctText((gain / a.invested!) * 100)})</p>)}
+          {crypto && a.change24h != null && <p className={`text-sm tabular-nums ${a.change24h >= 0 ? 'text-up' : 'text-down'}`}>{pctText(a.change24h)} hoy</p>}
+        </div>
+        <button className={`icon-btn order-2 sm:order-3 ${editing ? 'bg-ink text-canvas hover:bg-ink hover:text-canvas' : 'border border-line'}`} aria-label={editing ? `Cerrar edición de ${a.name}` : `Editar ${a.name}`} aria-expanded={editing} onClick={onEdit}>
+          {editing ? <Check size={18} /> : <Pencil size={18} />}
+        </button>
+      </div>
+      {editing && (
+        <div className="animate-view-in mt-3 grid grid-cols-2 gap-3 rounded-xl bg-surface p-3">
+          <label className="col-span-2 block"><span className="label">Nombre</span><input className="field font-semibold" value={a.name} onChange={(e) => patch({ name: e.target.value })} /></label>
+          <label className="col-span-2 block"><span className="label">Tipo</span>
+            <select className="field" value={a.type} onChange={(e) => patch({ type: e.target.value as AssetType })}>
+              {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select></label>
+          {crypto ? (
+            <>
+              <NumInput label="Unidades" value={a.units!} onChange={(v) => patch({ units: v })} />
+              <NumInput label="Precio actual" suffix="€" value={a.price ?? 0} onChange={(v) => patch({ price: v, priceAt: new Date().toISOString() })} />
+            </>
+          ) : (
+            <NumInput label="Saldo actual" suffix="€" value={a.balance} onChange={(v) => patch({ balance: v })} />
+          )}
+          <NumInput label="Aportado" suffix="€" value={a.invested ?? 0} onChange={(v) => patch({ invested: v || undefined })} />
+          {!crypto && <NumInput label="TAE (%)" suffix="%" value={a.rate ?? 0} onChange={(v) => patch({ rate: v || undefined })} />}
+          {!crypto && <NumInput label="Plan mensual" suffix="€" value={a.monthly ?? 0} onChange={(v) => patch({ monthly: v || undefined })} />}
+          {a.monthly ? (
+            <label className="col-span-2 block"><span className="label">El día 16 se resta de</span>
+              <select className="field" value={a.fundedFrom ?? ''} onChange={(e) => patch({ fundedFrom: e.target.value || undefined })}>
+                <option value="">La cuenta remunerada (automático)</option>
+                {fundings.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select></label>
+          ) : null}
+          <div className="col-span-2 flex justify-between gap-2">
+            <button className="btn-ghost min-h-11 text-sm text-down" onClick={onDelete}><Trash2 size={16} aria-hidden /> Borrar</button>
+            <button className="btn-primary min-h-11 text-sm" onClick={onEdit}><Check size={16} aria-hidden /> Listo</button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** «enero» si hoy ya pasó el 16 de este mes (la próxima aportación es el mes siguiente), si no el mes en curso. */
+function nextMonth() {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth() + (d.getDate() >= 16 ? 1 : 0), 1).toLocaleDateString('es-ES', { month: 'long' });
 }
 
 function NumInput({ label, value, onChange, suffix }: { label: string; value: number; onChange: (v: number) => void; suffix?: string }) {
@@ -155,12 +222,12 @@ function NumInput({ label, value, onChange, suffix }: { label: string; value: nu
   const focused = useRef(false);
   useEffect(() => { if (!focused.current) setText(show(value)); }, [value]);
   return (
-    <label className="relative block">
-      <span className="sr-only">{label}</span>
-      <input type="text" inputMode="decimal" title={label} placeholder={label} className={`field text-right tabular-nums ${suffix ? 'pr-7' : ''}`} value={text}
+    <label className="relative block min-w-0">
+      <span className="label">{label}</span>
+      <input type="text" inputMode="decimal" className={`field text-right tabular-nums ${suffix ? 'pr-7' : ''}`} value={text}
         onFocus={() => (focused.current = true)} onBlur={() => { focused.current = false; setText(show(value)); }}
         onChange={(e) => { setText(e.target.value); const n = parseFloat(e.target.value.replace(',', '.')); onChange(Number.isFinite(n) && n >= 0 ? n : 0); }} />
-      {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" aria-hidden>{suffix}</span>}
+      {suffix && <span className="pointer-events-none absolute right-3 bottom-[0.65rem] text-muted" aria-hidden>{suffix}</span>}
     </label>
   );
 }
@@ -269,7 +336,7 @@ function Jar() {
           <button key={j.id} onClick={() => setActive(j.id)} className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${j.id === jar.id ? 'border-ink bg-ink text-canvas' : 'border-line'}`}>{j.name}</button>
         ))}
       </div>
-      <div className="flex items-end gap-5">
+      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
         <div className="relative w-36 shrink-0" style={{ height: JAR_H + 30 }}>
           {coins.map((c) => (
             <span key={c.id} aria-hidden className="animate-coin absolute top-0 z-20 grid size-7 place-items-center rounded-full border-2 border-[#B45309] bg-[#FBBF24] text-xs font-bold text-[#78350F]"
@@ -283,7 +350,7 @@ function Jar() {
             <p className="absolute inset-x-0 top-3 text-center font-display text-xl font-extrabold tabular-nums">{Math.round(pct * 100)} %</p>
           </div>
         </div>
-        <div className="min-w-0 flex-1 space-y-3">
+        <div className="w-full min-w-0 flex-1 space-y-3">
           <label className="block"><span className="label">Meta</span><input className="field" value={jar.name} onChange={(e) => edit({ name: e.target.value })} /></label>
           <p className="font-display text-2xl font-extrabold tabular-nums">{fmtEuro(jar.saved)}<span className="text-base font-semibold text-muted"> / </span>
             <input aria-label="Objetivo" type="number" inputMode="numeric" className="w-24 rounded-md border border-line bg-surface px-1 text-base font-semibold text-muted" value={jar.target} onChange={(e) => edit({ target: Math.max(1, Number(e.target.value)) })} /> €</p>

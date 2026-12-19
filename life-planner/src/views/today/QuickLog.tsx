@@ -42,7 +42,7 @@ export function QuickLog() {
           </>
         );
         return (
-          <div key={label} className="card flex items-center gap-1 p-2 transition-all hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0">
+          <div key={label} style={{ ['--tint' as string]: color }} className="card tinted flex items-center gap-1 p-2 transition-all hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0">
             {add ? (
               <button onClick={add} aria-label={`${label}: sumar. ${value}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-transform active:scale-[0.97]">{body}</button>
             ) : (

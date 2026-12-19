@@ -44,6 +44,8 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body {
+    background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
     @apply bg-canvas font-sans text-[16px] text-ink antialiased;
     overflow-x: clip;
     transition: background-color 300ms, color 300ms;
@@ -62,6 +64,11 @@
 
 @layer components {
   .card { @apply rounded-2xl border border-line bg-surface p-5 transition-colors duration-300; }
+  /* Tarjeta con un toque de color: --tint se define en el elemento (style) */
+  .tinted {
+    background: color-mix(in oklab, var(--tint) 9%, var(--color-surface));
+    border-color: color-mix(in oklab, var(--tint) 30%, var(--color-line));
+  }
   .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
   .btn-ghost { @apply btn border border-line bg-surface text-ink hover:border-ink/30; }
   .icon-btn {
@@ -89,6 +96,23 @@
 @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(110%); } }
 
 .animate-view-in { animation: view-in 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Entrada escalonada: los bloques de cada pantalla suben uno tras otro */
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+.stagger > * > * { animation: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stagger > * > :nth-child(2) { animation-delay: 70ms; }
+.stagger > * > :nth-child(3) { animation-delay: 140ms; }
+.stagger > * > :nth-child(4) { animation-delay: 210ms; }
+.stagger > * > :nth-child(5) { animation-delay: 280ms; }
+.stagger > * > :nth-child(6) { animation-delay: 350ms; }
+.stagger > * > :nth-child(n+7) { animation-delay: 420ms; }
+
+/* Pantalla de bienvenida */
+@keyframes splash-sun { from { transform: translateY(60px) scale(0.4); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes splash-text { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splash-out { to { opacity: 0; transform: translateY(-3%); visibility: hidden; } }
+.splash { animation: splash-out 450ms ease-in 1.7s forwards; }
+.splash-sun { animation: splash-sun 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-text { animation: splash-text 600ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both; }
 .animate-wave { animation: wave 3s linear infinite; }
 .animate-coin { animation: coin-drop 750ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 .animate-bloom { animation: bloom 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: bottom center; }
