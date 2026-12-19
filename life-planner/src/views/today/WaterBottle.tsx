@@ -30,10 +30,10 @@ export function WaterBottle() {
             <rect width="100" height="180" fill="var(--color-sunken)" />
             <g style={{ transform: `translateY(${y}px)`, transition: 'transform 900ms cubic-bezier(0.22,1,0.36,1)' }}>
               <g className="animate-wave">
-                <path d="M0 8Q12.5 0 25 8T50 8T75 8T100 8T125 8T150 8T175 8T200 8V200H0Z" fill="#38BDF8" />
+                <path d="M0 8Q12.5 0 25 8T50 8T75 8T100 8T125 8T150 8T175 8T200 8V200H0Z" fill="#8AA5B3" />
               </g>
               <g className="animate-wave" style={{ animationDuration: '5s', animationDirection: 'reverse' }}>
-                <path d="M0 12Q12.5 4 25 12T50 12T75 12T100 12T125 12T150 12T175 12T200 12V200H0Z" fill="#0EA5E9" opacity=".8" />
+                <path d="M0 12Q12.5 4 25 12T50 12T75 12T100 12T125 12T150 12T175 12T200 12V200H0Z" fill="#4F6470" opacity=".8" />
               </g>
             </g>
           </g>
@@ -41,7 +41,7 @@ export function WaterBottle() {
           <path d="M26 80v60" stroke="#fff" strokeOpacity=".5" strokeWidth="4" strokeLinecap="round" />
         </svg>
         <div className="min-w-0 space-y-3">
-          <p className="font-display text-3xl font-extrabold tabular-nums">
+          <p className="font-sans tracking-tight text-3xl font-semibold tabular-nums">
             {water.toLocaleString('es-ES')}
             <span className="text-base font-semibold text-muted"> / {settings.waterGoal.toLocaleString('es-ES')} ml</span>
           </p>

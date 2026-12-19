@@ -11,7 +11,7 @@ const PRIORITY = {
   Media: { weight: 2, cls: 'bg-accent/20 text-accent-ink' },
   Baja: { weight: 1, cls: 'bg-sunken text-muted' },
 } as const;
-const WHEEL = ['#15803D', '#D97706', '#0EA5E9', '#DC2626', '#0F766E', '#F59E0B', '#334155', '#BE185D'];
+const WHEEL = ['#111111', '#8F7A56', '#4F6470', '#8C3B3B', '#5F6B35', '#B09A7A', '#6E6D6A', '#8C5E4A'];
 
 export default function Wishlist() {
   const [items, setItems] = usePersisted<WishItem[]>('wishlist', sampleWishlist);
@@ -42,7 +42,7 @@ export default function Wishlist() {
                       <span className="chip">{i.category}</span>
                       <span className={`chip ${PRIORITY[i.priority].cls}`}>Prioridad {i.priority.toLowerCase()}</span>
                     </div>
-                    <h3 className="text-lg font-bold">{i.name}</h3>
+                    <h3 className="text-2xl">{i.name}</h3>
                   </div>
                   <div className="flex shrink-0">
                     {i.url && <a className="icon-btn" href={i.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir enlace de ${i.name}`}><ExternalLink size={18} /></a>}
@@ -50,7 +50,7 @@ export default function Wishlist() {
                   </div>
                 </div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-display text-xl font-extrabold tabular-nums">{fmtEuro(i.saved)}<span className="text-sm font-semibold text-muted"> de {fmtEuro(i.price)}</span></p>
+                  <p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{fmtEuro(i.saved)}<span className="text-sm font-semibold text-muted"> de {fmtEuro(i.price)}</span></p>
                   {pct >= 1 && <span className="chip bg-primary-soft text-ink">¡Listo para comprar!</span>}
                 </div>
                 <Bar value={pct} label={`Ahorrado para ${i.name}`} color={pct >= 1 ? 'var(--color-primary)' : 'var(--color-accent)'} />

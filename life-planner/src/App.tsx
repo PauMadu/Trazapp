@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { SkyHeader } from './components/SkyHeader';
+import { Masthead } from './components/Masthead';
 import { Dock, TABS, type TabId } from './components/Dock';
 import { usePersisted } from './lib/store';
 import Today from './views/Today';
@@ -26,7 +26,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#101012' : '#F9F8F6');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0E0E10' : '#F7F6F2');
   }, [theme]);
 
   // Planes de inversión: el día 16 se suman al fondo y se restan de la cuenta de origen
@@ -47,13 +47,13 @@ export default function App() {
   return (
     <div className="mx-auto max-w-6xl px-3 pt-3 pb-28 sm:px-6 sm:pt-6">
       <Splash name={settings.name} />
-      <SkyHeader>
+      <Masthead>
         <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-          className="grid size-11 place-items-center rounded-full bg-black/15 text-current backdrop-blur transition-transform hover:scale-105 active:scale-95">
+          className="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
           {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
         </button>
-      </SkyHeader>
-      <main className="-mt-14 relative px-1 sm:px-3">
+      </Masthead>
+      <main className="px-1 sm:px-3">
         <Suspense fallback={<div className="card text-muted">Cargando…</div>}>
           <div key={current.id} className="stagger">{view}</div>
         </Suspense>

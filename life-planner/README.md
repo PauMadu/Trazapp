@@ -1,6 +1,6 @@
 # Life Planner
 
-Panel de control personal: Hoy (agua, pasos, hábitos, lectura, Year in Pixels, Focus + jardín), Agenda conectada a
+Panel de control personal: Hoy (agua, pasos, hábitos, lectura, Year in Pixels, Concentración), Agenda conectada a
 Google Calendar, Salud (gimnasio + Garmin), Capital, Wishlist y Metas. React 19 + TypeScript + Tailwind 4 + Lucide.
 Sin backend: todo lo que no es Google Calendar vive en `localStorage` (prefijo `lp:`), con copia JSON en Ajustes.
 

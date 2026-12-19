@@ -5,11 +5,11 @@ import { usePersisted } from '../../lib/store';
 import { CardTitle } from '../../components/ui';
 
 export const MOODS = [
-  { v: 5, label: 'Genial', color: '#15803D' },
-  { v: 4, label: 'Bien', color: '#4ADE80' },
-  { v: 3, label: 'Normal', color: '#FACC15' },
-  { v: 2, label: 'Regular', color: '#FB923C' },
-  { v: 1, label: 'Mal', color: '#DC2626' },
+  { v: 5, label: 'Genial', color: '#4F5B2A' },
+  { v: 4, label: 'Bien', color: '#8A9A5B' },
+  { v: 3, label: 'Normal', color: '#C9B98F' },
+  { v: 2, label: 'Regular', color: '#C28A5E' },
+  { v: 1, label: 'Mal', color: '#8C3B3B' },
 ] as const;
 const MONTHS = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { ListTodo, CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { TasksPanel, useTasks } from './agenda/TasksPanel';
+import { pendingCount } from '../lib/tasks';
 import { useNarrow } from '../lib/useNarrow';
 import { addDays, dayKey, fmtTime, fromKey, snapMinutes, startOfWeek } from '../lib/dates';
 import { layoutLanes } from '../lib/agenda';
@@ -38,6 +40,9 @@ export default function Agenda() {
 
   const source: CalendarSource = connected ? googleCalendar : localCalendar;
   const narrow = useNarrow();
+  const [tasks] = useTasks();
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const pendingTasks = pendingCount(tasks);
   const [selIdx, setSelIdx] = useState(() => todayIdx(new Date()));
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   // En móvil solo se ve un día a ancho completo; las 7 columnas quedarían ilegibles.
@@ -175,7 +180,7 @@ export default function Agenda() {
           <button className="icon-btn" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={20} /></button>
           <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => { const t = new Date(); setWeekStart(startOfWeek(t)); setSelIdx(todayIdx(t)); }}>Hoy</button>
           <button className="icon-btn" aria-label="Semana siguiente" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={20} /></button>
-          <h2 className="ml-auto flex min-w-0 items-center gap-2 text-base font-bold whitespace-nowrap sm:ml-2 sm:text-lg">
+          <h2 className="ml-auto flex min-w-0 items-center gap-2 text-xl whitespace-nowrap sm:ml-2 sm:text-2xl">
             <CalendarDays size={20} className="hidden text-muted sm:block" aria-hidden />
             {weekStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} – {addDays(weekStart, 6).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
           </h2>
@@ -186,6 +191,10 @@ export default function Agenda() {
               : syncedAt && <>{connected ? 'Sincronizado' : 'Guardado en local'} a las {fmtTime(syncedAt)}</>}
           </span>
           <button className="icon-btn" aria-label="Recargar" onClick={load}><RefreshCw size={18} /></button>
+          <button className="btn-primary min-h-10 text-sm" onClick={() => setTasksOpen(true)}>
+            <ListTodo size={16} aria-hidden /> Abrir Agenda
+            {pendingTasks > 0 && <span className="ml-0.5 rounded-full bg-primary-fg/20 px-2 text-xs tabular-nums" aria-label={`${pendingTasks} pendientes`}>{pendingTasks}</span>}
+          </button>
           {!googleConfigured ? (
             <span className="chip" title="Añade VITE_GOOGLE_CLIENT_ID en .env.local (ver README)"><CloudOff size={14} aria-hidden /> Modo local · falta configurar Google</span>
           ) : connected ? (
@@ -193,7 +202,7 @@ export default function Agenda() {
               <span className="size-2 rounded-full bg-up" aria-hidden /> Google Calendar <Link2Off size={16} aria-label="Desconectar" />
             </button>
           ) : (
-            <button className="btn-primary min-h-10 text-sm" onClick={connect}>
+            <button className="btn-ghost min-h-10 text-sm" onClick={connect}>
               <Link2 size={16} aria-hidden /> {wantsGoogle ? 'Reconectar Google' : 'Conectar Google Calendar'}
             </button>
           )}
@@ -212,7 +221,7 @@ export default function Agenda() {
               <button key={k} role="tab" aria-selected={i === selIdx} onClick={() => setSelIdx(i)}
                 className={`flex min-h-14 flex-col items-center justify-center rounded-xl text-sm font-semibold transition-colors ${i === selIdx ? 'bg-ink text-canvas' : isToday ? 'bg-primary-soft text-ink' : 'text-muted'}`}>
                 <span className="text-xs capitalize">{d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span>
-                <span className="font-display text-base font-bold tabular-nums">{d.getDate()}</span>
+                <span className="font-sans tracking-tight text-base font-semibold tabular-nums">{d.getDate()}</span>
                 <span className={`mt-0.5 size-1.5 rounded-full ${has ? (i === selIdx ? 'bg-canvas' : 'bg-primary') : 'bg-transparent'}`} aria-hidden />
               </button>
             );
@@ -229,7 +238,7 @@ export default function Agenda() {
               return (
                 <div key={dayKey(d)} className="min-w-0 border-l border-line px-2 py-2">
                   <p className={`text-sm font-medium capitalize ${today ? 'text-primary-ink' : 'text-muted'}`}>{d.toLocaleDateString('es-ES', { weekday: 'short' })}</p>
-                  <p className={`grid size-9 place-items-center rounded-full font-display text-lg font-bold ${today ? 'bg-primary text-white' : ''}`}>{d.getDate()}</p>
+                  <p className={`grid size-9 place-items-center rounded-full font-sans tracking-tight text-lg font-semibold ${today ? 'bg-primary text-primary-fg' : ''}`}>{d.getDate()}</p>
                   {allDay.map((e) => (
                     <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: e.color ?? categoryOf(e.colorId).color }}>{e.title}</button>
                   ))}
@@ -287,6 +296,7 @@ export default function Agenda() {
       </div>
       <p className="border-t border-line px-4 py-3 text-sm text-muted">Toca un hueco para crear un evento · arrastra un bloque para moverlo · tócalo para editarlo.</p>
 
+      <TasksPanel open={tasksOpen} onClose={() => setTasksOpen(false)} />
       <EventEditor draft={draft} onClose={() => setDraft(null)} onSave={save} onDelete={remove} />
     </section>
   );

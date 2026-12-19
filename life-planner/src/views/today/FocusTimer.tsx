@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Flower2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw, Timer } from 'lucide-react';
 import { addDays, dayKey, startOfWeek } from '../../lib/dates';
 import { readPersisted, usePersisted } from '../../lib/store';
 import { useNow } from '../../lib/useNow';
@@ -7,7 +7,6 @@ import { CardTitle, Ring } from '../../components/ui';
 
 type Focus = { mode: 'focus' | 'break'; minutes: number; endAt: number | null; remaining: number };
 const initial: Focus = { mode: 'focus', minutes: 25, endAt: null, remaining: 25 * 60_000 };
-const PETALS = ['#F472B6', '#FBBF24', '#A78BFA', '#FB7185', '#60A5FA', '#F97316'];
 
 function chime() {
   try {
@@ -22,12 +21,12 @@ function chime() {
   } catch { /* sin audio: no pasa nada */ }
 }
 
-export function FocusGarden() {
+export function FocusTimer() {
   const [focus, setFocus] = usePersisted<Focus>('focus', initial);
   const [garden, setGarden] = usePersisted<Record<string, number>>('garden', {});
   const now = useNow(1000).getTime();
 
-  // Al terminar: se lee el estado fresco de localStorage para no sumar dos flores (StrictMode, varias pestañas).
+  // Al terminar: se lee el estado fresco de localStorage para no sumar dos sesiones (StrictMode, varias pestañas).
   useEffect(() => {
     const f = readPersisted<Focus>('focus', initial);
     if (!f.endAt || Date.now() < f.endAt) return;
@@ -51,13 +50,13 @@ export function FocusGarden() {
 
   return (
     <section className="card">
-      <CardTitle icon={<Flower2 size={18} />} title="Focus y jardín" extra={<span className="chip">{weekTotal} flores esta semana</span>} />
+      <CardTitle icon={<Timer size={18} />} title="Concentración" extra={<span className="chip">{weekTotal} sesiones esta semana</span>} />
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
         <div className="flex flex-col items-center gap-3">
-          <Ring value={1 - left / (focus.minutes * 60_000)} size={168} stroke={10} color={focus.mode === 'focus' ? 'var(--color-primary)' : '#0EA5E9'}>
+          <Ring value={1 - left / (focus.minutes * 60_000)} size={168} stroke={10} color={focus.mode === 'focus' ? 'var(--color-accent)' : '#4F6470'}>
             <div className="text-center">
               <p className="text-sm font-medium text-muted">{focus.mode === 'focus' ? 'Concentración' : 'Descanso'}</p>
-              <p className="font-display text-4xl font-extrabold tabular-nums" aria-live="polite">{mm}:{ss}</p>
+              <p className="text-4xl font-light tracking-tight tabular-nums" aria-live="polite">{mm}:{ss}</p>
             </div>
           </Ring>
           <div className="flex gap-2">
@@ -76,37 +75,28 @@ export function FocusGarden() {
           </div>
         </div>
 
-        {/* Jardín de la semana: una flor por sesión completada */}
-        <div className="grid grid-cols-7 gap-1.5 rounded-xl bg-primary-soft/40 p-2">
+        {/* La semana: un bloque por sesión completada */}
+        <div className="grid grid-cols-7 gap-2 rounded-lg border border-line p-3">
           {week.map((d) => {
             const n = garden[dayKey(d)] ?? 0;
             const isToday = dayKey(d) === dayKey();
             return (
               <div key={dayKey(d)} className="flex min-w-0 flex-col items-center">
-                <div className="flex h-36 w-full flex-wrap-reverse content-start items-end justify-center gap-x-0.5 overflow-hidden">
-                  {Array.from({ length: Math.min(n, 6) }, (_, i) => <Flower key={i} color={PETALS[(i + d.getDate()) % PETALS.length]} delay={i * 80} />)}
+                <div className="flex h-36 w-full flex-col-reverse items-center gap-1 overflow-hidden pb-1">
+                  {Array.from({ length: Math.min(n, 8) }, (_, i) => (
+                    <span key={i} className="animate-grow h-3 w-full max-w-6 rounded-sm bg-accent" style={{ animationDelay: `${i * 70}ms` }} />
+                  ))}
                 </div>
-                <div className="h-2 w-full rounded-full bg-[#A16207]/60" aria-hidden />
-                <span className={`mt-1 text-xs font-semibold capitalize ${isToday ? 'text-primary-ink' : 'text-muted'}`}>
+                <div className="h-px w-full bg-ink/20" aria-hidden />
+                <span className={`mt-2 text-xs font-semibold capitalize ${isToday ? 'text-accent-ink' : 'text-muted'}`}>
                   {d.toLocaleDateString('es-ES', { weekday: 'short' }).slice(0, 2)}
                 </span>
-                <span className="text-xs text-muted tabular-nums">{n > 6 ? `+${n - 6}` : n || ''}</span>
+                <span className="text-xs text-muted tabular-nums">{n > 8 ? `+${n - 8}` : n || ''}</span>
               </div>
             );
           })}
         </div>
       </div>
     </section>
-  );
-}
-
-function Flower({ color, delay }: { color: string; delay: number }) {
-  return (
-    <svg viewBox="0 0 20 40" className="animate-bloom h-11 w-5" style={{ animationDelay: `${delay}ms` }} aria-hidden>
-      <path d="M10 40V16" stroke="#16A34A" strokeWidth="2" />
-      <path d="M10 30q-6-1-7-6 5 0 7 6" fill="#22C55E" />
-      {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="10" cy="7" rx="3.2" ry="5" fill={color} transform={`rotate(${a} 10 12)`} />)}
-      <circle cx="10" cy="12" r="2.6" fill="#FDE047" />
-    </svg>
   );
 }

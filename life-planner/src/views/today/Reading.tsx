@@ -6,10 +6,10 @@ import { uid, usePersisted } from '../../lib/store';
 import type { Book } from '../../data/sample';
 import { Bar, CardTitle, Modal, textOn } from '../../components/ui';
 
-const SPINE_COLORS = ['#1E3A8A', '#B91C1C', '#15803D', '#D97706', '#0F766E', '#7C2D12', '#334155', '#BE185D'];
+const SPINE_COLORS = ['#2F3E46', '#8C3B3B', '#5F6B35', '#8F7A56', '#4F6470', '#5B3A29', '#111111', '#8C5E4A'];
 // Solo el libro de ahora; el reto del año de Ajustes (2027) empieza vacío.
-const defaultBooks: Book[] = [{ id: 'b1', title: 'Mi persona vitamina', color: '#BE185D', finished: '2026-12-18' }];
-const heat = (m: number) => (m === 0 ? 'var(--color-sunken)' : m < 15 ? '#FDE68A' : m < 30 ? '#FBBF24' : m < 45 ? '#D97706' : '#92400E');
+const defaultBooks: Book[] = [{ id: 'b1', title: 'Mi persona vitamina', color: '#8F7A56', finished: '2026-12-18' }];
+const heat = (m: number) => (m === 0 ? 'var(--color-sunken)' : m < 15 ? '#EADFC8' : m < 30 ? '#D3BF98' : m < 45 ? '#B09A7A' : '#7A6648');
 
 export function Reading() {
   const [settings] = useSettings();
@@ -39,7 +39,7 @@ export function Reading() {
         extra={<button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setAdding(true)}><Plus size={16} aria-hidden /> Libro</button>} />
 
       <div className="mb-2 flex items-end justify-between gap-3">
-        <p className="font-display text-3xl font-extrabold tabular-nums">
+        <p className="font-sans tracking-tight text-3xl font-semibold tabular-nums">
           {year.length}<span className="text-base font-semibold text-muted"> / {settings.booksGoal} libros</span>
         </p>
         <p className={`text-right text-sm font-semibold ${now.getFullYear() === ry && diff < 0 ? 'text-accent-ink' : 'text-muted'}`}>{pace}</p>
@@ -47,7 +47,7 @@ export function Reading() {
       <Bar value={year.length / settings.booksGoal} color="var(--color-accent)" label="Progreso del reto de lectura" />
 
       {/* Estantería */}
-      <div className="mt-5 flex min-h-36 items-end gap-1 overflow-x-auto border-b-8 border-[#A16207]/70 px-2 pt-2">
+      <div className="mt-5 flex min-h-36 items-end gap-1 overflow-x-auto border-b-8 border-accent px-2 pt-2">
         {books.map((b, i) => {
           const h = 104 + ((b.title.length * 7 + i * 13) % 36);
           return (

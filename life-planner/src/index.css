@@ -7,70 +7,84 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-display: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
   --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, sans-serif;
 
-  --color-canvas: #F9F8F6;
+  --color-canvas: #F7F6F2;         /* alabastro */
   --color-surface: #FFFFFF;
-  --color-sunken: #F4F4F5;
-  --color-line: #E4E4E7;
-  --color-ink: #18181B;
-  --color-muted: #52525B;
-  --color-primary: #15803D;        /* fondo de botón con texto blanco (5:1) */
-  --color-primary-hover: #166534;
-  --color-primary-ink: #15803D;    /* verde como texto */
-  --color-primary-soft: #DCFCE7;
-  --color-accent: #D97706;
-  --color-accent-ink: #B45309;
-  --color-up: #15803D;
-  --color-down: #B91C1C;
+  --color-sunken: #F1F0EB;
+  --color-line: rgb(17 17 17 / 0.08);
+  --color-ink: #111111;
+  --color-muted: #6E6D6A;          /* gris piedra: 4,8:1 sobre el fondo */
+  --color-primary: #111111;        /* acciones principales en negro sólido */
+  --color-primary-hover: #2B2B2B;
+  --color-primary-fg: #FFFFFF;     /* texto sobre el primario */
+  --color-primary-ink: #111111;
+  --color-primary-soft: #EEE8DB;   /* champagne muy suave */
+  --color-accent: #B09A7A;         /* champagne / bronce apagado: bordes, iconos, detalles */
+  --color-accent-ink: #7A6648;     /* el mismo tono, apto para texto (5,5:1) */
+  --color-up: #4F5B2A;             /* verde oliva oscuro */
+  --color-down: #9B2C2C;
 }
 
 .dark {
-  --color-canvas: #101012;
-  --color-surface: #18181B;
-  --color-sunken: #222226;
-  --color-line: #2E2E34;
-  --color-ink: #F4F4F5;
-  --color-muted: #A1A1AA;          /* 7,6:1 sobre surface */
-  --color-primary-ink: #4ADE80;
-  --color-primary-soft: #14532D;
-  --color-accent-ink: #FBBF24;
-  --color-up: #4ADE80;
-  --color-down: #F87171;
+  --color-canvas: #0E0E10;         /* obsidiana mate */
+  --color-surface: #161618;
+  --color-sunken: #1E1E21;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-ink: #F2F1EE;
+  --color-muted: #A19F9A;
+  --color-primary: #F2F1EE;
+  --color-primary-hover: #FFFFFF;
+  --color-primary-fg: #111111;
+  --color-primary-ink: #F2F1EE;
+  --color-primary-soft: #26231C;
+  --color-accent-ink: #CDB892;
+  --color-up: #B4C183;
+  --color-down: #E59A9A;
   color-scheme: dark;
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body {
-    background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 7%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
     @apply bg-canvas font-sans text-[16px] text-ink antialiased;
     overflow-x: clip;
     transition: background-color 300ms, color 300ms;
   }
-  h1, h2, h3 { @apply font-display tracking-tight; }
+  /* Serif editorial con un solo peso: sin negrita sintética */
+  html { font-synthesis: none; }
+  h1, h2, h3 { @apply font-display font-normal; letter-spacing: -0.015em; }
+  .lucide { stroke-width: 1.5; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-primary-ink; }
   input, select, textarea { font-size: 16px; }
 }
 
 /* Tailwind 4 solo permite @apply de clases propias si se declaran con @utility */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-all duration-200
-    hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-50
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-all duration-200
+    hover:-translate-y-px active:translate-y-0 disabled:pointer-events-none disabled:opacity-50
     motion-reduce:transition-none motion-reduce:hover:translate-y-0;
 }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-surface p-5 transition-colors duration-300; }
+  .card { @apply rounded-xl border border-line bg-surface p-6 transition-[background-color,border-color,transform,box-shadow] duration-300 sm:p-7; }
   /* Tarjeta con un toque de color: --tint se define en el elemento (style) */
   .tinted {
-    background: color-mix(in oklab, var(--tint) 9%, var(--color-surface));
-    border-color: color-mix(in oklab, var(--tint) 30%, var(--color-line));
+    background: color-mix(in oklab, var(--tint) 5%, var(--color-surface));
+    border-color: color-mix(in oklab, var(--tint) 22%, var(--color-line));
   }
-  .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover; }
+  .btn-primary { @apply btn relative isolate overflow-hidden bg-primary text-primary-fg hover:bg-primary-hover; }
+  /* Brillo sutil que cruza el botón al pasar el cursor */
+  .btn-primary::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%);
+    background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--color-primary-fg) 28%, transparent) 50%, transparent 65%);
+    transition: transform 700ms ease-out;
+  }
+  .btn-primary:hover::before { transform: translateX(120%); }
   .btn-ghost { @apply btn border border-line bg-surface text-ink hover:border-ink/30; }
+  /* Tarjeta clicable: elevación mínima al pasar el cursor */
+  .lift { @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0; }
   .icon-btn {
     @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink;
   }
@@ -82,7 +96,7 @@
 }
 
 /* ---------- Animaciones (todas se anulan con movimiento reducido) ---------- */
-@keyframes view-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50px); } } /* px = unidades del SVG */
 @keyframes coin-drop {
   0% { transform: translate(-50%, -90px) rotate(0); opacity: 0; }
@@ -90,15 +104,15 @@
   80% { transform: translate(-50%, var(--drop, 60px)) rotate(540deg); opacity: 1; }
   100% { transform: translate(-50%, var(--drop, 60px)) rotate(540deg); opacity: 0; }
 }
-@keyframes bloom { from { transform: scale(0) translateY(8px); } to { transform: scale(1) translateY(0); } }
+@keyframes grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes twinkle { 50% { opacity: 0.3; } }
 @keyframes drift { from { transform: translateX(-10%); } to { transform: translateX(110%); } }
 
-.animate-view-in { animation: view-in 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-view-in { animation: view-in 300ms ease-out; }
 /* Entrada escalonada: los bloques de cada pantalla suben uno tras otro */
-@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
-.stagger > * > * { animation: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.stagger > * > * { animation: rise 350ms ease-out both; }
 .stagger > * > :nth-child(2) { animation-delay: 70ms; }
 .stagger > * > :nth-child(3) { animation-delay: 140ms; }
 .stagger > * > :nth-child(4) { animation-delay: 210ms; }
@@ -106,16 +120,20 @@
 .stagger > * > :nth-child(6) { animation-delay: 350ms; }
 .stagger > * > :nth-child(n+7) { animation-delay: 420ms; }
 
-/* Pantalla de bienvenida */
-@keyframes splash-sun { from { transform: translateY(60px) scale(0.4); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes splash-text { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes splash-out { to { opacity: 0; transform: translateY(-3%); visibility: hidden; } }
-.splash { animation: splash-out 450ms ease-in 1.7s forwards; }
-.splash-sun { animation: splash-sun 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.splash-text { animation: splash-text 600ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both; }
+/* Bienvenida: la marca se escribe con una línea que se abre */
+@keyframes splash-text { from { transform: translateY(12px); opacity: 0; filter: blur(4px); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes splash-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.splash { animation: splash-out 450ms ease-in 1.8s forwards; }
+.splash-text { animation: splash-text 700ms ease-out 200ms both; }
+.splash-line { animation: splash-line 900ms cubic-bezier(0.65, 0, 0.35, 1) 500ms both; transform-origin: left; }
+.slide-over { animation: slide-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.slide-over::backdrop { animation: fade-in 320ms ease-out; }
 .animate-wave { animation: wave 3s linear infinite; }
 .animate-coin { animation: coin-drop 750ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
-.animate-bloom { animation: bloom 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: bottom center; }
+.animate-grow { animation: grow 450ms ease-out both; transform-origin: bottom; }
 .animate-pop { animation: pop 300ms ease-out; }
 .animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
 .animate-drift { animation: drift 90s linear infinite; }

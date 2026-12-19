@@ -44,12 +44,12 @@ function Dates() {
       {first && (
         <div className="mb-4 rounded-2xl bg-ink p-5 text-canvas">
           <p className="text-sm opacity-80">Lo próximo</p>
-          <p className="font-display text-xl font-bold">{first.name}</p>
-          {ms === 0 ? <p className="mt-2 font-display text-3xl font-extrabold">¡Es hoy!</p> : (
+          <p className="font-sans tracking-tight text-xl font-semibold">{first.name}</p>
+          {ms === 0 ? <p className="mt-2 font-sans tracking-tight text-3xl font-semibold">¡Es hoy!</p> : (
             <div className="mt-3 grid grid-cols-4 gap-2" aria-label={`Faltan ${parts[0].v} días`}>
               {parts.map((p) => (
                 <div key={p.l} className="rounded-xl bg-canvas/10 py-2 text-center">
-                  <p key={p.v} className="animate-pop font-display text-2xl font-extrabold tabular-nums">{String(p.v).padStart(2, '0')}</p>
+                  <p key={p.v} className="animate-pop font-sans tracking-tight text-2xl font-semibold tabular-nums">{String(p.v).padStart(2, '0')}</p>
                   <p className="text-xs opacity-80">{p.l}</p>
                 </div>
               ))}
@@ -63,7 +63,7 @@ function Dates() {
           return (
             <li key={d.id} className="flex items-center gap-3 py-2">
               <div className="grid w-14 shrink-0 place-items-center rounded-xl bg-sunken py-1.5">
-                <span className="font-display text-lg leading-none font-extrabold tabular-nums">{d.at.getDate()}</span>
+                <span className="font-sans tracking-tight text-lg leading-none font-semibold tabular-nums">{d.at.getDate()}</span>
                 <span className="text-xs text-muted capitalize">{d.at.toLocaleDateString('es-ES', { month: 'short' })}</span>
               </div>
               <div className="min-w-0 flex-1">
@@ -155,13 +155,13 @@ function Climb() {
         </svg>
 
         <div>
-          <p className="mb-2 font-display text-2xl font-extrabold tabular-nums">{Math.round((done / Math.max(1, n)) * 100)} %<span className="text-base font-semibold text-muted"> · {done}/{n} etapas</span></p>
+          <p className="mb-2 font-sans tracking-tight text-2xl font-semibold tabular-nums">{Math.round((done / Math.max(1, n)) * 100)} %<span className="text-base font-semibold text-muted"> · {done}/{n} etapas</span></p>
           <ol className="space-y-1.5">
             {goal.milestones.map((m, i) => (
               <li key={i} className="flex items-center gap-1">
                 <button onClick={() => edit({ ...goal, milestones: goal.milestones.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })} aria-pressed={m.done}
                   className={`flex min-h-11 flex-1 items-center gap-2 rounded-lg border px-2 text-left text-sm font-medium ${m.done ? 'border-transparent bg-primary-soft' : 'border-line'}`}>
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${m.done ? 'border-primary bg-primary text-white' : 'border-line'}`}>{m.done && <Check size={12} strokeWidth={3} aria-hidden />}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${m.done ? 'border-primary bg-primary text-primary-fg' : 'border-line'}`}>{m.done && <Check size={12} strokeWidth={3} aria-hidden />}</span>
                   {m.label}
                 </button>
                 <button className="icon-btn" aria-label={`Quitar etapa ${m.label}`} onClick={() => edit({ ...goal, milestones: goal.milestones.filter((_, j) => j !== i) })}><Trash2 size={16} /></button>

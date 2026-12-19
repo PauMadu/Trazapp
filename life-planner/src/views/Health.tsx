@@ -58,9 +58,9 @@ function Gym() {
           { icon: Flame, label: 'Racha (semanas seguidas)', value: streak },
           { icon: Activity, label: 'Horas este mes', value: month.some((x) => x.minutes) ? (month.reduce((s, x) => s + x.minutes, 0) / 60).toFixed(1).replace('.', ',') : '—' },
         ].map(({ icon: Icon, label, value }, i) => (
-          <div key={label} style={{ ['--tint' as string]: ['#15803D', '#B45309', '#0369A1'][i] }} className="card tinted flex min-w-0 flex-col gap-1 p-4">
-            <Icon size={20} style={{ color: ['#15803D', '#B45309', '#0369A1'][i] }} aria-hidden />
-            <span className="font-display text-3xl font-extrabold tabular-nums">{value}</span>
+          <div key={label} style={{ ['--tint' as string]: ['#5F6B35', '#8F7A56', '#4F6470'][i] }} className="card tinted flex min-w-0 flex-col gap-1 p-4">
+            <Icon size={20} style={{ color: ['#5F6B35', '#8F7A56', '#4F6470'][i] }} aria-hidden />
+            <span className="font-sans tracking-tight text-3xl font-semibold tabular-nums">{value}</span>
             <span className="text-sm text-muted">{label}</span>
           </div>
         ))}
@@ -165,8 +165,8 @@ function Garmin() {
   const hrPts = hrs.map((b, i) => `${(i / (hrs.length - 1)) * 300},${100 - ((b - lo) / (hi - lo)) * 90}`).join(' ');
   const bbPts = data.bodyBattery.series.map((v, i) => `${(i / 23) * 300},${100 - v}`).join(' ');
   const stages = [
-    { k: 'Profundo', v: data.sleep.deep, c: '#1E3A8A' }, { k: 'Ligero', v: data.sleep.light, c: '#60A5FA' },
-    { k: 'REM', v: data.sleep.rem, c: '#A78BFA' }, { k: 'Despierto', v: data.sleep.awake, c: '#F472B6' },
+    { k: 'Profundo', v: data.sleep.deep, c: '#2F3E46' }, { k: 'Ligero', v: data.sleep.light, c: '#6B8794' },
+    { k: 'REM', v: data.sleep.rem, c: '#8F7A56' }, { k: 'Despierto', v: data.sleep.awake, c: '#C9B79A' },
   ];
 
   return (
@@ -178,9 +178,9 @@ function Garmin() {
       <section className="card lg:col-span-5">
         <CardTitle icon={<Moon size={18} />} title="Sueño de anoche" />
         <div className="flex items-center gap-5">
-          <Ring value={data.sleep.hours / 9} size={150} stroke={12} color="#6366F1">
+          <Ring value={data.sleep.hours / 9} size={150} stroke={12} color="#4F6470">
             <div className="text-center">
-              <p className="font-display text-3xl font-extrabold tabular-nums">{String(data.sleep.hours).replace('.', ',')} h</p>
+              <p className="font-sans tracking-tight text-3xl font-semibold tabular-nums">{String(data.sleep.hours).replace('.', ',')} h</p>
               <p className="text-sm text-muted">calidad {data.sleep.score}</p>
             </div>
           </Ring>
@@ -196,27 +196,27 @@ function Garmin() {
       </section>
 
       <section className="card lg:col-span-7">
-        <CardTitle icon={<HeartPulse size={18} />} title="Pulso en reposo · 14 días" extra={<span className="font-display text-2xl font-extrabold tabular-nums">{hrs.at(-1)} <span className="text-sm font-semibold text-muted">ppm</span></span>} />
+        <CardTitle icon={<HeartPulse size={18} />} title="Pulso en reposo · 14 días" extra={<span className="font-sans tracking-tight text-2xl font-semibold tabular-nums">{hrs.at(-1)} <span className="text-sm font-semibold text-muted">ppm</span></span>} />
         <svg viewBox="-4 0 308 104" className="h-40 w-full" role="img" aria-label={`Pulso en reposo entre ${Math.min(...hrs)} y ${Math.max(...hrs)} ppm`}>
-          <polyline points={hrPts} fill="none" stroke="#DC2626" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {hrs.map((b, i) => <circle key={i} cx={(i / (hrs.length - 1)) * 300} cy={100 - ((b - lo) / (hi - lo)) * 90} r="3" fill="var(--color-surface)" stroke="#DC2626" strokeWidth="2"><title>{data.restingHr[i].date}: {b} ppm</title></circle>)}
+          <polyline points={hrPts} fill="none" stroke="#8C3B3B" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {hrs.map((b, i) => <circle key={i} cx={(i / (hrs.length - 1)) * 300} cy={100 - ((b - lo) / (hi - lo)) * 90} r="3" fill="var(--color-surface)" stroke="#8C3B3B" strokeWidth="2"><title>{data.restingHr[i].date}: {b} ppm</title></circle>)}
         </svg>
       </section>
 
       <section className="card lg:col-span-7">
         <CardTitle icon={<BatteryMedium size={18} />} title="Body Battery" extra={<span className="chip">mín {data.bodyBattery.low} · máx {data.bodyBattery.high}</span>} />
         <div className="flex items-center gap-5">
-          <Ring value={data.bodyBattery.now / 100} size={110} stroke={10} color="#0EA5E9">
-            <span className="font-display text-3xl font-extrabold tabular-nums">{data.bodyBattery.now}</span>
+          <Ring value={data.bodyBattery.now / 100} size={110} stroke={10} color="#4F6470">
+            <span className="font-sans tracking-tight text-3xl font-semibold tabular-nums">{data.bodyBattery.now}</span>
           </Ring>
           <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-28 min-w-0 flex-1" aria-hidden>
-            <polygon points={`0,100 ${bbPts} 300,100`} fill="#0EA5E9" opacity=".18" />
-            <polyline points={bbPts} fill="none" stroke="#0EA5E9" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+            <polygon points={`0,100 ${bbPts} 300,100`} fill="#4F6470" opacity=".18" />
+            <polyline points={bbPts} fill="none" stroke="#4F6470" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
           </svg>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Estrés medio</p><p className="font-display text-xl font-extrabold tabular-nums">{data.stress}</p></div>
-          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Pasos (reloj)</p><p className="font-display text-xl font-extrabold tabular-nums">{data.steps.toLocaleString('es-ES')}</p></div>
+          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Estrés medio</p><p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{data.stress}</p></div>
+          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Pasos (reloj)</p><p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{data.steps.toLocaleString('es-ES')}</p></div>
         </div>
       </section>
 

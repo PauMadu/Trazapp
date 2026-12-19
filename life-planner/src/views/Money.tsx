@@ -8,10 +8,10 @@ import { fetchCryptoPrices } from '../services/prices';
 import { Bar, CardTitle } from '../components/ui';
 
 const TYPES: { id: AssetType; label: string; color: string; icon: typeof Landmark }[] = [
-  { id: 'banco', label: 'Cuentas bancarias', color: '#15803D', icon: Landmark },
-  { id: 'indexados', label: 'Fondos indexados', color: '#0369A1', icon: TrendingUp },
-  { id: 'cripto', label: 'Criptomonedas', color: '#B45309', icon: Bitcoin },
-  { id: 'efectivo', label: 'Efectivo', color: '#71717A', icon: Banknote },
+  { id: 'banco', label: 'Cuentas bancarias', color: '#5F6B35', icon: Landmark },
+  { id: 'indexados', label: 'Fondos indexados', color: '#4F6470', icon: TrendingUp },
+  { id: 'cripto', label: 'Criptomonedas', color: '#8F7A56', icon: Bitcoin },
+  { id: 'efectivo', label: 'Efectivo', color: '#7A7873', icon: Banknote },
 ];
 
 const fmtPrice = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 1 ? 4 : 2 });
@@ -83,11 +83,11 @@ export default function Money() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Resumen global */}
-      <section className="card tinted lg:col-span-12" style={{ ['--tint' as string]: '#15803D' }}>
+      <section className="card tinted lg:col-span-12" style={{ ['--tint' as string]: '#8F7A56' }}>
         <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-muted"><Landmark size={18} aria-hidden /> Patrimonio neto</h2>
-            <p className="mt-1 font-display text-5xl font-extrabold tracking-tight tabular-nums sm:text-6xl">{fmtEuro(round(total))}</p>
+            <h2 className="flex items-center gap-2 text-2xl"><Landmark size={18} aria-hidden /> Patrimonio neto</h2>
+            <p className="mt-1 font-sans text-5xl font-light tracking-tight tabular-nums sm:text-6xl">{fmtEuro(round(total))}</p>
             <p className="mt-2 text-sm text-muted">
               {prev ? <>{delta >= 0 ? '+' : ''}{fmtEuro(round(delta))} desde el {fromKey(prev.date).toLocaleDateString('es-ES')}</> : 'La evolución diaria empieza a guardarse hoy.'}
             </p>
@@ -105,7 +105,7 @@ export default function Money() {
 
       {/* Cuentas: lo primero que quieres ver */}
       <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-12">
-        <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight"><Coins size={22} aria-hidden /> Mis cuentas</h2>
+        <h2 className="flex items-center gap-2 text-4xl"><Coins size={22} aria-hidden /> Mis cuentas</h2>
         <div className="flex gap-2">
           {cryptoIds.length > 0 && <button className="btn-ghost min-h-11 px-3 text-sm" aria-label="Actualizar precios ahora" onClick={() => setTick((t) => t + 1)}><RefreshCw size={16} className={loadingPrices ? 'animate-spin' : ''} aria-hidden /> Precios</button>}
           <button className="btn-primary min-h-11 px-3 text-sm" onClick={addAccount}><Plus size={16} aria-hidden /> Añadir</button>
@@ -119,12 +119,12 @@ export default function Money() {
         return (
           <section key={g.id} className={`card tinted min-w-0 ${g.id === 'cripto' ? 'lg:col-span-12' : 'lg:col-span-6'}`} style={{ ['--tint' as string]: g.color }}>
             <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl text-white" style={{ background: g.color }} aria-hidden><Icon size={22} /></span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-md text-white" style={{ background: g.color }} aria-hidden><Icon size={22} /></span>
               <div className="min-w-[9rem] flex-1">
-                <h3 className="text-base font-bold">{g.label}</h3>
+                <h3 className="text-2xl leading-tight">{g.label}</h3>
                 <p className="text-sm text-muted tabular-nums">{total ? Math.round((sub / total) * 100) : 0} % del total</p>
               </div>
-              <p className="ml-auto font-display text-2xl font-extrabold tabular-nums">{fmtEuro(round(sub))}</p>
+              <p className="ml-auto font-sans tracking-tight text-2xl font-semibold tabular-nums">{fmtEuro(round(sub))}</p>
             </header>
             <ul className="divide-y divide-ink/10">
               {g.items.map((a) => (
@@ -166,7 +166,7 @@ function AccountRow({ a, accounts, editing, onEdit, patch, onDelete }: {
           {crypto && !a.priceAt && <span className="chip mt-1 bg-accent/20 text-accent-ink">precio sin actualizar (valorado a coste)</span>}
         </div>
         <div className="order-3 flex basis-full flex-wrap items-baseline gap-x-3 sm:order-2 sm:block sm:basis-auto sm:text-right">
-          <p className="font-display text-2xl font-extrabold tabular-nums sm:text-xl">{fmtEuro(Math.round(value * 100) / 100)}</p>
+          <p className="font-sans tracking-tight text-2xl font-semibold tabular-nums sm:text-xl">{fmtEuro(Math.round(value * 100) / 100)}</p>
           {gain !== null && (Math.abs(gain) < 0.005 ? null :
             <p className={`text-sm font-semibold tabular-nums ${gain >= 0 ? 'text-up' : 'text-down'}`}>{gain >= 0 ? '+' : ''}{fmtEuro(Math.round(gain * 100) / 100)} ({pctText((gain / a.invested!) * 100)})</p>)}
           {crypto && a.change24h != null && <p className={`text-sm tabular-nums ${a.change24h >= 0 ? 'text-up' : 'text-down'}`}>{pctText(a.change24h)} hoy</p>}
@@ -257,7 +257,7 @@ function Donut({ accounts, total }: { accounts: Account[]; total: number }) {
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-sm text-muted">{shown ? shown.label : 'Total'}</p>
-            <p className="font-display text-xl font-extrabold tabular-nums">{fmtEuro(Math.round((shown ? shown.value : total) * 100) / 100)}</p>
+            <p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{fmtEuro(Math.round((shown ? shown.value : total) * 100) / 100)}</p>
             {shown && <p className="text-sm text-muted tabular-nums">{((shown.value / total) * 100).toFixed(0)} %</p>}
           </div>
         </div>
@@ -339,22 +339,22 @@ function Jar() {
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
         <div className="relative w-36 shrink-0" style={{ height: JAR_H + 30 }}>
           {coins.map((c) => (
-            <span key={c.id} aria-hidden className="animate-coin absolute top-0 z-20 grid size-7 place-items-center rounded-full border-2 border-[#B45309] bg-[#FBBF24] text-xs font-bold text-[#78350F]"
+            <span key={c.id} aria-hidden className="animate-coin absolute top-0 z-20 grid size-7 place-items-center rounded-full border-2 border-[#7A6648] bg-[#D8C7A0] text-xs font-bold text-[#3B2F1C]"
               style={{ left: `${c.x}%`, ['--drop' as string]: `${JAR_H + 10 - pct * JAR_H}px` }}>€</span>
           ))}
           <div className="absolute inset-x-6 top-0 h-5 rounded-md border-2 border-line bg-sunken" aria-hidden />
           <div className="absolute inset-x-0 bottom-0 overflow-hidden rounded-[2rem] rounded-t-2xl border-2 border-line bg-sunken/40" style={{ height: JAR_H }}>
             <div className="absolute inset-x-0 bottom-0 transition-[height] duration-700 ease-out"
-              style={{ height: `${pct * 100}%`, background: 'repeating-radial-gradient(circle at 30% 40%, #FBBF24 0 6px, #F59E0B 6px 9px)' }} />
+              style={{ height: `${pct * 100}%`, background: 'repeating-radial-gradient(circle at 30% 40%, #D8C7A0 0 6px, #B09A7A 6px 9px)' }} />
             <div className="absolute inset-y-4 left-3 w-2 rounded-full bg-white/40" aria-hidden />
-            <p className="absolute inset-x-0 top-3 text-center font-display text-xl font-extrabold tabular-nums">{Math.round(pct * 100)} %</p>
+            <p className="absolute inset-x-0 top-3 text-center font-sans tracking-tight text-xl font-semibold tabular-nums">{Math.round(pct * 100)} %</p>
           </div>
         </div>
         <div className="w-full min-w-0 flex-1 space-y-3">
           <label className="block"><span className="label">Meta</span><input className="field" value={jar.name} onChange={(e) => edit({ name: e.target.value })} /></label>
-          <p className="font-display text-2xl font-extrabold tabular-nums">{fmtEuro(jar.saved)}<span className="text-base font-semibold text-muted"> / </span>
+          <p className="font-sans tracking-tight text-2xl font-semibold tabular-nums">{fmtEuro(jar.saved)}<span className="text-base font-semibold text-muted"> / </span>
             <input aria-label="Objetivo" type="number" inputMode="numeric" className="w-24 rounded-md border border-line bg-surface px-1 text-base font-semibold text-muted" value={jar.target} onChange={(e) => edit({ target: Math.max(1, Number(e.target.value)) })} /> €</p>
-          <Bar value={pct} color="#F59E0B" label="Progreso de la hucha" />
+          <Bar value={pct} color="#B09A7A" label="Progreso de la hucha" />
           <div className="flex flex-wrap gap-2">
             {[25, 100, 200].map((n) => <button key={n} className="btn-primary min-h-10 px-3" onClick={() => add(n)}>+{n} €</button>)}
           </div>

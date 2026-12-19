@@ -1,4 +1,4 @@
-import { BookOpen, Check, Droplet, Footprints, Minus, Moon, Sprout, ListChecks } from 'lucide-react';
+import { BookOpen, Check, Droplet, Footprints, Minus, Moon, Timer, ListChecks } from 'lucide-react';
 import { dayKey } from '../../lib/dates';
 import { emptyDay, useDayLogs, useSettings } from '../../lib/settings';
 import { usePersisted } from '../../lib/store';
@@ -17,13 +17,13 @@ export function QuickLog() {
   const L = (n: number) => n.toLocaleString('es-ES');
 
   const cards = [
-    { icon: Droplet, label: 'Agua', value: `${L(day.water / 1000)} L`, sub: `de ${L(settings.waterGoal / 1000)} L · +250 ml`, pct: day.water / settings.waterGoal, color: '#0EA5E9',
+    { icon: Droplet, label: 'Agua', value: `${L(day.water / 1000)} L`, sub: `de ${L(settings.waterGoal / 1000)} L · +250 ml`, pct: day.water / settings.waterGoal, color: '#4F6470',
       add: () => patch({ water: day.water + 250 }), less: () => patch({ water: Math.max(0, day.water - 250) }), lessLabel: 'Quitar 250 ml de agua' },
-    { icon: Footprints, label: 'Pasos', value: L(day.steps), sub: `de ${L(settings.stepsGoal)} · +1.000`, pct: day.steps / settings.stepsGoal, color: '#F97316',
+    { icon: Footprints, label: 'Pasos', value: L(day.steps), sub: `de ${L(settings.stepsGoal)} · +1.000`, pct: day.steps / settings.stepsGoal, color: '#9A5B3F',
       add: () => patch({ steps: day.steps + 1000 }), less: () => patch({ steps: Math.max(0, day.steps - 1000) }), lessLabel: 'Quitar 1.000 pasos' },
-    { icon: BookOpen, label: 'Lectura', value: `${reading[k] ?? 0} min`, sub: '+15 min', pct: (reading[k] ?? 0) / 30, color: '#D97706',
+    { icon: BookOpen, label: 'Lectura', value: `${reading[k] ?? 0} min`, sub: '+15 min', pct: (reading[k] ?? 0) / 30, color: '#8F7A56',
       add: () => setReading((r) => ({ ...r, [k]: (r[k] ?? 0) + 15 })), less: () => setReading((r) => ({ ...r, [k]: Math.max(0, (r[k] ?? 0) - 15) })), lessLabel: 'Quitar 15 minutos de lectura' },
-    { icon: Sprout, label: 'Focus', value: `${garden[k] ?? 0} sesiones`, sub: 'flores de hoy', pct: (garden[k] ?? 0) / 4, color: '#15803D' },
+    { icon: Timer, label: 'Foco', value: `${garden[k] ?? 0} sesiones`, sub: 'de concentración hoy', pct: (garden[k] ?? 0) / 4, color: '#5F6B35' },
   ];
 
   return (
@@ -36,13 +36,13 @@ export function QuickLog() {
             </Ring>
             <span className="min-w-0">
               <span className="block text-sm font-medium text-muted">{label}</span>
-              <span key={value} className="animate-pop block truncate font-display text-xl font-extrabold tabular-nums">{value}</span>
+              <span key={value} className="animate-pop block truncate text-xl font-semibold tabular-nums">{value}</span>
               <span className="block truncate text-sm text-muted">{sub}</span>
             </span>
           </>
         );
         return (
-          <div key={label} style={{ ['--tint' as string]: color }} className="card tinted flex items-center gap-1 p-2 transition-all hover:-translate-y-0.5 hover:shadow-sm motion-reduce:hover:translate-y-0">
+          <div key={label} style={{ ['--tint' as string]: color }} className="card tinted lift flex items-center gap-1 p-2 sm:p-2">
             {add ? (
               <button onClick={add} aria-label={`${label}: sumar. ${value}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left transition-transform active:scale-[0.97]">{body}</button>
             ) : (
@@ -93,7 +93,7 @@ export function HabitsCard() {
                 onClick={() => toggle(h)} aria-pressed={on}
                 className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left font-medium transition-all ${on ? 'border-transparent bg-primary-soft text-ink' : 'border-line hover:border-ink/30'}`}
               >
-                <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 transition-all ${on ? 'border-primary bg-primary text-white' : 'border-line'}`}>
+                <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 transition-all ${on ? 'border-primary bg-primary text-primary-fg' : 'border-line'}`}>
                   {on && <Check size={16} strokeWidth={3} className="animate-pop" aria-hidden />}
                 </span>
                 <span className={on ? 'line-through decoration-2 opacity-70' : ''}>{h}</span>

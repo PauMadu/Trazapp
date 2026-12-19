@@ -3,13 +3,40 @@ import { X } from 'lucide-react';
 
 export function CardTitle({ icon, title, extra }: { icon: ReactNode; title: string; extra?: ReactNode }) {
   return (
-    <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-ink">{icon}</span>
+    <div className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <h2 className="flex min-w-0 items-center gap-3 text-2xl">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary-soft text-accent-ink">{icon}</span>
         <span>{title}</span>
       </h2>
       {extra}
     </div>
+  );
+}
+
+/** Panel lateral que entra desde la derecha (pantalla completa en móvil). <dialog> nativo: foco atrapado y Esc para cerrar. */
+export function SlideOver({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}
+      className="slide-over m-0 ml-auto h-dvh max-h-none w-[min(100vw,38rem)] max-w-none flex-col border-l border-line bg-canvas p-0 text-ink backdrop:bg-black/30 backdrop:backdrop-blur-sm open:flex">
+      {open && (
+        <>
+          <header className="flex items-start justify-between gap-4 border-b border-line px-6 pt-6 pb-5 sm:px-10 sm:pt-8">
+            <div>
+              <h2 className="text-5xl leading-none">{title}</h2>
+              {subtitle && <p className="mt-2 text-sm text-muted tabular-nums">{subtitle}</p>}
+            </div>
+            <button className="btn-ghost shrink-0 max-sm:size-11 max-sm:!px-0" aria-label="Volver al calendario" onClick={onClose}><X size={18} aria-hidden /> <span className="max-sm:hidden">Volver al calendario</span></button>
+          </header>
+          <div className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">{children}</div>
+        </>
+      )}
+    </dialog>
   );
 }
 
@@ -56,12 +83,12 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(92vw,30rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(92vw,30rem)] rounded-xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
     >
       {open && (
         <div className="animate-view-in p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">{title}</h2>
+            <h2 className="text-3xl">{title}</h2>
             <button className="icon-btn -mr-2" onClick={onClose} aria-label="Cerrar"><X size={20} /></button>
           </div>
           {children}
@@ -75,11 +102,11 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-xl border border-line bg-sunken p-1">
+    <div role="tablist" aria-label={label} className="inline-flex rounded-full border border-line bg-sunken p-1">
       {options.map((o) => (
         <button
           key={o.value} role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
-          className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition-all ${o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-all ${o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -95,5 +122,5 @@ export function textOn(hex: string) {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#18181B' : '#FFFFFF';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#111111' : '#FFFFFF';
 }
