@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ListTodo, CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
-import { TasksPanel, useTasks } from './agenda/TasksPanel';
-import { pendingCount } from '../lib/tasks';
+import { CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { PlanSummary } from './agenda/PlanSummary';
 import { useNarrow } from '../lib/useNarrow';
 import { addDays, dayKey, fmtTime, fromKey, snapMinutes, startOfWeek } from '../lib/dates';
 import { layoutLanes } from '../lib/agenda';
@@ -11,7 +10,7 @@ import {
   CATEGORIES, categoryOf, connectGoogle, disconnectGoogle, googleCalendar, googleConfigured, googleConnected,
   localCalendar, type CalEvent, type CalendarSource,
 } from '../services/calendar';
-import { Modal } from '../components/ui';
+import { Modal, Segmented } from '../components/ui';
 
 const H_START = 6;
 const H_END = 24;
@@ -40,9 +39,7 @@ export default function Agenda() {
 
   const source: CalendarSource = connected ? googleCalendar : localCalendar;
   const narrow = useNarrow();
-  const [tasks] = useTasks();
-  const [tasksOpen, setTasksOpen] = useState(false);
-  const pendingTasks = pendingCount(tasks);
+  const [view, setView] = usePersisted<'tablero' | 'horas'>('plan-view', 'tablero');
   const [selIdx, setSelIdx] = useState(() => todayIdx(new Date()));
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   // En móvil solo se ve un día a ancho completo; las 7 columnas quedarían ilegibles.
@@ -173,6 +170,7 @@ export default function Agenda() {
   const nowTop = ((minutesOf(now) - H_START * 60) / 60) * PX;
 
   return (
+    <div className="space-y-4">
     <section className="card p-0">
       {/* Barra superior */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line p-3 sm:p-4">
@@ -186,15 +184,12 @@ export default function Agenda() {
           </h2>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Segmented label="Vista del plan" value={view} onChange={setView} options={[{ value: 'tablero', label: 'Tablero' }, { value: 'horas', label: 'Horas' }]} />
           <span className="mr-auto flex items-center gap-1.5 text-sm text-muted sm:mr-0" aria-live="polite">
             {status !== 'idle' ? <><Loader2 size={16} className="animate-spin" aria-hidden /> {status === 'loading' ? 'Cargando…' : 'Guardando…'}</>
               : syncedAt && <>{connected ? 'Sincronizado' : 'Guardado en local'} a las {fmtTime(syncedAt)}</>}
           </span>
           <button className="icon-btn" aria-label="Recargar" onClick={load}><RefreshCw size={18} /></button>
-          <button className="btn-primary min-h-10 text-sm" onClick={() => setTasksOpen(true)}>
-            <ListTodo size={16} aria-hidden /> Abrir Agenda
-            {pendingTasks > 0 && <span className="ml-0.5 rounded-full bg-primary-fg/20 px-2 text-xs tabular-nums" aria-label={`${pendingTasks} pendientes`}>{pendingTasks}</span>}
-          </button>
           {!googleConfigured ? (
             <span className="chip" title="Añade VITE_GOOGLE_CLIENT_ID en .env.local (ver README)"><CloudOff size={14} aria-hidden /> Modo local · falta configurar Google</span>
           ) : connected ? (
@@ -211,7 +206,7 @@ export default function Agenda() {
       {error && <p role="alert" className="border-b border-line bg-down/10 px-4 py-2 text-sm font-medium text-down">{error}</p>}
 
       {/* Rejilla semanal */}
-      {narrow && (
+      {narrow && view === 'horas' && (
         <div role="tablist" aria-label="Día de la semana" className="grid grid-cols-7 gap-1 border-b border-line p-2">
           {weekDays.map((d, i) => {
             const k = dayKey(d);
@@ -228,6 +223,34 @@ export default function Agenda() {
           })}
         </div>
       )}
+      {view === 'tablero' ? (
+        <div className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-7">
+          {weekDays.map((d) => {
+            const k = dayKey(d);
+            const isToday = k === dayKey(now);
+            const list = events
+              .filter((e) => (e.allDay ? e.start <= k && e.end > k : dayKey(new Date(e.start)) === k))
+              .sort((x, y) => x.start.localeCompare(y.start));
+            return (
+              <div key={k} className={`flex min-w-0 flex-col rounded-lg border p-2 ${isToday ? 'border-accent bg-primary-soft/40' : 'border-line bg-canvas'}`}>
+                <p className="flex items-baseline justify-between px-1 pb-2 text-sm">
+                  <span className={`capitalize ${isToday ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{d.toLocaleDateString('es-ES', { weekday: 'short' })}</span>
+                  <span className="font-semibold tabular-nums">{d.getDate()}</span>
+                </p>
+                {list.map((e) => (
+                  <button key={e.id} onClick={() => openEdit(e)} disabled={e.readOnly}
+                    className="lift mb-1.5 w-full rounded-md border border-transparent p-2.5 text-left text-sm disabled:cursor-default"
+                    style={{ background: `color-mix(in oklab, ${e.color ?? categoryOf(e.colorId).color} 16%, var(--color-surface))` }}>
+                    {!e.allDay && <span className="block text-xs text-muted tabular-nums">{fmtTime(new Date(e.start))}</span>}
+                    <span className="block font-medium break-words">{e.title}</span>
+                  </button>
+                ))}
+                <button className="mt-auto min-h-10 rounded-md px-1 text-left text-sm text-muted transition-colors hover:text-ink" onClick={() => openNew(d, 9 * 60)}>+ Añadir</button>
+              </div>
+            );
+          })}
+        </div>
+      ) : (<>
       <div className="overflow-x-auto">
         <div className={narrow ? '' : 'min-w-[760px]'}>
           <div className="sticky top-0 z-10 grid border-b border-line bg-surface" style={{ gridTemplateColumns: cols }}>
@@ -295,10 +318,12 @@ export default function Agenda() {
         </div>
       </div>
       <p className="border-t border-line px-4 py-3 text-sm text-muted">Toca un hueco para crear un evento · arrastra un bloque para moverlo · tócalo para editarlo.</p>
+      </>)}
 
-      <TasksPanel open={tasksOpen} onClose={() => setTasksOpen(false)} />
       <EventEditor draft={draft} onClose={() => setDraft(null)} onSave={save} onDelete={remove} />
     </section>
+    <PlanSummary />
+    </div>
   );
 }
 

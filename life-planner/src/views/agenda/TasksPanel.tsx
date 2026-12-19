@@ -7,16 +7,28 @@ import { Segmented, SlideOver } from '../../components/ui';
 /** Hook compartido: el botón del calendario muestra el contador con los mismos datos que el panel. */
 export const useTasks = () => usePersisted<Task[]>('tasks', []);
 
+export const pendingText = (n: number) => (n ? `${n} ${n === 1 ? 'tarea pendiente' : 'tareas pendientes'}` : 'Todo al día');
+
+/** Panel lateral: el mismo documento que la pestaña Agenda. */
 export function TasksPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [tasks] = useTasks();
+  return (
+    <SlideOver open={open} onClose={onClose} title="Agenda" subtitle={pendingText(pendingCount(tasks))}>
+      <AgendaDoc />
+    </SlideOver>
+  );
+}
+
+/** Documento de la agenda: tareas por bloques, notas libres e importar/exportar. */
+export function AgendaDoc() {
   const [tasks, setTasks] = useTasks();
   const [notes, setNotes] = usePersisted('tasks-notes', '');
   const [tab, setTab] = useState<'tareas' | 'notas'>('tareas');
   const [focusId, setFocusId] = useState<string | null>(null);
-  const pending = pendingCount(tasks);
   const patch = (id: string, p: Partial<Task>) => setTasks(tasks.map((t) => (t.id === id ? { ...t, ...p } : t)));
 
   return (
-    <SlideOver open={open} onClose={onClose} title="Agenda" subtitle={pending ? `${pending} ${pending === 1 ? 'tarea pendiente' : 'tareas pendientes'}` : 'Todo al día'}>
+    <>
       <Segmented label="Vista" value={tab} onChange={setTab} options={[{ value: 'tareas', label: 'Tareas' }, { value: 'notas', label: 'Notas' }]} />
 
       {tab === 'tareas' ? (
@@ -41,7 +53,7 @@ export function TasksPanel({ open, onClose }: { open: boolean; onClose: () => vo
       )}
 
       <Transfer tasks={tasks} notes={notes} onImport={(more) => { setTasks([...tasks, ...more]); setTab('tareas'); }} />
-    </SlideOver>
+    </>
   );
 }
 

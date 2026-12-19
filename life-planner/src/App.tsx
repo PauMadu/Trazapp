@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Masthead } from './components/Masthead';
-import { Dock, TABS, type TabId } from './components/Dock';
+import { TopBar, TABS, type TabId } from './components/TopBar';
+import { AgendaDoc, TasksPanel } from './views/agenda/TasksPanel';
 import { usePersisted } from './lib/store';
 import Today from './views/Today';
 import { Splash } from './components/Splash';
@@ -16,12 +17,15 @@ const Money = lazy(() => import('./views/Money'));
 const Wishlist = lazy(() => import('./views/Wishlist'));
 const Goals = lazy(() => import('./views/Goals'));
 const Settings = lazy(() => import('./views/Settings'));
+const Projects = lazy(() => import('./views/Projects'));
+const Travel = lazy(() => import('./views/Travel'));
 
 export default function App() {
   const [tab, setTab] = usePersisted<TabId>('tab', 'hoy');
   const [theme, setTheme] = usePersisted<'light' | 'dark'>('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const [, setAccounts] = usePersisted<Account[]>('accounts', []);
   const [settings] = useSettings();
+  const [agendaOpen, setAgendaOpen] = useState(false);
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   useEffect(() => {
@@ -41,24 +45,30 @@ export default function App() {
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
   const view = {
     hoy: <Today />, agenda: <Agenda />, salud: <Health />, capital: <Money />,
+    notas: <section className="card sm:p-10"><AgendaDoc /></section>, proyectos: <Projects />, viajar: <Travel />,
     wishlist: <Wishlist />, metas: <Goals />, ajustes: <Settings theme={theme} toggleTheme={toggleTheme} />,
   }[current.id];
 
   return (
-    <div className="mx-auto max-w-6xl px-3 pt-3 pb-28 sm:px-6 sm:pt-6">
+    <>
       <Splash name={settings.name} />
-      <Masthead>
-        <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-          className="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
-      </Masthead>
-      <main className="px-1 sm:px-3">
-        <Suspense fallback={<div className="card text-muted">Cargando…</div>}>
-          <div key={current.id} className="stagger">{view}</div>
-        </Suspense>
-      </main>
-      <Dock tab={current.id} onChange={(t) => { setTab(t); scrollTo({ top: 0, behavior: 'smooth' }); }} />
-    </div>
+      <TopBar tab={current.id} onChange={(t) => { setTab(t); scrollTo({ top: 0, behavior: 'smooth' }); }} onOpenAgenda={() => setAgendaOpen(true)}
+        themeButton={
+          <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>} />
+      <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        {current.id === 'hoy' ? <Masthead /> : (
+          <h1 key={current.id} className="animate-view-in px-1 pt-8 pb-6 text-[clamp(2.5rem,8vw,4.5rem)] leading-none sm:px-3 sm:pt-12 sm:pb-10">{current.label}</h1>
+        )}
+        <main className="px-1 sm:px-3">
+          <Suspense fallback={<div className="card text-muted">Cargando…</div>}>
+            <div key={current.id} className="stagger">{view}</div>
+          </Suspense>
+        </main>
+      </div>
+      <TasksPanel open={agendaOpen} onClose={() => setAgendaOpen(false)} />
+    </>
   );
 }

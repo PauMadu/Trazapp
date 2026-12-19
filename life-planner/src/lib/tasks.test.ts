@@ -30,3 +30,13 @@ test('moveTask intercambia solo con tareas del mismo grupo', () => {
   assert.deepEqual(moveTask(t, 'b', -1).map((x) => x.id), ['b', 'x', 'a']);
   assert.equal(moveTask(t, 'a', -1), t);
 });
+
+test('parseTasks no recorta decimales ni pierde líneas con #', () => {
+  const r = parseTasks('- 1.5 L de leche\n#compras\n2.000 € alquiler', 'hoy', id);
+  assert.deepEqual(r.map((t) => t.text), ['1.5 L de leche', '#compras', '2.000 € alquiler']);
+});
+
+test('parseTasks: encabezados de Samsung Notes por secciones', () => {
+  const r = parseTasks('## Hoy\n- Revisar presupuesto\n## Esta semana\n- Confirmar hotel', 'pendiente', id);
+  assert.deepEqual(r.map((t) => [t.text, t.group]), [['Revisar presupuesto', 'hoy'], ['Confirmar hotel', 'semana']]);
+});

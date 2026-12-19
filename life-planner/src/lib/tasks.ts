@@ -20,7 +20,7 @@ const groupOf = (heading: string): Group | null => {
 };
 
 // Viñetas, números y casillas habituales al copiar de Samsung Notes, Markdown o listas de texto
-const PREFIX = /^(?:[-*•·▪◦‣–—]|\d+[.)]|\[[ xX]?\]|[☐☑☒✓✔□■])\s*/;
+const PREFIX = /^(?:[-*•·▪◦‣–—]|\d+[.)](?=\s)|\[[ xX]?\]|[☐☑☒✓✔□■])\s*/;
 const CHECKED = /^(?:\[[xX]\]|[☑☒✓✔])/;
 
 /** Convierte líneas de texto en tareas. Los encabezados «## Hoy», «## Esta semana»… cambian de grupo y «## Notas» corta. */
@@ -30,7 +30,7 @@ export function parseTasks(text: string, fallback: Group, mkId: () => string): T
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim();
     if (!line) continue;
-    const head = line.match(/^#{1,6}\s*(.+)$/);
+    const head = line.match(/^#{1,6}\s+(.+)$/);
     if (head) {
       if (head[1].toLowerCase().startsWith('notas')) break;
       group = groupOf(head[1]) ?? group;
