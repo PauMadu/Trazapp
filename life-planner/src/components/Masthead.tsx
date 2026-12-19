@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Cloud, CloudFog, CloudLightning, CloudRain, Moon, Snowflake, Sun, Sunset } from 'lucide-react';
+import { Cloud, CloudFog, CloudLightning, CloudRain, Moon, Snowflake, Sun } from 'lucide-react';
 import { useNow } from '../lib/useNow';
 import { useSettings } from '../lib/settings';
 import { describeWeather, fetchWeather, type Weather } from '../services/weather';
 
 type Phase = 'dia' | 'atardecer' | 'noche';
 const phaseAt = (h: number): Phase => (h >= 6 && h < 18 ? 'dia' : h >= 18 && h < 21 ? 'atardecer' : 'noche');
-const PHASES: { id: Phase; label: string; icon: typeof Sun }[] = [
-  { id: 'dia', label: 'Día', icon: Sun }, { id: 'atardecer', label: 'Atardecer', icon: Sunset }, { id: 'noche', label: 'Noche', icon: Moon },
-];
 
 const greeting = (h: number) => (h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches');
 
@@ -84,10 +81,9 @@ export function Masthead() {
   const now = useNow(15_000);
   const [settings] = useSettings();
   const [live, setLive] = useState<Weather | null>(null);
-  const [preview, setPreview] = useState<Phase | null>(null);
   const [launch, setLaunch] = useState({ key: 0, at: 0 });
   const hour = now.getHours();
-  const phase = preview ?? phaseAt(hour);
+  const phase = phaseAt(hour);
   const night = phase === 'noche';
 
   useEffect(() => {
@@ -110,14 +106,6 @@ export function Masthead() {
     <header onPointerEnter={fire} onClick={fire} style={{ background: BG[phase], ...(night ? NIGHT_VARS : {}) }}
       className="relative isolate overflow-hidden rounded-xl border border-line px-5 pt-6 pb-6 text-ink transition-[background] duration-700 sm:px-8 sm:pt-10 sm:pb-8">
       <Scene phase={phase} launchKey={launch.key} />
-      <div role="group" aria-label="Previsualizar la franja del día" className="absolute top-3 right-3 z-20 flex gap-0.5 rounded-full border border-line bg-surface/60 p-0.5 opacity-60 backdrop-blur transition-opacity hover:opacity-100 focus-within:opacity-100">
-        {PHASES.map(({ id, label, icon: Icon }) => (
-          <button key={id} title={label} aria-label={label} aria-pressed={phase === id} onClick={(e) => { e.stopPropagation(); setPreview(preview === id || id === phaseAt(hour) ? null : id); }}
-            className={`grid size-8 place-items-center rounded-full transition-colors ${phase === id ? 'bg-wine text-white' : 'text-muted hover:text-ink'}`}>
-            <Icon size={14} aria-hidden />
-          </button>
-        ))}
-      </div>
       <div className="relative z-10 sm:max-w-[60%]">
         <p className="text-sm text-muted first-letter:uppercase">
           {now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}

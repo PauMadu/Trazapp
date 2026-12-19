@@ -67,7 +67,7 @@ export default function App() {
         {current.id === 'hoy' ? <Masthead /> : (
           <h1 key={current.id} className="animate-view-in px-1 pt-8 pb-6 text-[clamp(2.5rem,8vw,4.5rem)] leading-none sm:px-3 sm:pt-12 sm:pb-10">{current.label}</h1>
         )}
-        <main className="px-1 sm:px-3">
+        <main className="px-1 pt-5 sm:px-3 sm:pt-6">
           <Suspense fallback={<div className="card text-muted">Cargando…</div>}>
             <div key={current.id} className="stagger">{view}</div>
           </Suspense>
