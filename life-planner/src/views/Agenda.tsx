@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { useNarrow } from '../lib/useNarrow';
 import { addDays, dayKey, fmtTime, fromKey, snapMinutes, startOfWeek } from '../lib/dates';
 import { layoutLanes } from '../lib/agenda';
 import { usePersisted } from '../lib/store';
@@ -19,6 +20,9 @@ const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 type Draft = { id?: string; calendarId?: string; title: string; date: string; start: string; end: string; colorId: string; description: string };
 type Drag = { id: string; day: number; startMin: number; offsetMin: number; dur: number; x0: number; y0: number; moved: boolean };
 
+/** Posición (0 = lunes) de una fecha dentro de su semana. */
+const todayIdx = (t: Date) => Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime() - startOfWeek(t).getTime()) / 86_400_000);
+
 export default function Agenda() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [events, setEvents] = useState<CalEvent[]>([]);
@@ -33,7 +37,13 @@ export default function Agenda() {
   const now = useNow(60_000);
 
   const source: CalendarSource = connected ? googleCalendar : localCalendar;
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const narrow = useNarrow();
+  const [selIdx, setSelIdx] = useState(() => todayIdx(new Date()));
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  // En móvil solo se ve un día a ancho completo; las 7 columnas quedarían ilegibles.
+  const days = narrow ? [weekDays[selIdx]] : weekDays;
+  const idxOf = (d: Date) => Math.round((d.getTime() - weekStart.getTime()) / 86_400_000);
+  const cols = `3.5rem repeat(${days.length},minmax(0,1fr))`;
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -163,7 +173,7 @@ export default function Agenda() {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line p-3 sm:p-4">
         <div className="flex w-full items-center gap-1 sm:w-auto">
           <button className="icon-btn" aria-label="Semana anterior" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft size={20} /></button>
-          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => setWeekStart(startOfWeek(new Date()))}>Hoy</button>
+          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={() => { const t = new Date(); setWeekStart(startOfWeek(t)); setSelIdx(todayIdx(t)); }}>Hoy</button>
           <button className="icon-btn" aria-label="Semana siguiente" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight size={20} /></button>
           <h2 className="ml-auto flex min-w-0 items-center gap-2 text-base font-bold whitespace-nowrap sm:ml-2 sm:text-lg">
             <CalendarDays size={20} className="hidden text-muted sm:block" aria-hidden />
@@ -192,9 +202,26 @@ export default function Agenda() {
       {error && <p role="alert" className="border-b border-line bg-down/10 px-4 py-2 text-sm font-medium text-down">{error}</p>}
 
       {/* Rejilla semanal */}
+      {narrow && (
+        <div role="tablist" aria-label="Día de la semana" className="grid grid-cols-7 gap-1 border-b border-line p-2">
+          {weekDays.map((d, i) => {
+            const k = dayKey(d);
+            const isToday = k === dayKey(now);
+            const has = events.some((e) => (e.allDay ? e.start <= k && e.end > k : dayKey(new Date(e.start)) === k));
+            return (
+              <button key={k} role="tab" aria-selected={i === selIdx} onClick={() => setSelIdx(i)}
+                className={`flex min-h-14 flex-col items-center justify-center rounded-xl text-sm font-semibold transition-colors ${i === selIdx ? 'bg-ink text-canvas' : isToday ? 'bg-primary-soft text-ink' : 'text-muted'}`}>
+                <span className="text-xs capitalize">{d.toLocaleDateString('es-ES', { weekday: 'narrow' })}</span>
+                <span className="font-display text-base font-bold tabular-nums">{d.getDate()}</span>
+                <span className={`mt-0.5 size-1.5 rounded-full ${has ? (i === selIdx ? 'bg-canvas' : 'bg-primary') : 'bg-transparent'}`} aria-hidden />
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="overflow-x-auto">
-        <div className="min-w-[760px]">
-          <div className="sticky top-0 z-10 grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-line bg-surface">
+        <div className={narrow ? '' : 'min-w-[760px]'}>
+          <div className="sticky top-0 z-10 grid border-b border-line bg-surface" style={{ gridTemplateColumns: cols }}>
             <div />
             {days.map((d) => {
               const today = dayKey(d) === dayKey(now);
@@ -211,13 +238,14 @@ export default function Agenda() {
             })}
           </div>
 
-          <div className="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]" style={{ height: (H_END - H_START) * PX }}>
+          <div className="grid" style={{ height: (H_END - H_START) * PX, gridTemplateColumns: cols }}>
             <div className="relative">
               {Array.from({ length: H_END - H_START }, (_, i) => (
                 <span key={i} className="absolute right-2 -translate-y-1/2 text-xs text-muted tabular-nums" style={{ top: i * PX }}>{i ? `${H_START + i}:00` : ''}</span>
               ))}
             </div>
-            {days.map((d, di) => {
+            {days.map((d) => {
+              const di = idxOf(d);
               const k = dayKey(d);
               const dayEvents = timed.filter((e) => dayKey(new Date(e.start)) === k);
               const lanes = layoutLanes(dayEvents.map((e) => ({ id: e.id, start: minutesOf(new Date(e.start)), end: minutesOf(new Date(e.start)) + (new Date(e.end).getTime() - new Date(e.start).getTime()) / 60_000 })));

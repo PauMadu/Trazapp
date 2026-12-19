@@ -1,3 +1,4 @@
+import { useNarrow } from '../lib/useNarrow';
 import { useEffect, useState } from 'react';
 import { Cloud, CloudFog, CloudLightning, CloudRain, Moon, Snowflake, Sun } from 'lucide-react';
 import { useNow } from '../lib/useNow';
@@ -15,18 +16,6 @@ function skyAt(h: number): Sky {
 }
 
 const greeting = (h: number) => (h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches');
-
-/** true en pantallas de móvil (< 640 px): la cabecera se centra y el sol cambia de recorrido. */
-function useNarrow() {
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 639px)').matches);
-  useEffect(() => {
-    const m = matchMedia('(max-width: 639px)');
-    const f = () => setNarrow(m.matches);
-    m.addEventListener('change', f);
-    return () => m.removeEventListener('change', f);
-  }, []);
-  return narrow;
-}
 
 const WeatherIcon = ({ kind, night }: { kind: string; night: boolean }) => {
   const p = { size: 22, 'aria-hidden': true } as const;
