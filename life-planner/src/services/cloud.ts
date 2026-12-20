@@ -1,6 +1,6 @@
 import { readTs, stampKey } from '../lib/store.ts';
 
-// Sincronización entre dispositivos: inicio de sesión por enlace al correo + un documento de Firestore por usuario.
+// Sincronización entre dispositivos: inicio de sesión con Google + un documento de Firestore por usuario.
 // Cada clave local 'lp:*' se guarda con su marca de tiempo; gana la edición más reciente.
 // shortcut: todo va en un solo documento (límite 1 MiB), si se acerca habría que partirlo por claves.
 
@@ -8,7 +8,6 @@ const CFG = import.meta.env.VITE_FIREBASE_CONFIG as string | undefined;
 export const cloudConfigured = !!CFG;
 
 const PREFIX = 'lp:';
-const EMAIL_KEY = 'lp-cloud-email';
 type Remote = Record<string, { v: string; t: number }>;
 export type CloudState = { status: 'off' | 'out' | 'syncing' | 'ok' | 'error'; email?: string; error?: string };
 
@@ -20,16 +19,15 @@ export const onCloud = (l: (s: CloudState) => void) => { listeners.add(l); l(sta
 const sdk = async () => {
   const [{ initializeApp }, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
   const app = initializeApp(JSON.parse(CFG!));
-  // initializeAuth sin popup/redirect: no necesita iframes ni scripts de terceros (CSP)
-  return { auth, fs, a: auth.initializeAuth(app, { persistence: auth.indexedDBLocalPersistence }), db: fs.getFirestore(app) };
+  const a = auth.initializeAuth(app, { persistence: auth.indexedDBLocalPersistence, popupRedirectResolver: auth.browserPopupRedirectResolver });
+  return { auth, fs, a, db: fs.getFirestore(app) };
 };
 let ready: ReturnType<typeof sdk> | null = null;
 const load = () => (ready ??= sdk());
 
-export async function sendLink(email: string) {
+export async function signIn() {
   const { auth, a } = await load();
-  await auth.sendSignInLinkToEmail(a, email, { url: location.origin + location.pathname, handleCodeInApp: true });
-  localStorage.setItem(EMAIL_KEY, email);
+  await auth.signInWithPopup(a, new auth.GoogleAuthProvider());
 }
 
 export async function signOut() {
@@ -39,16 +37,11 @@ export async function signOut() {
 
 let stop: (() => void) | null = null;
 
-/** Arranca al abrir la app: completa el enlace del correo si viene en la URL y engancha la sincronización. */
+/** Arranca al abrir la app y engancha la sincronización cuando hay sesión. */
 export async function startCloud() {
   if (!cloudConfigured) return;
   try {
     const { auth, fs, a, db } = await load();
-    if (auth.isSignInWithEmailLink(a, location.href)) {
-      const email = localStorage.getItem(EMAIL_KEY) ?? prompt('Confirma tu correo para terminar de entrar:');
-      if (email) await auth.signInWithEmailLink(a, email, location.href);
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
     auth.onAuthStateChanged(a, (user) => {
       stop?.(); stop = null;
       if (!user) return emit({ status: 'out' });
