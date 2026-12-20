@@ -36,7 +36,10 @@ export function usePersisted<T>(key: string, initial: T) {
   const set = useCallback(
     (next: T | ((prev: T) => T)) => {
       const resolved = typeof next === 'function' ? (next as (p: T) => T)(readPersisted(key, initial)) : next;
-      localStorage.setItem(PREFIX + key, JSON.stringify(resolved));
+      const json = JSON.stringify(resolved);
+      // Escribir lo mismo (o el valor por defecto) no cuenta como edición: si no, un dispositivo vacío pisaría los datos de la nube.
+      if (json === (localStorage.getItem(PREFIX + key) ?? JSON.stringify(initial))) return;
+      localStorage.setItem(PREFIX + key, json);
       setValue(resolved);
       touch(key);
       window.dispatchEvent(new CustomEvent(EVENT, { detail: key }));
