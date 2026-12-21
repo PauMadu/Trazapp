@@ -7,7 +7,7 @@ export type Book = { id: string; title: string; author?: string; color: string; 
 
 export const sampleHabits = ['Leer 20 min', 'Estirar', 'Practicar percusión', 'Sin pantallas después de las 23 h'];
 
-export type AssetType = 'banco' | 'cripto' | 'indexados' | 'efectivo';
+export type AssetType = 'banco' | 'cripto' | 'indexados' | 'efectivo' | 'coleccion';
 export type Account = {
   id: string; name: string; type: AssetType; balance: number;
   invested?: number;      // coste total aportado (con comisiones)

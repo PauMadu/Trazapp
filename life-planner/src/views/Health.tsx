@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Check, BatteryMedium, Dumbbell, Flame, HeartPulse, Moon, Pencil, Plus, Trash2, Watch } from 'lucide-react';
+import { Activity, Check, BatteryMedium, ChevronDown, Dumbbell, Flame, HeartPulse, Moon, Pencil, Plus, Trash2, Watch } from 'lucide-react';
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { GymSession } from '../data/sample';
@@ -7,7 +7,7 @@ import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
 import { garmin, type GarminData } from '../services/garmin';
 import { BodyMap } from '../components/BodyMap';
-import { Bar, CardTitle, Ring, Segmented } from '../components/ui';
+import { Bar, CardTitle, Collapse, Ring, Segmented } from '../components/ui';
 
 const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Piernas', 'Glúteos'];
 const TYPES = ['Fuerza', 'Fuerza + cardio', 'Running', 'Pádel', 'Ciclismo', 'Movilidad', 'Otro'];
@@ -29,6 +29,7 @@ function Gym() {
   const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
   const [sel, setSel] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
+  const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({}); // por defecto, solo la semana actual abierta
   const formRef = useRef<HTMLElement>(null);
   const now = new Date();
   const todayKey = dayKey(now);
@@ -48,6 +49,16 @@ function Gym() {
   done.filter((x) => x.date >= week[0]).forEach((x) => musclesOf(x).forEach((m) => (weekCounts[m] = (weekCounts[m] ?? 0) + 1)));
   const rec = Object.fromEntries(MUSCLES.map((m) => [m, recovery(m, done, todayKey)]));
   const resting = MUSCLES.filter((m) => (rec[m]?.left ?? 0) > 0);
+  // Sesiones agrupadas por semana (lunes), de más reciente a más antigua. shortcut: solo las últimas 12 semanas, subir si hace falta ver más historial.
+  const thisWeek = dayKey(startOfWeek(now));
+  const weekGroups = Object.entries([...sessions].sort((a, b) => b.date.localeCompare(a.date)).reduce<Record<string, GymSession[]>>((g, x) => {
+    (g[dayKey(startOfWeek(fromKey(x.date)))] ??= []).push(x);
+    return g;
+  }, {})).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+  const weekLabel = (k: string) => {
+    const diff = Math.round((fromKey(k).getTime() - fromKey(thisWeek).getTime()) / (7 * 86_400_000));
+    return diff === 0 ? 'Esta semana' : diff === -1 ? 'Semana pasada' : diff === 1 ? 'Próxima semana' : `Semana del ${fromKey(k).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
+  };
   const daysWord = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
   return (
@@ -100,30 +111,48 @@ function Gym() {
           <div className="mt-4 space-y-1 text-sm">
             <p><b>Listos hoy:</b> <span className="text-muted">{MUSCLES.filter((m) => !resting.includes(m)).join(', ') || 'ninguno'}</span></p>
             {resting.length > 0 && <p><b>En reposo:</b> <span className="text-muted">{resting.map((m) => `${m} (${rec[m]!.left} d)`).join(', ')}</span></p>}
-            <p className="pt-1 text-xs text-muted">Descansos orientativos: 48–72 h por músculo (más en piernas, menos en core y brazos); los deportes cuentan la mitad y la movilidad no resta.</p>
           </div>
         )}
 
         <h3 className="mt-6 mb-2 font-bold">Sesiones <span className="text-sm font-normal text-muted">· toca una para verla en el cuerpo</span></h3>
         {sessions.length === 0 && <p className="text-muted">Aún no hay sesiones. Registra la primera a la derecha.</p>}
-        <ul className="divide-y divide-line">
-          {[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map((s) => (
-            <li key={s.id} className="flex items-center gap-1">
-              <button onClick={() => setSel(sel === s.id ? null : s.id)} aria-pressed={sel === s.id}
-                className={`min-h-14 min-w-0 flex-1 rounded-lg px-2 py-2 text-left transition-colors ${sel === s.id ? 'bg-sunken' : 'hover:bg-sunken/60'}`}>
-                <p className="font-semibold">{s.type}{s.minutes > 0 && <> · <span className="tabular-nums">{s.minutes} min</span></>}
-                  {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
-                <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
-              </button>
-              <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
-                setEditId(s.id);
-                setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: musclesOf(s), note: s.note ?? '' });
-                formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}><Pencil size={18} /></button>
-              <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
-            </li>
-          ))}
-        </ul>
+        <div className="divide-y divide-line">
+          {weekGroups.map(([k, list]) => {
+            const open = openWeeks[k] ?? k === thisWeek;
+            const mins = list.reduce((t, x) => t + x.minutes, 0);
+            return (
+              <div key={k}>
+                <button aria-expanded={open} onClick={() => setOpenWeeks({ ...openWeeks, [k]: !open })} className="flex w-full items-center justify-between gap-3 py-3 text-left">
+                  <span className="font-semibold">{weekLabel(k)}</span>
+                  <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted tabular-nums">
+                    {list.length} {list.length === 1 ? 'sesión' : 'sesiones'}{mins > 0 && ` · ${(mins / 60).toFixed(1).replace('.', ',')} h`}
+                    <ChevronDown size={18} aria-hidden className={`transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+                  </span>
+                </button>
+                <Collapse open={open}>
+                  <ul className="divide-y divide-line">
+                    {list.map((s) => (
+                    <li key={s.id} className="flex items-center gap-1">
+                      <button onClick={() => setSel(sel === s.id ? null : s.id)} aria-pressed={sel === s.id}
+                        className={`min-h-14 min-w-0 flex-1 rounded-lg px-2 py-2 text-left transition-colors ${sel === s.id ? 'bg-sunken' : 'hover:bg-sunken/60'}`}>
+                        <p className="font-semibold">{s.type}{s.minutes > 0 && <> · <span className="tabular-nums">{s.minutes} min</span></>}
+                          {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
+                        <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
+                      </button>
+                      <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
+                        setEditId(s.id);
+                        setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: musclesOf(s), note: s.note ?? '' });
+                        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}><Pencil size={18} /></button>
+                      <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
+                    </li>
+                    ))}
+                  </ul>
+                </Collapse>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section ref={formRef} className="card scroll-mt-4 lg:col-span-5">

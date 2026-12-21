@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Banknote, Bitcoin, Check, ChevronDown, Coins, Landmark, Pencil, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { Banknote, Bitcoin, Check, ChevronDown, Coins, Landmark, Pencil, PiggyBank, Plus, RefreshCw, Sparkles, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { Account, AssetType, SavingGoal } from '../data/sample';
@@ -12,6 +12,7 @@ const TYPES: { id: AssetType; label: string; color: string; icon: typeof Landmar
   { id: 'indexados', label: 'Fondos indexados', color: '#4F6470', icon: TrendingUp },
   { id: 'cripto', label: 'Criptomonedas', color: '#8F7A56', icon: Bitcoin },
   { id: 'efectivo', label: 'Efectivo', color: '#7A7873', icon: Banknote },
+  { id: 'coleccion', label: 'Coleccionismo', color: '#7A4A55', icon: Sparkles },
 ];
 
 const fmtPrice = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: n < 1 ? 4 : 2 });
@@ -197,9 +198,9 @@ function AccountRow({ a, accounts, editing, onEdit, patch, onDelete }: {
               <NumInput label="Precio actual" suffix="€" value={a.price ?? 0} onChange={(v) => patch({ price: v, priceAt: new Date().toISOString() })} />
             </>
           ) : (
-            <NumInput label="Saldo actual" suffix="€" value={a.balance} onChange={(v) => patch({ balance: v })} />
+            <NumInput label={a.type === 'coleccion' ? 'Valor actual' : 'Saldo actual'} suffix="€" value={a.balance} onChange={(v) => patch({ balance: v })} />
           )}
-          <NumInput label="Aportado" suffix="€" value={a.invested ?? 0} onChange={(v) => patch({ invested: v || undefined })} />
+          <NumInput label={a.type === 'coleccion' ? 'Lo que pagué' : 'Aportado'} suffix="€" value={a.invested ?? 0} onChange={(v) => patch({ invested: v || undefined })} />
           {!crypto && <NumInput label="TAE (%)" suffix="%" value={a.rate ?? 0} onChange={(v) => patch({ rate: v || undefined })} />}
           {!crypto && <NumInput label="Plan mensual" suffix="€" value={a.monthly ?? 0} onChange={(v) => patch({ monthly: v || undefined })} />}
           {a.monthly ? (
