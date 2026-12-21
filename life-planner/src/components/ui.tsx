@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 
 export function CardTitle({ icon, title, extra }: { icon: ReactNode; title: string; extra?: ReactNode }) {
   return (
@@ -10,6 +10,35 @@ export function CardTitle({ icon, title, extra }: { icon: ReactNode; title: stri
       </h2>
       {extra}
     </div>
+  );
+}
+
+/** Contenido que se despliega y pliega con animación de altura (grid 0fr→1fr: sin medir nada). Oculto = no enfocable (inert). */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div inert={!open} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+/** Tarjeta plegable: solo se ve el título (y un resumen opcional) hasta que se pulsa. */
+export function Fold({ icon, title, summary, defaultOpen = false, className = '', children }: { icon: ReactNode; title: string; summary?: ReactNode; defaultOpen?: boolean; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className={`card ${className}`}>
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full min-w-0 items-center justify-between gap-3 text-left">
+        <span className="flex min-w-0 items-center gap-3 font-display text-2xl">
+          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary-soft text-accent-ink">{icon}</span>
+          <span>{title}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-3 text-sm text-muted tabular-nums">
+          {summary}
+          <ChevronDown size={20} aria-hidden className={`transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      <Collapse open={open}><div className="pt-5">{children}</div></Collapse>
+    </section>
   );
 }
 

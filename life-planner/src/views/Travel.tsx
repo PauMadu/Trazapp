@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { BedDouble, Check, Compass, ExternalLink, FileText, Plane, Plus, Trash2, Wallet, X } from 'lucide-react';
+import { BedDouble, Check, ChevronDown, Compass, ExternalLink, FileText, Plane, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { uid, usePersisted } from '../lib/store';
 import { addDays, dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { DEFAULT_CHECKLIST, daysUntil, nextTrip, optionsSpan, tripDays, type Trip, type TripOption } from '../lib/trips';
-import { Bar, CardTitle } from '../components/ui';
+import { Bar, CardTitle, Collapse, Fold } from '../components/ui';
 
 const fmtDay = (k: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => fromKey(k).toLocaleDateString('es-ES', o);
 
@@ -124,8 +124,7 @@ function TripDetail({ t, patch, onDelete }: { t: Trip; patch: (p: Partial<Trip>)
       </section>
 
       <div className="space-y-4 lg:col-span-5">
-        <section className="card">
-          <CardTitle icon={<Check size={18} />} title="Equipaje y documentos" extra={<span className="text-sm text-muted tabular-nums">{packed}/{t.checklist.length}</span>} />
+        <Fold icon={<Check size={18} />} title="Equipaje y documentos" summary={`${packed}/${t.checklist.length}`}>
           <Bar value={t.checklist.length ? packed / t.checklist.length : 0} color="var(--color-accent)" label="Equipaje listo" />
           <ul className="mt-3">
             {t.checklist.map((c) => (
@@ -148,12 +147,11 @@ function TripDetail({ t, patch, onDelete }: { t: Trip; patch: (p: Partial<Trip>)
             <span className="grid size-11 shrink-0 place-items-center text-muted"><Plus size={18} aria-hidden /></span>
             <input aria-label="Añadir a la lista" placeholder="Añadir a la lista" className="min-h-11 min-w-0 flex-1 bg-transparent" value={item} onChange={(e) => setItem(e.target.value)} />
           </form>
-        </section>
-        <section className="card">
-          <CardTitle icon={<Wallet size={18} />} title="Notas del viaje" />
+        </Fold>
+        <Fold icon={<Wallet size={18} />} title="Notas del viaje">
           <label htmlFor="d-n" className="sr-only">Notas del viaje</label>
           <textarea id="d-n" rows={6} className="field py-3" placeholder="Restaurantes, ideas, presupuesto por partidas…" value={t.notes ?? ''} onChange={(e) => patch({ notes: e.target.value })} />
-        </section>
+        </Fold>
       </div>
     </>
   );
@@ -168,16 +166,16 @@ function Options({ t, patch }: { t: Trip; patch: (p: Partial<Trip>) => void }) {
   const price = (o: TripOption) => (n === 6 ? o.p6 ?? o.p4 : o.p4);
   const max = Math.max(1, ...opts.map(price));
   return (
-    <section className="card lg:col-span-12">
-      <CardTitle icon={<Compass size={18} />} title="Propuestas" extra={
-        <div role="group" aria-label="Número de viajeros" className="flex gap-1">
-          {([4, 6] as const).map((v) => (
-            <button key={v} aria-pressed={n === v} onClick={() => setN(v)}
-              className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${n === v ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink/30'}`}>{v} personas</button>
-          ))}
-        </div>} />
+    <Fold className="lg:col-span-12" icon={<Compass size={18} />} title="Propuestas"
+      summary={opts.length ? <>{opts.length} · desde {fmtEuro(Math.min(...opts.map((o) => o.p4)))}</> : 'Sin propuestas'}>
+      <div role="group" aria-label="Número de viajeros" className="mb-4 flex gap-1">
+        {([4, 6] as const).map((v) => (
+          <button key={v} aria-pressed={n === v} onClick={() => setN(v)}
+            className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${n === v ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink/30'}`}>{v} personas</button>
+        ))}
+      </div>
       {!!t.links?.length && (
-        <p className="-mt-2 mb-5 flex flex-wrap gap-2">
+        <p className="mb-5 flex flex-wrap gap-2">
           {t.links.filter((l) => safeUrl(l.url)).map((l) => (
             <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="chip hover:border-ink/30"><ExternalLink size={14} aria-hidden /> {l.label}</a>
           ))}
@@ -202,11 +200,7 @@ function Options({ t, patch }: { t: Trip; patch: (p: Partial<Trip>) => void }) {
                 </p>
                 <div className="mt-2"><Bar value={price(o) / max} color="var(--color-accent)" label={`Precio de ${o.name}`} /></div>
                 {o.score != null && <p className="mt-3 text-sm text-muted">Valoración <b className="font-semibold tabular-nums text-ink">{o.score}/35</b></p>}
-                <p className="mt-3 text-sm text-muted">{o.summary}</p>
-                <ul className="mt-4 space-y-1.5 text-sm">
-                  {o.pros.map((x) => <li key={x} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />{x}</li>)}
-                  {o.cons.map((x) => <li key={x} className="flex items-start gap-2 text-muted"><X size={16} className="mt-0.5 shrink-0" aria-hidden />{x}</li>)}
-                </ul>
+                <Detail o={o} />
                 <div className="mt-auto flex flex-wrap gap-2 pt-5">
                   <button aria-pressed={on} className={on ? 'btn-primary' : 'btn-ghost'}
                     onClick={() => patch(on ? { chosen: undefined } : { chosen: o.id, start: o.start, end: o.end, tbd: false })}>{on ? 'Elegida' : 'Elegir'}</button>
@@ -217,6 +211,26 @@ function Options({ t, patch }: { t: Trip; patch: (p: Partial<Trip>) => void }) {
           })}
         </ul>
       )}
-    </section>
+    </Fold>
+  );
+}
+
+/** Resumen, pros y contras de una propuesta: plegado hasta que se pide. */
+function Detail({ o }: { o: TripOption }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className="mt-3 flex items-center gap-1 self-start text-sm text-muted transition-colors hover:text-ink">
+        {open ? 'Ocultar detalle' : 'Ver detalle'}
+        <ChevronDown size={16} aria-hidden className={`transition-transform duration-300 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <Collapse open={open}>
+        <p className="mt-3 text-sm text-muted">{o.summary}</p>
+        <ul className="mt-4 space-y-1.5 text-sm">
+          {o.pros.map((x) => <li key={x} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />{x}</li>)}
+          {o.cons.map((x) => <li key={x} className="flex items-start gap-2 text-muted"><X size={16} className="mt-0.5 shrink-0" aria-hidden />{x}</li>)}
+        </ul>
+      </Collapse>
+    </>
   );
 }
