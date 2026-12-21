@@ -42,9 +42,9 @@ export function PlanSummary() {
         {trip ? (
           <>
             <p className="font-display text-4xl leading-tight">{trip.destination}</p>
-            <p className="mt-1 text-sm text-muted tabular-nums">{fmtDay(trip.start)} – {fmtDay(trip.end)}</p>
+            <p className="mt-1 text-sm text-muted tabular-nums">{trip.tbd ? 'Fechas por decidir' : `${fmtDay(trip.start)} – ${fmtDay(trip.end)}`}</p>
             <p className="mt-4 text-2xl font-light tabular-nums">
-              {daysUntil(trip.start) > 0 ? <>Faltan {daysUntil(trip.start)} {daysUntil(trip.start) === 1 ? 'día' : 'días'}</> : daysUntil(trip.start) === 0 ? 'Es hoy' : 'En curso'}
+              {trip.tbd ? `${trip.options?.length ?? 0} propuestas` : daysUntil(trip.start) > 0 ? <>Faltan {daysUntil(trip.start)} {daysUntil(trip.start) === 1 ? 'día' : 'días'}</> : daysUntil(trip.start) === 0 ? 'Es hoy' : 'En curso'}
             </p>
           </>
         ) : <p className="text-muted">Sin viajes a la vista.</p>}

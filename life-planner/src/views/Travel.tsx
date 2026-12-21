@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { BedDouble, Check, Plane, Plus, Trash2, Wallet, X } from 'lucide-react';
+import { BedDouble, Check, Compass, ExternalLink, FileText, Plane, Plus, Trash2, Wallet, X } from 'lucide-react';
 import { uid, usePersisted } from '../lib/store';
 import { addDays, dayKey, fmtEuro, fromKey } from '../lib/dates';
-import { DEFAULT_CHECKLIST, daysUntil, nextTrip, tripDays, type Trip } from '../lib/trips';
+import { DEFAULT_CHECKLIST, daysUntil, nextTrip, optionsSpan, tripDays, type Trip, type TripOption } from '../lib/trips';
 import { Bar, CardTitle } from '../components/ui';
 
 const fmtDay = (k: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) => fromKey(k).toLocaleDateString('es-ES', o);
 
 function countdown(t: Trip) {
+  if (t.tbd) return t.options?.length ? `${t.options.length} propuestas` : 'Sin propuestas aún';
   const n = daysUntil(t.start);
   if (n > 1) return `Faltan ${n} días`;
   if (n === 1) return 'Mañana';
@@ -35,7 +36,12 @@ export default function Travel() {
             <div>
               <p className="text-sm text-muted">Próximo viaje</p>
               <p className="mt-2 font-display text-[clamp(3rem,9vw,5.5rem)] leading-none">{next.destination}</p>
-              <p className="mt-3 text-muted tabular-nums">{fmtDay(next.start, { weekday: 'short', day: 'numeric', month: 'long' })} – {fmtDay(next.end, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              <p className="mt-3 text-muted tabular-nums">
+                {next.tbd
+                  ? `Fechas por decidir${optionsSpan(next) ? ` · entre el ${fmtDay(optionsSpan(next)![0], { day: 'numeric', month: 'long' })} y el ${fmtDay(optionsSpan(next)![1], { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}`
+                  : `${fmtDay(next.start, { weekday: 'short', day: 'numeric', month: 'long' })} – ${fmtDay(next.end, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}`}
+                {next.chosen && ` · ${next.options?.find((o) => o.id === next.chosen)?.name ?? ''}`}
+              </p>
             </div>
             <div className="grid grid-cols-1 gap-4 border-t border-line pt-5 sm:grid-cols-3">
               <p className="text-3xl font-light tabular-nums">{countdown(next)}</p>
@@ -73,7 +79,7 @@ export default function Travel() {
           {[...upcoming, ...past].map((t) => (
             <button key={t.id} aria-pressed={trip?.id === t.id} onClick={() => setSel(t.id)}
               className={`min-h-10 rounded-full border px-4 text-sm transition-colors ${trip?.id === t.id ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink/30'} ${t.end < today ? 'opacity-70' : ''}`}>
-              {t.destination} <span className="tabular-nums opacity-70">· {fmtDay(t.start)}</span>
+              {t.destination} <span className="tabular-nums opacity-70">· {t.tbd ? 'por decidir' : fmtDay(t.start)}</span>
             </button>
           ))}
         </nav>
@@ -90,21 +96,22 @@ function TripDetail({ t, patch, onDelete }: { t: Trip; patch: (p: Partial<Trip>)
   const packed = t.checklist.filter((c) => c.done).length;
   return (
     <>
+      {t.options && <Options t={t} patch={patch} />}
       <section className="card lg:col-span-7">
         <div className="mb-6 flex items-start justify-between gap-3">
           <input aria-label="Destino" value={t.destination} onChange={(e) => patch({ destination: e.target.value })} className="min-w-0 flex-1 rounded-md bg-transparent font-display text-4xl" />
           <button className="icon-btn" aria-label="Borrar viaje" onClick={onDelete}><Trash2 size={18} /></button>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div><label className="label" htmlFor="d-s">Ida</label><input id="d-s" type="date" className="field" value={t.start} onChange={(e) => e.target.value && patch({ start: e.target.value, end: e.target.value > t.end ? e.target.value : t.end })} /></div>
-          <div><label className="label" htmlFor="d-e">Vuelta</label><input id="d-e" type="date" min={t.start} className="field" value={t.end} onChange={(e) => e.target.value >= t.start && patch({ end: e.target.value })} /></div>
+          <div><label className="label" htmlFor="d-s">Ida</label><input id="d-s" type="date" className="field" value={t.start} onChange={(e) => e.target.value && patch({ start: e.target.value, end: e.target.value > t.end ? e.target.value : t.end, tbd: false })} /></div>
+          <div><label className="label" htmlFor="d-e">Vuelta</label><input id="d-e" type="date" min={t.start} className="field" value={t.end} onChange={(e) => e.target.value >= t.start && patch({ end: e.target.value, tbd: false })} /></div>
           <div className="col-span-2"><label className="label" htmlFor="d-f">Vuelos</label><input id="d-f" className="field" placeholder="Ej. VLC → LIS · 8:05, IB 1234" value={t.flights ?? ''} onChange={(e) => patch({ flights: e.target.value })} /></div>
           <div className="col-span-2"><label className="label" htmlFor="d-l">Alojamiento</label><input id="d-l" className="field" placeholder="Hotel, dirección, código de reserva" value={t.lodging ?? ''} onChange={(e) => patch({ lodging: e.target.value })} /></div>
           <div><label className="label" htmlFor="d-b">Presupuesto (€)</label><input id="d-b" type="number" inputMode="decimal" min={0} className="field tabular-nums" value={t.budget ?? ''} onChange={(e) => patch({ budget: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })} /></div>
           <p className="self-end pb-3 text-sm text-muted tabular-nums">{t.budget ? `≈ ${fmtEuro(Math.round(t.budget / tripDays(t).length))}/día` : ''}</p>
         </div>
 
-        <h3 className="mt-8 mb-2 border-b border-line pb-2 text-2xl">Itinerario</h3>
+        {t.tbd ? <p className="mt-8 border-t border-line pt-4 text-sm text-muted">El itinerario aparece cuando las fechas estén decididas.</p> : <><h3 className="mt-8 mb-2 border-b border-line pb-2 text-2xl">Itinerario</h3>
         <ol>
           {tripDays(t).map((d, i) => (
             <li key={d} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 border-b border-line py-1">
@@ -113,7 +120,7 @@ function TripDetail({ t, patch, onDelete }: { t: Trip; patch: (p: Partial<Trip>)
                 value={t.itinerary[d] ?? ''} onChange={(e) => patch({ itinerary: { ...t.itinerary, [d]: e.target.value } })} />
             </li>
           ))}
-        </ol>
+        </ol></>}
       </section>
 
       <div className="space-y-4 lg:col-span-5">
@@ -149,5 +156,67 @@ function TripDetail({ t, patch, onDelete }: { t: Trip; patch: (p: Partial<Trip>)
         </section>
       </div>
     </>
+  );
+}
+
+const safeUrl = (u?: string) => (u?.startsWith('https://') ? u : undefined);
+
+/** Propuestas para comparar: precio por persona (con 4 o 6), valoración, pros y contras, y el PDF con todo el detalle. */
+function Options({ t, patch }: { t: Trip; patch: (p: Partial<Trip>) => void }) {
+  const [n, setN] = useState<4 | 6>(4);
+  const opts = t.options ?? [];
+  const price = (o: TripOption) => (n === 6 ? o.p6 ?? o.p4 : o.p4);
+  const max = Math.max(1, ...opts.map(price));
+  return (
+    <section className="card lg:col-span-12">
+      <CardTitle icon={<Compass size={18} />} title="Propuestas" extra={
+        <div role="group" aria-label="Número de viajeros" className="flex gap-1">
+          {([4, 6] as const).map((v) => (
+            <button key={v} aria-pressed={n === v} onClick={() => setN(v)}
+              className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${n === v ? 'border-ink bg-ink text-canvas' : 'border-line hover:border-ink/30'}`}>{v} personas</button>
+          ))}
+        </div>} />
+      {!!t.links?.length && (
+        <p className="-mt-2 mb-5 flex flex-wrap gap-2">
+          {t.links.filter((l) => safeUrl(l.url)).map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="chip hover:border-ink/30"><ExternalLink size={14} aria-hidden /> {l.label}</a>
+          ))}
+        </p>
+      )}
+      {opts.length === 0 ? (
+        <p className="text-muted">Todavía no hay propuestas. Cuando las haya, aparecerán aquí para compararlas.</p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {opts.map((o) => {
+            const on = t.chosen === o.id;
+            return (
+              <li key={o.id} className={`flex flex-col rounded-2xl border p-5 transition-colors ${on ? 'border-wine ring-1 ring-wine' : 'border-line'}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  {o.tag && <span className="chip">{o.tag}</span>}
+                  <span className="text-sm text-muted tabular-nums">{fmtDay(o.start)} – {fmtDay(o.end, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                </div>
+                <h3 className="mt-3 font-display text-3xl leading-tight">{o.name}</h3>
+                <p className="mt-4 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                  <span className="text-3xl font-light">{n === 6 && !o.p6 ? '≈ ' : ''}{fmtEuro(price(o))}</span>
+                  <span className="text-sm text-muted">por persona · {fmtEuro(price(o) * n)} el grupo</span>
+                </p>
+                <div className="mt-2"><Bar value={price(o) / max} color="var(--color-accent)" label={`Precio de ${o.name}`} /></div>
+                {o.score != null && <p className="mt-3 text-sm text-muted">Valoración <b className="font-semibold tabular-nums text-ink">{o.score}/35</b></p>}
+                <p className="mt-3 text-sm text-muted">{o.summary}</p>
+                <ul className="mt-4 space-y-1.5 text-sm">
+                  {o.pros.map((x) => <li key={x} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />{x}</li>)}
+                  {o.cons.map((x) => <li key={x} className="flex items-start gap-2 text-muted"><X size={16} className="mt-0.5 shrink-0" aria-hidden />{x}</li>)}
+                </ul>
+                <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                  <button aria-pressed={on} className={on ? 'btn-primary' : 'btn-ghost'}
+                    onClick={() => patch(on ? { chosen: undefined } : { chosen: o.id, start: o.start, end: o.end, tbd: false })}>{on ? 'Elegida' : 'Elegir'}</button>
+                  {safeUrl(o.pdf) && <a className="btn-ghost" href={o.pdf} target="_blank" rel="noopener noreferrer"><FileText size={18} aria-hidden /> PDF</a>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

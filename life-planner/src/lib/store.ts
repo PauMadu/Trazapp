@@ -73,7 +73,15 @@ export function importBackup(json: string) {
   }
   if (!parsed.merge) clearAll(); // con "merge": true solo se sobrescriben las claves del archivo
   for (const [k, v] of Object.entries(parsed.data)) {
-    localStorage.setItem(PREFIX + k, JSON.stringify(v));
+    let val = v;
+    // Con "merge", las listas de objetos con «id» se unen por id: así no se pierde lo que ya hubiera en este navegador.
+    if (parsed.merge && Array.isArray(v) && v.every((x) => x && typeof x === 'object' && 'id' in x)) {
+      try {
+        const old = JSON.parse(localStorage.getItem(PREFIX + k) ?? '[]');
+        if (Array.isArray(old)) { const ids = new Set(v.map((x) => x.id)); val = [...old.filter((x) => !ids.has(x?.id)), ...v]; }
+      } catch { /* valor guardado ilegible: se sobrescribe */ }
+    }
+    localStorage.setItem(PREFIX + k, JSON.stringify(val));
     stampKey(k);
   }
 }

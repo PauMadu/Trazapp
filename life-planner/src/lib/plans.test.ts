@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { progress, type Project } from './projects.ts';
-import { daysUntil, nextTrip, tripDays, type Trip } from './trips.ts';
+import { daysUntil, nextTrip, optionsSpan, tripDays, type Trip } from './trips.ts';
 
 test('progress: hitos hechos / total, y completado = 100 %', () => {
   const p: Project = { id: 'p', name: 'x', status: 'curso', milestones: [{ id: 'a', text: '', done: true }, { id: 'b', text: '', done: false }] };
@@ -22,4 +22,10 @@ test('nextTrip: el que está en curso o el siguiente; ignora los pasados', () =>
 test('daysUntil y tripDays cruzan bien el cambio de hora y de mes', () => {
   assert.equal(daysUntil('2027-03-29', '2027-03-27'), 2);
   assert.deepEqual(tripDays(trip('x', '2027-03-30', '2027-04-02')), ['2027-03-30', '2027-03-31', '2027-04-01', '2027-04-02']);
+});
+
+test('optionsSpan: del primer inicio al último fin de las propuestas', () => {
+  const o = (start: string, end: string) => ({ id: start, name: start, start, end, p4: 1, summary: '', pros: [], cons: [] });
+  assert.deepEqual(optionsSpan({ ...trip('x', '2027-03-01', '2027-03-04'), options: [o('2027-09-01', '2027-09-05'), o('2027-03-01', '2027-03-04')] }), ['2027-03-01', '2027-09-05']);
+  assert.equal(optionsSpan({ ...trip('x', '2027-03-01', '2027-03-04'), options: [] }), null);
 });
