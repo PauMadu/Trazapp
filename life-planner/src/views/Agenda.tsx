@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CloudOff, Link2, Link2Off, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { PlanSummary } from './agenda/PlanSummary';
 import { useNarrow } from '../lib/useNarrow';
 import { addDays, dayKey, fmtTime, fromKey, snapMinutes, startOfWeek } from '../lib/dates';
@@ -11,6 +11,12 @@ import {
   localCalendar, type CalEvent, type CalendarSource,
 } from '../services/calendar';
 import { Modal, Segmented } from '../components/ui';
+import { colorOfTitle, studyActive } from '../lib/study';
+import { SubjectLegend } from './study/SubjectLegend';
+import { useStudyDone } from './study/useStudy';
+
+/** Color final de un evento: asignatura (modo exámenes) > color de Google > categoría. */
+const evColor = (e: CalEvent) => colorOfTitle(e.title) ?? e.color ?? categoryOf(e.colorId).color;
 
 const H_START = 6;
 const H_END = 24;
@@ -36,6 +42,7 @@ export default function Agenda() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const now = useNow(60_000);
+  const [studyDone] = useStudyDone();
 
   const source: CalendarSource = connected ? googleCalendar : localCalendar;
   const narrow = useNarrow();
@@ -203,6 +210,7 @@ export default function Agenda() {
           )}
         </div>
       </div>
+      {studyActive() && <SubjectLegend />}
       {error && <p role="alert" className="border-b border-line bg-down/10 px-4 py-2 text-sm font-medium text-down">{error}</p>}
 
       {/* Rejilla semanal */}
@@ -239,10 +247,10 @@ export default function Agenda() {
                 </p>
                 {list.map((e) => (
                   <button key={e.id} onClick={() => openEdit(e)} disabled={e.readOnly}
-                    className="lift mb-1.5 w-full rounded-md border border-transparent p-2.5 text-left text-sm disabled:cursor-default"
-                    style={{ background: `color-mix(in oklab, ${e.color ?? categoryOf(e.colorId).color} 16%, var(--color-surface))` }}>
+                    className={`lift mb-1.5 w-full rounded-md border border-transparent border-l-4 p-2.5 text-left text-sm disabled:cursor-default ${studyDone[e.id] ? 'opacity-55' : ''}`}
+                    style={{ background: `color-mix(in oklab, ${evColor(e)} 16%, var(--color-surface))`, borderLeftColor: evColor(e) }}>
                     {!e.allDay && <span className="block text-xs text-muted tabular-nums">{fmtTime(new Date(e.start))}</span>}
-                    <span className="block font-medium break-words">{e.title}</span>
+                    <span className={`block font-medium break-words ${studyDone[e.id] ? 'line-through' : ''}`}>{studyDone[e.id] && <Check size={13} className="mr-1 inline" aria-label="Hecho" />}{e.title}</span>
                   </button>
                 ))}
                 <button className="mt-auto min-h-10 rounded-md px-1 text-left text-sm text-muted transition-colors hover:text-ink" onClick={() => openNew(d, 9 * 60)}>+ Añadir</button>
@@ -263,7 +271,7 @@ export default function Agenda() {
                   <p className={`text-sm font-medium capitalize ${today ? 'text-primary-ink' : 'text-muted'}`}>{d.toLocaleDateString('es-ES', { weekday: 'short' })}</p>
                   <p className={`grid size-9 place-items-center rounded-full font-sans tracking-tight text-lg font-semibold ${today ? 'bg-primary text-primary-fg' : ''}`}>{d.getDate()}</p>
                   {allDay.map((e) => (
-                    <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: e.color ?? categoryOf(e.colorId).color }}>{e.title}</button>
+                    <button key={e.id} onClick={() => openEdit(e)} className="mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-white" style={{ background: evColor(e) }}>{e.title}</button>
                   ))}
                 </div>
               );
@@ -299,7 +307,7 @@ export default function Agenda() {
                     const l = lanes.get(ev.id)!;
                     return (
                       <EventBlock key={ev.id} ev={ev} top={((minutesOf(s) - H_START * 60) / 60) * PX} height={(dur / 60) * PX}
-                        left={`${(l.lane / l.lanes) * 100}%`} width={`${100 / l.lanes}%`} faded={drag?.id === ev.id} onOpen={() => openEdit(ev)}
+                        left={`${(l.lane / l.lanes) * 100}%`} width={`${100 / l.lanes}%`} faded={drag?.id === ev.id} done={!!studyDone[ev.id]} onOpen={() => openEdit(ev)}
                         onPointerDown={(e) => onPointerDown(e, ev)} onPointerMove={onPointerMove} onPointerUp={() => onPointerUp(ev)} />
                     );
                   })}
@@ -328,11 +336,11 @@ export default function Agenda() {
 }
 
 // El bloque original conserva la captura del puntero durante el arrastre; el fantasma solo dibuja el destino.
-function EventBlock({ ev, top, height, left, width, ghost, faded, onOpen, ...handlers }: {
-  ev: CalEvent; top: number; height: number; left: string; width: string; ghost?: boolean; faded?: boolean; onOpen?: () => void;
+function EventBlock({ ev, top, height, left, width, ghost, faded, done, onOpen, ...handlers }: {
+  ev: CalEvent; top: number; height: number; left: string; width: string; ghost?: boolean; faded?: boolean; done?: boolean; onOpen?: () => void;
   onPointerDown?: (e: React.PointerEvent) => void; onPointerMove?: (e: React.PointerEvent) => void; onPointerUp?: () => void;
 }) {
-  const cat = { color: ev.color ?? categoryOf(ev.colorId).color };
+  const cat = { color: evColor(ev) };
   const s = new Date(ev.start);
   return (
     <button
@@ -341,8 +349,8 @@ function EventBlock({ ev, top, height, left, width, ghost, faded, onOpen, ...han
       onClick={(e) => { e.stopPropagation(); if (e.detail === 0) onOpen?.(); /* detail 0 = teclado */ }}
       tabIndex={ghost ? -1 : 0}
       aria-hidden={ghost || undefined}
-      className={`absolute z-10 touch-none overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-xs transition-shadow select-none hover:shadow-md ${ghost ? 'pointer-events-none z-30 opacity-95 shadow-lg ring-2 ring-ink/20' : faded ? 'cursor-grabbing opacity-35' : 'cursor-grab'}`}
-      style={{ top, height: Math.max(height - 2, 22), left, width: `calc(${width} - 4px)`, marginLeft: 2, background: `${cat.color}26`, borderColor: cat.color }}
+      className={`absolute z-10 touch-none overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-xs transition-shadow select-none hover:shadow-md ${ghost ? 'pointer-events-none z-30 opacity-95 shadow-lg ring-2 ring-ink/20' : faded ? 'cursor-grabbing opacity-35' : done ? 'cursor-grab opacity-55' : 'cursor-grab'}`}
+      style={{ top, height: Math.max(height - 2, 22), left, width: `calc(${width} - 4px)`, marginLeft: 2, background: `color-mix(in oklab, ${cat.color} 18%, var(--color-surface))`, borderColor: cat.color }}
     >
       <span className="block truncate font-semibold text-ink">{ev.title}</span>
       {height > 34 && <span className="block truncate text-muted tabular-nums">{fmtTime(s)} – {fmtTime(new Date(ev.end))}</span>}

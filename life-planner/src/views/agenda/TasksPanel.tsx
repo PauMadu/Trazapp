@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, Check, ClipboardPaste, Copy, Download, Plus, Trash2
 import { uid, usePersisted } from '../../lib/store';
 import { GROUPS, moveTask, parseTasks, pendingCount, toMarkdown, type Group, type Task } from '../../lib/tasks';
 import { Segmented, SlideOver } from '../../components/ui';
+import { studyActive } from '../../lib/study';
+import { TodayBlocks } from '../study/TodayBlocks';
 
 /** Hook compartido: el botón del calendario muestra el contador con los mismos datos que el panel. */
 export const useTasks = () => usePersisted<Task[]>('tasks', []);
@@ -14,6 +16,7 @@ export function TasksPanel({ open, onClose }: { open: boolean; onClose: () => vo
   const [tasks] = useTasks();
   return (
     <SlideOver open={open} onClose={onClose} title="Agenda" subtitle={pendingText(pendingCount(tasks))}>
+      {studyActive() && <TodayBlocks />}
       <AgendaDoc />
     </SlideOver>
   );

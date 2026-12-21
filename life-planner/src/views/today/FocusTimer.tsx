@@ -5,8 +5,9 @@ import { readPersisted, usePersisted } from '../../lib/store';
 import { useNow } from '../../lib/useNow';
 import { CardTitle, Ring } from '../../components/ui';
 
-type Focus = { mode: 'focus' | 'break'; minutes: number; endAt: number | null; remaining: number };
-const initial: Focus = { mode: 'focus', minutes: 25, endAt: null, remaining: 25 * 60_000 };
+// label/subject: bloque de estudio que se está haciendo (modo exámenes)
+export type Focus = { mode: 'focus' | 'break'; minutes: number; endAt: number | null; remaining: number; label?: string; subject?: string };
+export const initial: Focus = { mode: 'focus', minutes: 25, endAt: null, remaining: 25 * 60_000 };
 
 function chime() {
   try {
@@ -24,6 +25,7 @@ function chime() {
 export function FocusTimer() {
   const [focus, setFocus] = usePersisted<Focus>('focus', initial);
   const [garden, setGarden] = usePersisted<Record<string, number>>('garden', {});
+  const [, setStudyFocus] = usePersisted<Record<string, number>>('study-focus', {});
   const now = useNow(1000).getTime();
 
   // Al terminar: se lee el estado fresco de localStorage para no sumar dos sesiones (StrictMode, varias pestañas).
@@ -32,12 +34,13 @@ export function FocusTimer() {
     if (!f.endAt || Date.now() < f.endAt) return;
     if (f.mode === 'focus') {
       setGarden((g) => ({ ...g, [dayKey()]: (g[dayKey()] ?? 0) + 1 }));
+      if (f.subject) setStudyFocus((s) => ({ ...s, [f.subject!]: (s[f.subject!] ?? 0) + f.minutes }));
       setFocus({ mode: 'break', minutes: 5, endAt: null, remaining: 5 * 60_000 });
     } else {
       setFocus({ ...initial, minutes: f.minutes > 5 ? f.minutes : 25 });
     }
     chime();
-  }, [now, setFocus, setGarden]);
+  }, [now, setFocus, setGarden, setStudyFocus]);
 
   const left = focus.endAt ? Math.max(0, focus.endAt - now) : focus.remaining;
   const running = !!focus.endAt;
@@ -49,10 +52,11 @@ export function FocusTimer() {
   const weekTotal = week.reduce((s, d) => s + (garden[dayKey(d)] ?? 0), 0);
 
   return (
-    <section className="card">
+    <section id="foco" className="card scroll-mt-32">
       <CardTitle icon={<Timer size={18} />} title="Concentración" extra={<span className="chip">{weekTotal} sesiones esta semana</span>} />
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
         <div className="flex flex-col items-center gap-3">
+          {focus.mode === 'focus' && focus.label && <p className="max-w-[14rem] text-center text-sm font-medium text-accent-ink">Ahora: {focus.label}</p>}
           <Ring value={1 - left / (focus.minutes * 60_000)} size={168} stroke={10} color={focus.mode === 'focus' ? 'var(--color-accent)' : '#4F6470'}>
             <div className="text-center">
               <p className="text-sm font-medium text-muted">{focus.mode === 'focus' ? 'Concentración' : 'Descanso'}</p>

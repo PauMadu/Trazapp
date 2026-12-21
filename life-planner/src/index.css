@@ -164,3 +164,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Colores por asignatura (modo exámenes): sobrios, con variante clara/oscura para mantener el contraste */
+:root { --s-hci: #7A2433; --s-bigdata: #4A6B8A; --s-aa: #A0673F; --s-ri: #5E7D55; --s-rest: #6F8F7B; }
+.dark { --s-hci: #C85A70; --s-bigdata: #7FA3C7; --s-aa: #D69A70; --s-ri: #93B987; --s-rest: #8FB5A0; }
