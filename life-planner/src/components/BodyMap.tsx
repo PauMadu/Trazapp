@@ -27,7 +27,10 @@ const BASE = 'M50 4a8 10 0 1 0 .01 0ZM46 22H54V28Q66 31 68 36L66 98Q50 104 34 98
 export function BodyMap({ counts, label }: { counts: Record<string, number>; label: string }) {
   const fill = (g: string) => {
     const n = counts[g] ?? 0;
-    return n ? { fill: 'var(--color-primary-ink)', fillOpacity: Math.min(1, 0.4 + n * 0.3) } : { fill: 'var(--color-line)', fillOpacity: 0.55 };
+    // Más veces = más opaco y, a partir de la 3.ª, virando a burdeos (se nota un músculo cargado de más).
+    return n
+      ? { fill: `color-mix(in oklab, var(--color-primary-ink), var(--color-wine) ${Math.min(70, Math.max(0, n - 2) * 35)}%)`, fillOpacity: Math.min(1, 0.3 + n * 0.2) }
+      : { fill: 'var(--color-line)', fillOpacity: 0.55 };
   };
   const view = (parts: Part[], dx: number) => (
     <g transform={`translate(${dx} 0)`}>
@@ -50,6 +53,11 @@ export function BodyMap({ counts, label }: { counts: Record<string, number>; lab
         {view(BACK, 120)}
       </svg>
       <figcaption className="mt-1 flex justify-around text-xs font-medium text-muted"><span>Frente</span><span>Espalda</span></figcaption>
+      <div className="mt-3 flex items-center justify-center gap-2 text-xs text-muted" aria-hidden>
+        <span>1×</span>
+        <span className="h-2 w-24 rounded-full" style={{ background: 'linear-gradient(90deg, color-mix(in oklab, var(--color-primary-ink) 45%, transparent), var(--color-primary-ink) 60%, color-mix(in oklab, var(--color-primary-ink), var(--color-wine) 70%))' }} />
+        <span>4×+</span>
+      </div>
     </figure>
   );
 }

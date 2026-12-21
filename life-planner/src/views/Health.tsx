@@ -4,9 +4,10 @@ import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates
 import { uid, usePersisted } from '../lib/store';
 import type { GymSession } from '../data/sample';
 import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
+import { recovery } from '../lib/recovery';
 import { garmin, type GarminData } from '../services/garmin';
 import { BodyMap } from '../components/BodyMap';
-import { CardTitle, Ring, Segmented } from '../components/ui';
+import { Bar, CardTitle, Ring, Segmented } from '../components/ui';
 
 const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Piernas', 'Glúteos'];
 const TYPES = ['Fuerza', 'Fuerza + cardio', 'Running', 'Pádel', 'Ciclismo', 'Movilidad', 'Otro'];
@@ -42,14 +43,12 @@ function Gym() {
   const counts: Record<string, number> = {};
   (chosen ? [chosen] : done.filter((s) => s.date >= week[0])).forEach((s) => musclesOf(s).forEach((m) => (counts[m] = (counts[m] ?? 0) + 1)));
 
-  const status = (m: string) => {
-    const hits = done.filter((s) => musclesOf(s).includes(m)).map((s) => s.date).sort().reverse();
-    const daysAgo = hits[0] ? Math.round((fromKey(todayKey).getTime() - fromKey(hits[0]).getTime()) / 86_400_000) : Infinity;
-    const thisWeek = hits.filter((d) => d >= week[0]).length;
-    if (daysAgo <= 1) return { label: 'Descansa', tone: 'bg-accent/20 border-accent' };
-    if (thisWeek > 0) return { label: `${thisWeek}× esta semana`, tone: 'bg-primary-soft border-primary' };
-    return { label: daysAgo === Infinity ? 'Sin registros' : `Toca · hace ${daysAgo} d`, tone: 'bg-sunken border-line' };
-  };
+  // Veces que se ha trabajado cada músculo esta semana, y cuánto descanso le queda a cada uno.
+  const weekCounts: Record<string, number> = {};
+  done.filter((x) => x.date >= week[0]).forEach((x) => musclesOf(x).forEach((m) => (weekCounts[m] = (weekCounts[m] ?? 0) + 1)));
+  const rec = Object.fromEntries(MUSCLES.map((m) => [m, recovery(m, done, todayKey)]));
+  const resting = MUSCLES.filter((m) => (rec[m]?.left ?? 0) > 0);
+  const daysWord = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -77,16 +76,33 @@ function Gym() {
           <BodyMap counts={counts} label={`Músculos trabajados: ${Object.keys(counts).join(', ') || 'ninguno'}`} />
           <div className="grid grid-cols-2 gap-2">
             {MUSCLES.map((m) => {
-              const st = status(m);
+              const r = rec[m];
+              const left = r?.left ?? 0;
+              const hitsLast = done.filter((x) => musclesOf(x).includes(m)).map((x) => x.date).sort().at(-1);
+              const ago = hitsLast ? Math.round((fromKey(todayKey).getTime() - fromKey(hitsLast).getTime()) / 86_400_000) : null;
               return (
-                <div key={m} className={`rounded-xl border-2 p-2.5 transition-colors ${counts[m] ? 'border-primary bg-primary-soft' : st.tone}`}>
-                  <p className="font-semibold">{m}</p>
-                  <p className="text-sm text-muted">{chosen ? (counts[m] ? 'Trabajado' : '—') : st.label}</p>
+                <div key={m} className={`rounded-xl border-2 p-2.5 transition-colors ${chosen ? (counts[m] ? 'border-primary bg-primary-soft' : 'border-line') : left > 0 ? 'border-accent bg-accent/20' : 'border-line bg-sunken'}`}>
+                  <p className="flex items-center justify-between gap-2 font-semibold">{m}
+                    {!chosen && !!weekCounts[m] && <span className="chip tabular-nums" title="Veces esta semana">{weekCounts[m]}×</span>}</p>
+                  {chosen ? <p className="text-sm text-muted">{counts[m] ? 'Trabajado' : '—'}</p> : (
+                    <>
+                      <p className="text-sm font-semibold tabular-nums">{!r ? 'Sin registros' : left > 0 ? `Descansa ${daysWord(left)}` : 'Listo'}</p>
+                      <p className="text-xs text-muted">{!r ? 'Aún no lo has trabajado' : left > 0 ? `Listo ${fromKey(r.ready).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })}` : ago === 0 ? 'Trabajado hoy' : `Hace ${ago} d`}</p>
+                      {r && r.total > 0 && <div className="mt-2"><Bar value={left > 0 ? 1 - left / r.total : 1} color="var(--color-accent)" label={`Recuperación de ${m}`} /></div>}
+                    </>
+                  )}
                 </div>
               );
             })}
           </div>
         </div>
+        {!chosen && (
+          <div className="mt-4 space-y-1 text-sm">
+            <p><b>Listos hoy:</b> <span className="text-muted">{MUSCLES.filter((m) => !resting.includes(m)).join(', ') || 'ninguno'}</span></p>
+            {resting.length > 0 && <p><b>En reposo:</b> <span className="text-muted">{resting.map((m) => `${m} (${rec[m]!.left} d)`).join(', ')}</span></p>}
+            <p className="pt-1 text-xs text-muted">Descansos orientativos: 48–72 h por músculo (más en piernas, menos en core y brazos); los deportes cuentan la mitad y la movilidad no resta.</p>
+          </div>
+        )}
 
         <h3 className="mt-6 mb-2 font-bold">Sesiones <span className="text-sm font-normal text-muted">· toca una para verla en el cuerpo</span></h3>
         {sessions.length === 0 && <p className="text-muted">Aún no hay sesiones. Registra la primera a la derecha.</p>}

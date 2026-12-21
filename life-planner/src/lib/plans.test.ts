@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { progress, type Project } from './projects.ts';
 import { daysUntil, nextTrip, optionsSpan, tripDays, type Trip } from './trips.ts';
 import { musclesOf, onTypeChange } from './muscles.ts';
+import { recovery } from './recovery.ts';
 
 test('progress: hitos hechos / total, y completado = 100 %', () => {
   const p: Project = { id: 'p', name: 'x', status: 'curso', milestones: [{ id: 'a', text: '', done: true }, { id: 'b', text: '', done: false }] };
@@ -38,4 +39,15 @@ test('músculos: el deporte rellena solo y la fuerza no pisa lo elegido a mano',
   assert.deepEqual(musclesOf({ type: 'Ciclismo', muscles: [] }), ['Piernas', 'Glúteos', 'Core']);
   assert.deepEqual(musclesOf({ type: 'Fuerza', muscles: [] }), []);
   assert.deepEqual(musclesOf({ type: 'Pádel', muscles: ['Core'] }), ['Core']);
+});
+
+test('recuperación: días de descanso por músculo y tipo de sesión', () => {
+  const s = (date: string, type: string, muscles: string[]) => ({ date, type, muscles });
+  assert.equal(recovery('Bíceps', [s('2026-12-21', 'Fuerza', ['Bíceps'])], '2026-12-21')?.left, 1);
+  assert.equal(recovery('Bíceps', [s('2026-12-21', 'Fuerza', ['Bíceps'])], '2026-12-22')?.left, 0);
+  assert.equal(recovery('Piernas', [s('2026-12-21', 'Fuerza', ['Piernas'])], '2026-12-21')?.left, 3);
+  assert.equal(recovery('Piernas', [s('2026-12-21', 'Running', [])], '2026-12-21')?.left, 2);          // deporte: la mitad, redondeado arriba
+  assert.equal(recovery('Core', [s('2026-12-21', 'Movilidad', [])], '2026-12-21')?.left, 0);           // la movilidad no fatiga
+  assert.equal(recovery('Piernas', [s('2026-12-19', 'Fuerza', ['Piernas']), s('2026-12-21', 'Pádel', [])], '2026-12-21')?.ready, '2026-12-23'); // manda la sesión que acaba más tarde
+  assert.equal(recovery('Pecho', [s('2026-12-21', 'Fuerza', ['Pecho'])], '2026-12-20'), null);          // futuras no cuentan
 });
