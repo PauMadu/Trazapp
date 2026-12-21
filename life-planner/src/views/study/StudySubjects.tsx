@@ -16,7 +16,7 @@ export function StudySubjects() {
     <section className="card">
       <CardTitle icon={<GraduationCap size={18} />} title="Asignaturas" />
       <ul className="space-y-5">
-        {SUBJECTS.map((s) => {
+        {[...SUBJECTS].sort((a, b) => (exams[a.id] ?? '9').localeCompare(exams[b.id] ?? '9')).map((s) => {
           const { planned, done: d } = t[s.id];
           const left = exams[s.id] ? daysTo(exams[s.id]!) : null;
           return (
