@@ -6,6 +6,12 @@ export const STUDY_END = '2027-01-03';
 export const studyActive = (now: Date = new Date()) => dayKey(now) <= STUDY_END;
 
 export type Subject = 'HCI' | 'BigData' | 'AA' | 'RI';
+
+// Exámenes (todos a las 15:00). Se pueden cambiar en la tarjeta «Asignaturas».
+export const EXAMS: Partial<Record<Subject, string>> = { AA: '2027-01-11', BigData: '2027-01-15', HCI: '2027-01-18', RI: '2027-01-20' };
+export const EXAM_TIME = '15:00';
+/** La cuenta atrás sigue hasta el último examen, aunque el horario detallado acabe el 3 de enero. */
+export const examsActive = (now: Date = new Date()) => dayKey(now) <= '2027-01-20';
 // Los colores son variables CSS (index.css): cada tema tiene su variante con contraste suficiente.
 export const SUBJECTS: { id: Subject; color: string }[] = [
   { id: 'HCI', color: 'var(--s-hci)' },

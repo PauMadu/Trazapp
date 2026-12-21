@@ -1,14 +1,14 @@
 import { GraduationCap } from 'lucide-react';
 import { Bar, CardTitle } from '../../components/ui';
 import { usePersisted } from '../../lib/store';
-import { daysTo, fmtDur, SUBJECTS, tally, type Subject } from '../../lib/study';
+import { daysTo, EXAM_TIME, EXAMS, fmtDur, SUBJECTS, tally, type Subject } from '../../lib/study';
 import { useStudyDone, useStudyEvents } from './useStudy';
 
 /** Una barra por asignatura: horas hechas (bloques marcados) frente a las planificadas, foco real y cuenta atrás al examen. */
 export function StudySubjects() {
   const { events } = useStudyEvents();
   const [done] = useStudyDone();
-  const [exams, setExams] = usePersisted<Partial<Record<Subject, string>>>('study-exams', {});
+  const [exams, setExams] = usePersisted<Partial<Record<Subject, string>>>('study-exams', EXAMS);
   const [real] = usePersisted<Record<string, number>>('study-focus', {});
   const t = tally(events, done);
 
@@ -30,7 +30,7 @@ export function StudySubjects() {
                 <span className="tabular-nums">{real[s.id] ? `Foco real · ${fmtDur(real[s.id])}` : ''}</span>
                 <span className="ml-auto flex items-center gap-2">
                   <label className="flex items-center gap-2">
-                    <span>Examen</span>
+                    <span>Examen · {EXAM_TIME}</span>
                     <input type="date" className="field !h-9 !w-auto !py-0 text-sm" aria-label={`Fecha del examen de ${s.id}`} value={exams[s.id] ?? ''}
                       onChange={(e) => setExams((x) => ({ ...x, [s.id]: e.target.value || undefined }))} />
                   </label>
