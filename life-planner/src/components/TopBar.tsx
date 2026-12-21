@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { CalendarDays, FolderKanban, LayoutDashboard, Gem, HeartPulse, Home, ListTodo, Mountain, Plane, Settings, ShoppingBag } from 'lucide-react';
+import { CalendarDays, FolderKanban, Gem, HeartPulse, Home, ListTodo, Mountain, Plane, Settings, ShoppingBag } from 'lucide-react';
+import panelVida from '../assets/panel-vida.png';
 import { pendingCount } from '../lib/tasks';
 import { useTasks } from '../views/agenda/TasksPanel';
 
@@ -44,7 +45,7 @@ export function TopBar({ tab, onChange, onOpenAgenda, themeButton }: {
           </button>
           <a href="https://panel-de-vida-myp.web.app/#inicio" target="_blank" rel="noopener noreferrer" title="Panel de Vida" aria-label="Abrir Panel de Vida"
             className="ml-auto grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-wine hover:text-wine active:scale-95">
-            <LayoutDashboard size={18} strokeWidth={1.5} aria-hidden />
+            <img src={panelVida} alt="" width={28} height={28} className="size-7 dark:invert" />
           </a>
           <button className="relative grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-wine hover:text-wine active:scale-95"
             onClick={onOpenAgenda} aria-label={`Abrir Agenda${pending ? `, ${pending} pendientes` : ''}`}>

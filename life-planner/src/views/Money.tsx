@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Banknote, Bitcoin, Check, Coins, Landmark, Pencil, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Banknote, Bitcoin, Check, ChevronDown, Coins, Landmark, Pencil, PiggyBank, Plus, RefreshCw, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { Account, AssetType, SavingGoal } from '../data/sample';
 import { investmentSummary, valueOf, yearlyInterest } from '../lib/money';
 import { fetchCryptoPrices } from '../services/prices';
-import { Bar, CardTitle } from '../components/ui';
+import { Bar, CardTitle, Collapse } from '../components/ui';
 
 const TYPES: { id: AssetType; label: string; color: string; icon: typeof Landmark }[] = [
   { id: 'banco', label: 'Cuentas bancarias', color: '#5F6B35', icon: Landmark },
@@ -72,6 +72,7 @@ export default function Money() {
   }, [cryptoKey, tick, setAccounts]);
 
   const [editId, setEditId] = useState<string | null>(null);
+  const [cryptoOpen, setCryptoOpen] = useState(false);
   const groups = TYPES.map((t) => ({ ...t, items: accounts.filter((a) => a.type === t.id) })).filter((g) => g.items.length);
   const addAccount = () => {
     const a: Account = { id: uid(), name: 'Nueva cuenta', type: 'banco', balance: 0 };
@@ -116,22 +117,30 @@ export default function Money() {
       {groups.map((g) => {
         const sub = g.items.reduce((x, a) => x + valueOf(a), 0);
         const Icon = g.icon;
+        const fold = g.id === 'cripto'; // las criptos son muchas: se ve el total y la lista se despliega
         return (
           <section key={g.id} className={`card tinted min-w-0 ${g.id === 'cripto' ? 'lg:col-span-12' : 'lg:col-span-6'}`} style={{ ['--tint' as string]: g.color }}>
-            <header className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <header className={`relative flex flex-wrap items-center gap-x-3 gap-y-1 ${fold && !cryptoOpen ? '' : 'mb-2'}`}>
               <span className="grid size-11 shrink-0 place-items-center rounded-md text-white" style={{ background: g.color }} aria-hidden><Icon size={22} /></span>
               <div className="min-w-[9rem] flex-1">
                 <h3 className="text-2xl leading-tight">{g.label}</h3>
-                <p className="text-sm text-muted tabular-nums">{total ? Math.round((sub / total) * 100) : 0} % del total</p>
+                <p className="text-sm text-muted tabular-nums">{total ? Math.round((sub / total) * 100) : 0} % del total{fold && ` · ${g.items.length} criptos`}</p>
               </div>
               <p className="ml-auto font-sans tracking-tight text-2xl font-semibold tabular-nums">{fmtEuro(round(sub))}</p>
+              {fold && (
+                <button aria-expanded={cryptoOpen} aria-label={cryptoOpen ? 'Ocultar criptomonedas' : 'Mostrar criptomonedas'} onClick={() => setCryptoOpen(!cryptoOpen)}
+                  className="grid size-9 place-items-center rounded-full text-muted after:absolute after:inset-0 after:content-['']">
+                  <ChevronDown size={20} aria-hidden className={`transition-transform duration-300 motion-reduce:transition-none ${cryptoOpen ? 'rotate-180' : ''}`} />
+                </button>
+              )}
             </header>
+            {(fold ? (n: ReactNode) => <Collapse open={cryptoOpen}>{n}</Collapse> : (n: ReactNode) => n)(
             <ul className="divide-y divide-ink/10">
               {g.items.map((a) => (
                 <AccountRow key={a.id} a={a} accounts={accounts} editing={editId === a.id} onEdit={() => setEditId(editId === a.id ? null : a.id)}
                   patch={(p) => patch(a.id, p)} onDelete={() => { if (confirm(`¿Borrar «${a.name}»?`)) { setAccounts(accounts.filter((x) => x.id !== a.id)); setEditId(null); } }} />
               ))}
-            </ul>
+            </ul>)}
           </section>
         );
       })}

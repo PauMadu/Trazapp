@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { progress, type Project } from './projects.ts';
 import { daysUntil, nextTrip, optionsSpan, tripDays, type Trip } from './trips.ts';
+import { musclesOf, onTypeChange } from './muscles.ts';
 
 test('progress: hitos hechos / total, y completado = 100 %', () => {
   const p: Project = { id: 'p', name: 'x', status: 'curso', milestones: [{ id: 'a', text: '', done: true }, { id: 'b', text: '', done: false }] };
@@ -28,4 +29,13 @@ test('optionsSpan: del primer inicio al último fin de las propuestas', () => {
   const o = (start: string, end: string) => ({ id: start, name: start, start, end, p4: 1, summary: '', pros: [], cons: [] });
   assert.deepEqual(optionsSpan({ ...trip('x', '2027-03-01', '2027-03-04'), options: [o('2027-09-01', '2027-09-05'), o('2027-03-01', '2027-03-04')] }), ['2027-03-01', '2027-09-05']);
   assert.equal(optionsSpan({ ...trip('x', '2027-03-01', '2027-03-04'), options: [] }), null);
+});
+
+test('músculos: el deporte rellena solo y la fuerza no pisa lo elegido a mano', () => {
+  assert.deepEqual(onTypeChange('Fuerza', 'Running', []), ['Piernas', 'Glúteos', 'Core']);
+  assert.deepEqual(onTypeChange('Running', 'Fuerza', ['Piernas', 'Glúteos', 'Core']), []);   // venían del deporte: se limpian
+  assert.deepEqual(onTypeChange('Running', 'Fuerza', ['Pecho']), ['Pecho']);                  // tocados a mano: se respetan
+  assert.deepEqual(musclesOf({ type: 'Ciclismo', muscles: [] }), ['Piernas', 'Glúteos', 'Core']);
+  assert.deepEqual(musclesOf({ type: 'Fuerza', muscles: [] }), []);
+  assert.deepEqual(musclesOf({ type: 'Pádel', muscles: ['Core'] }), ['Core']);
 });

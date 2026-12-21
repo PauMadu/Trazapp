@@ -3,6 +3,7 @@ import { Activity, Check, BatteryMedium, Dumbbell, Flame, HeartPulse, Moon, Penc
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { GymSession } from '../data/sample';
+import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { garmin, type GarminData } from '../services/garmin';
 import { BodyMap } from '../components/BodyMap';
 import { CardTitle, Ring, Segmented } from '../components/ui';
@@ -39,10 +40,10 @@ function Gym() {
 
   // Lo que ilumina el cuerpo: la sesión elegida, o toda la semana (más color = más veces).
   const counts: Record<string, number> = {};
-  (chosen ? [chosen] : done.filter((s) => s.date >= week[0])).forEach((s) => s.muscles.forEach((m) => (counts[m] = (counts[m] ?? 0) + 1)));
+  (chosen ? [chosen] : done.filter((s) => s.date >= week[0])).forEach((s) => musclesOf(s).forEach((m) => (counts[m] = (counts[m] ?? 0) + 1)));
 
   const status = (m: string) => {
-    const hits = done.filter((s) => s.muscles.includes(m)).map((s) => s.date).sort().reverse();
+    const hits = done.filter((s) => musclesOf(s).includes(m)).map((s) => s.date).sort().reverse();
     const daysAgo = hits[0] ? Math.round((fromKey(todayKey).getTime() - fromKey(hits[0]).getTime()) / 86_400_000) : Infinity;
     const thisWeek = hits.filter((d) => d >= week[0]).length;
     if (daysAgo <= 1) return { label: 'Descansa', tone: 'bg-accent/20 border-accent' };
@@ -96,11 +97,11 @@ function Gym() {
                 className={`min-h-14 min-w-0 flex-1 rounded-lg px-2 py-2 text-left transition-colors ${sel === s.id ? 'bg-sunken' : 'hover:bg-sunken/60'}`}>
                 <p className="font-semibold">{s.type}{s.minutes > 0 && <> · <span className="tabular-nums">{s.minutes} min</span></>}
                   {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
-                <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {s.muscles.join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
+                <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
               </button>
               <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
                 setEditId(s.id);
-                setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: s.muscles, note: s.note ?? '' });
+                setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: musclesOf(s), note: s.note ?? '' });
                 formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}><Pencil size={18} /></button>
               <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
@@ -127,13 +128,14 @@ function Gym() {
             <legend className="label">Tipo</legend>
             <div className="flex flex-wrap gap-2">
               {TYPES.map((t) => (
-                <button type="button" key={t} aria-pressed={form.type === t} onClick={() => setForm({ ...form, type: t })}
+                <button type="button" key={t} aria-pressed={form.type === t} onClick={() => setForm({ ...form, type: t, muscles: onTypeChange(form.type, t, form.muscles) })}
                   className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${form.type === t ? 'border-ink bg-ink text-canvas' : 'border-line'}`}>{t}</button>
               ))}
             </div>
           </fieldset>
           <fieldset>
             <legend className="label">Músculos trabajados</legend>
+            <p className="mb-2 text-sm text-muted">{PRESET[form.type] ? `Marcados solos para ${form.type}. Toca uno para quitarlo o añadir otro.` : 'Elige tú los músculos de esta sesión.'}</p>
             <div className="grid grid-cols-2 gap-2">
               {MUSCLES.map((m) => {
                 const on = form.muscles.includes(m);
