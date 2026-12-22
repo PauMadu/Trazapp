@@ -2,7 +2,7 @@ import { DAY_MS, dayKey, fromKey } from './dates.ts';
 
 // Modo exámenes: temporal. Se apaga solo el día siguiente a STUDY_END; para alargarlo basta cambiar la fecha.
 export const STUDY_START = '2026-12-21';
-export const STUDY_END = '2027-01-03';
+export const STUDY_END = '2027-01-20';
 export const studyActive = (now: Date = new Date()) => dayKey(now) <= STUDY_END;
 
 export type Subject = 'HCI' | 'BigData' | 'AA' | 'RI';
