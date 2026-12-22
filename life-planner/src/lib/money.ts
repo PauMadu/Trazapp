@@ -49,3 +49,13 @@ export function applyPlans(accounts: Account[], today = new Date()): Account[] {
   }
   return changed ? out : accounts;
 }
+
+/** Cifras redondas (1, 2, 2,5 o 5 × 10ⁿ) para el eje de una gráfica, cubriendo [min, max]. */
+export function axisTicks(min: number, max: number): number[] {
+  const span = max - min || Math.abs(max) * 0.02 || 1;
+  const pow = 10 ** Math.floor(Math.log10(span / 3));
+  const step = [1, 2, 2.5, 5, 10].find((m) => m * pow >= span / 3)! * pow;
+  const first = Math.floor(min / step);
+  const last = Math.max(first + 1, Math.ceil(max / step));
+  return Array.from({ length: last - first + 1 }, (_, i) => Math.round((first + i) * step * 100) / 100);
+}

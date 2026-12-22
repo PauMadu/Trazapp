@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPlans, investmentSummary, planPeriod, valueOf, yearlyInterest } from './money.ts';
+import { applyPlans, axisTicks, investmentSummary, planPeriod, valueOf, yearlyInterest } from './money.ts';
 
 const acc = (p: object) => ({ id: 'x', name: 'x', type: 'banco', balance: 0, ...p }) as never;
 
@@ -45,4 +45,11 @@ test('applyPlans: sin lastPlan solo marca el periodo', () => {
   const r = applyPlans(base, new Date(2026, 11, 19));
   assert.equal(r[0].balance, 10);
   assert.equal(r[0].lastPlan, '2026-12');
+});
+
+test('axisTicks da cifras redondas que envuelven los datos, también si no cambian', () => {
+  assert.deepEqual(axisTicks(10120, 10610), [10000, 10200, 10400, 10600, 10800]);
+  const flat = axisTicks(500, 500);
+  assert.ok(flat.length >= 2 && flat[0] <= 500 && flat.at(-1)! >= 500);
+  assert.deepEqual(axisTicks(0, 0), [0, 0.5]);
 });

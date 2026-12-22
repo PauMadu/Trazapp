@@ -3,7 +3,7 @@ import { Banknote, Bitcoin, Check, ChevronDown, Coins, Landmark, Pencil, PiggyBa
 import { dayKey, fmtEuro, fromKey } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { Account, AssetType, SavingGoal } from '../data/sample';
-import { investmentSummary, valueOf, yearlyInterest } from '../lib/money';
+import { investmentSummary, valueOf, yearlyInterest, axisTicks } from '../lib/money';
 import { fetchCryptoPrices } from '../services/prices';
 import { Bar, CardTitle, Collapse } from '../components/ui';
 
@@ -292,20 +292,41 @@ function History({ snaps }: { snaps: { date: string; total: number }[] }) {
   const s = [...snaps].sort((a, b) => a.date.localeCompare(b.date));
   if (s.length < 2) return <p className="py-10 text-center text-muted">Guarda al menos dos fotos para ver la gráfica.</p>;
   const vals = s.map((x) => x.total);
-  const [lo, hi] = [Math.min(...vals) * 0.98, Math.max(...vals) * 1.02];
-  const pts = s.map((x, i) => [(i / (s.length - 1)) * 300, 110 - ((x.total - lo) / (hi - lo)) * 100] as const);
-  const up = vals.at(-1)! >= vals[0];
-  const col = up ? 'var(--color-up)' : 'var(--color-down)';
+  const ticks = axisTicks(Math.min(...vals), Math.max(...vals));
+  const [lo, hi] = [ticks[0], ticks.at(-1)!];
+  const y = (v: number) => (1 - (v - lo) / (hi - lo)) * 100; // % desde arriba
+  const pts = s.map((x, i) => [(i / (s.length - 1)) * 100, y(x.total)] as const);
+  const diff = Math.round((vals.at(-1)! - vals[0]) * 100) / 100;
+  const col = diff >= 0 ? 'var(--color-up)' : 'var(--color-down)';
+  const day = (k: string) => fromKey(k).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   return (
     <div>
-      <svg viewBox="-6 0 312 116" className="h-44 w-full" role="img" aria-label={`De ${fmtEuro(vals[0])} a ${fmtEuro(vals.at(-1)!)}`}>
-        <polygon points={`0,116 ${pts.map((p) => p.join(',')).join(' ')} 300,116`} fill={col} opacity=".12" />
-        <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={col} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.5" fill="var(--color-surface)" stroke={col} strokeWidth="2"><title>{fromKey(s[i].date).toLocaleDateString('es-ES')}: {fmtEuro(s[i].total)}</title></circle>)}
-      </svg>
-      <div className="flex justify-between text-xs text-muted">
-        <span>{fromKey(s[0].date).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })}</span>
-        <span>{fromKey(s.at(-1)!.date).toLocaleDateString('es-ES', { month: 'short', year: '2-digit' })}</span>
+      <p className="mb-5 flex flex-wrap items-baseline gap-x-3 tabular-nums">
+        <span className="text-2xl font-light">{fmtEuro(vals.at(-1)!)}</span>
+        <span className="text-sm" style={{ color: col }}>{diff > 0 ? '+' : ''}{fmtEuro(diff)} desde el {day(s[0].date)}</span>
+      </p>
+      <div className="flex h-44 gap-3" role="img" aria-label={`De ${fmtEuro(vals[0])} a ${fmtEuro(vals.at(-1)!)}`}>
+        {/* Eje Y: la columna se ensancha con la cifra más larga */}
+        <div className="grid shrink-0 text-right text-xs text-muted tabular-nums" aria-hidden>
+          {ticks.map((t) => <span key={t} className="invisible col-start-1 row-start-1 h-0">{fmtEuro(t)}</span>)}
+          <div className="relative col-start-1 row-start-1">
+            {ticks.map((t) => <span key={t} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${y(t)}%` }}>{fmtEuro(t)}</span>)}
+          </div>
+        </div>
+        <div className="relative mr-1.5 min-w-0 flex-1">
+          {ticks.map((t) => <div key={t} className="absolute inset-x-0 border-t border-line" style={{ top: `${y(t)}%` }} />)}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+            <polygon points={`0,100 ${pts.map((p) => p.join(',')).join(' ')} 100,100`} fill={col} opacity=".12" />
+            <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={col} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {pts.map(([x, top], i) => (
+            <span key={s[i].date} title={`${day(s[i].date)}: ${fmtEuro(s[i].total)}`} className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface" style={{ left: `${x}%`, top: `${top}%`, borderColor: col }} />
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 flex justify-between text-xs text-muted">
+        <span>{day(s[0].date)}</span>
+        <span>{day(s.at(-1)!.date)}</span>
       </div>
     </div>
   );
