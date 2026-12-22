@@ -20,10 +20,13 @@ const sdk = async () => {
   const [{ initializeApp }, auth, fs] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
   const app = initializeApp(JSON.parse(CFG!));
   const a = auth.initializeAuth(app, { persistence: auth.indexedDBLocalPersistence, popupRedirectResolver: auth.browserPopupRedirectResolver });
-  return { auth, fs, a, db: fs.getFirestore(app) };
+  return { app, auth, fs, a, db: fs.getFirestore(app) };
 };
 let ready: ReturnType<typeof sdk> | null = null;
 const load = () => (ready ??= sdk());
+
+/** La misma app de Firebase (y su sesión) para otros servicios, como la IA. */
+export const firebaseApp = async () => (await load()).app;
 
 export async function signIn() {
   const { auth, a } = await load();

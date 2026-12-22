@@ -31,6 +31,7 @@ const Goals = view(() => import('./views/Goals'));
 const Settings = view(() => import('./views/Settings'));
 const Projects = view(() => import('./views/Projects'));
 const Travel = view(() => import('./views/Travel'));
+const Assistant = lazy(() => import('./views/Assistant'));
 const VIEWS: Partial<Record<TabId, { preload: () => Promise<void> }>> = {
   agenda: Agenda, salud: Health, capital: Money, proyectos: Projects, viajar: Travel, wishlist: Wishlist, metas: Goals, ajustes: Settings,
 };
@@ -41,6 +42,7 @@ export default function App() {
   const [, setAccounts] = usePersisted<Account[]>('accounts', []);
   const [settings] = useSettings();
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const [assistant, setAssistant] = useState<boolean | null>(null); // null = nunca abierto (no se carga)
   useEffect(() => {
     const open = () => setAgendaOpen(true);
     window.addEventListener('lp-open-agenda', open);
@@ -85,7 +87,7 @@ export default function App() {
   return (
     <>
       <Splash name={settings.name} />
-      <TopBar tab={current.id} onChange={goTo} onOpenAgenda={() => setAgendaOpen(true)}
+      <TopBar tab={current.id} onChange={goTo} onOpenAgenda={() => setAgendaOpen(true)} onOpenAssistant={() => setAssistant(true)}
         themeButton={
           <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
@@ -102,6 +104,7 @@ export default function App() {
         </main>
       </div>
       <TasksPanel open={agendaOpen} onClose={() => setAgendaOpen(false)} />
+      {assistant !== null && <Suspense fallback={null}><Assistant open={assistant} onClose={() => setAssistant(false)} /></Suspense>}
     </>
   );
 }

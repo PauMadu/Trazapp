@@ -61,3 +61,26 @@ Importante al publicar:
 
 ## Repaso semanal
 Tarjeta en «Hoy» (abierta domingo y lunes). Las prioridades salen del evento de día completo «🧭 Plan de la semana» que crea cada domingo la tarea programada de Claude «Planificación semanal».
+
+## Asistente (Gemini)
+
+Botón ✦ de la barra superior. Responde sobre el panel (tareas, calendario, exámenes, entrenos, capital solo en
+totales, proyectos, viajes, lectura y metas) y sobre los PDF de apuntes, citando archivo y página. Se le puede hablar
+y puede leer las respuestas. Solo lee: no cambia nada.
+
+- Los PDF se importan en la pestaña «Apuntes» del asistente y se guardan **en ese dispositivo** (IndexedDB); no entran
+  en la copia de seguridad ni se sincronizan. Deben tener texto seleccionable y, mejor, llamarse `AA - Tema 3.pdf`.
+- A Gemini viajan la pregunta, las últimas respuestas, el resumen del panel y los fragmentos encontrados.
+- Gratis en el plan Spark, con un límite diario de preguntas. No vincules una cuenta de facturación.
+
+### Activación (una sola vez, proyecto `trazapp-103`)
+
+1. [Firebase → AI Logic](https://console.firebase.google.com/project/trazapp-103/ailogic): «Comenzar» y elegir
+   **Gemini Developer API** (la gratuita).
+2. [Google Cloud → reCAPTCHA](https://console.cloud.google.com/security/recaptcha?project=trazapp-103): crear una clave
+   de tipo sitio web, por puntuación (sin casilla), con el dominio `trazapp-lifeplanner.web.app`.
+3. [Firebase → App Check](https://console.firebase.google.com/project/trazapp-103/appcheck): en la app web, registrar el
+   proveedor **reCAPTCHA Enterprise** con esa clave. No actives la obligatoriedad de Firestore.
+4. Poner la clave de sitio (es pública) en `VITE_APPCHECK_KEY` en `.github/workflows/publicar-life-planner.yml`.
+
+Si algún paso pide una tarjeta o facturación, parar.

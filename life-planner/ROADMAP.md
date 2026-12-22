@@ -1,5 +1,21 @@
 # Roadmap
 
+## Decidido el 22-12-2026 (retomar cuando Pau avise)
+
+**Garmin (cuando tenga el reloj).** Script en el PC con la librería no oficial `garminconnect`, lanzado por el
+Programador de tareas de Windows «al iniciar sesión»: recupera los días que falten y los sube a Firestore.
+Primera vez: inicio de sesión a mano (puede pedir MFA) y token guardado en el PC, nunca en el repositorio.
+Si falla, que la app muestre un aviso y la fecha de «Última sincronización». Faltan en el esquema: HRV, calorías y
+pulso actual. Descartado por ahora: mini-app Connect IQ (datos cada 5 min) y Health Connect (una web no lo lee).
+
+**Tablet (Lenovo de ~11", al recibirla).** Restablecer de fábrica, instalar como PWA, pantalla encendida y app fijada.
+Añadir Wake Lock y modo panel. Pedir a Pau medidas exactas y posición del USB-C antes de rediseñar el soporte:
+`hardware/soporte_tablet.scad` es un borrador que tapa el puerto y no tiene cavidad para la tuerca M4.
+El soporte debe ser minimalista, ocupar poco, sujetar en vertical y horizontal y dejar cargar.
+
+**Asistente (hecho).** Gemini gratis, plan Spark, voz del navegador. Alexa, más adelante. Posibles mejoras: compartir
+los apuntes entre dispositivos (pide reglas de Firestore o Storage) y búsqueda por significado (embeddings).
+
 ## 1. Garmin Forerunner 165 (cuando llegue el reloj, ~1 semana)
 
 Hoy `src/services/garmin.ts` devuelve datos simulados con la interfaz `GarminAdapter.fetchToday(): GarminData`.

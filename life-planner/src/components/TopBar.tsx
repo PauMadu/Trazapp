@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { CalendarDays, FolderKanban, Gem, HeartPulse, Home, ListTodo, Mountain, Plane, Settings, ShoppingBag } from 'lucide-react';
+import { CalendarDays, FolderKanban, Gem, HeartPulse, Home, ListTodo, Mountain, Plane, Settings, ShoppingBag, Sparkles } from 'lucide-react';
 import panelVida from '../assets/panel-vida.png';
 import { pendingCount } from '../lib/tasks';
 import { useTasks } from '../views/agenda/TasksPanel';
@@ -25,8 +25,8 @@ export const Logo = ({ size = 28 }: { size?: number }) => (
 );
 
 /** Barra superior fija a todo lo ancho: marca, botón de la Agenda, tema y pestañas en píldora. */
-export function TopBar({ tab, onChange, onOpenAgenda, themeButton }: {
-  tab: TabId; onChange: (t: TabId) => void; onOpenAgenda: () => void; themeButton: ReactNode;
+export function TopBar({ tab, onChange, onOpenAgenda, onOpenAssistant, themeButton }: {
+  tab: TabId; onChange: (t: TabId) => void; onOpenAgenda: () => void; onOpenAssistant: () => void; themeButton: ReactNode;
 }) {
   const [tasks] = useTasks();
   const pending = pendingCount(tasks);
@@ -39,9 +39,9 @@ export function TopBar({ tab, onChange, onOpenAgenda, themeButton }: {
   return (
     <header className="vt-topbar sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-xl">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex items-center gap-3 pt-3 pb-2">
+        <div className="flex items-center gap-2 pt-3 pb-2 sm:gap-3">
           <button onClick={() => onChange('hoy')} className="flex items-center gap-2.5 font-display text-2xl leading-none whitespace-nowrap sm:text-3xl" aria-label="Life Planner, ir a Hoy">
-            <Logo /> Life Planner
+            <Logo /> <span className="max-[430px]:sr-only">Life Planner</span>
           </button>
           <a href="https://panel-de-vida-myp.web.app/#inicio" target="_blank" rel="noopener noreferrer" title="Panel de Vida" aria-label="Abrir Panel de Vida"
             className="ml-auto grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-wine hover:text-wine active:scale-95">
@@ -53,6 +53,10 @@ export function TopBar({ tab, onChange, onOpenAgenda, themeButton }: {
             {pending > 0 && (
               <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-wine px-1 text-xs font-semibold text-white tabular-nums" aria-hidden>{pending}</span>
             )}
+          </button>
+          <button onClick={onOpenAssistant} aria-label="Abrir Asistente" title="Asistente"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-wine hover:text-wine active:scale-95">
+            <Sparkles size={18} aria-hidden />
           </button>
           {themeButton}
         </div>

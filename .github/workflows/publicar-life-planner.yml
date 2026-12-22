@@ -36,6 +36,8 @@ jobs:
           # ID de cliente OAuth: público por diseño (va en el navegador). El client secret NO se usa.
           # Configuración web de Firebase: pública por diseño; los datos los protegen las reglas de Firestore.
           VITE_FIREBASE_CONFIG: '{"apiKey":"AIzaSyC3rRsZOfZH0JhKRqIJdV62JjLbC-ccI88","authDomain":"trazapp-103.firebaseapp.com","projectId":"trazapp-103","appId":"1:962519129964:web:0df54e11defe0bfbb0dd49"}'
+          # Clave de sitio de reCAPTCHA Enterprise para App Check (la IA). Pública por diseño. Vacía = IA sin activar.
+          VITE_APPCHECK_KEY: ''
           VITE_GOOGLE_CLIENT_ID: 1089858493367-2pcilqasi5o7r84du4l6uoafc7sjgrff.apps.googleusercontent.com
       - name: Publicar en Firebase Hosting
         env:

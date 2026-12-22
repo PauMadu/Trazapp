@@ -43,7 +43,7 @@ export function Fold({ icon, title, summary, defaultOpen = false, className = ''
 }
 
 /** Panel lateral que entra desde la derecha (pantalla completa en móvil). <dialog> nativo: foco atrapado y Esc para cerrar. */
-export function SlideOver({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+export function SlideOver({ open, onClose, title, subtitle, closeLabel = 'Volver al calendario', children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; closeLabel?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -60,7 +60,7 @@ export function SlideOver({ open, onClose, title, subtitle, children }: { open: 
               <h2 className="text-5xl leading-none">{title}</h2>
               {subtitle && <p className="mt-2 text-sm text-muted tabular-nums">{subtitle}</p>}
             </div>
-            <button className="btn-ghost shrink-0 max-sm:size-11 max-sm:!px-0" aria-label="Volver al calendario" onClick={onClose}><X size={18} aria-hidden /> <span className="max-sm:hidden">Volver al calendario</span></button>
+            <button className="btn-ghost shrink-0 max-sm:size-11 max-sm:!px-0" aria-label={closeLabel} onClick={onClose}><X size={18} aria-hidden /> <span className="max-sm:hidden">{closeLabel}</span></button>
           </header>
           <div className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">{children}</div>
         </>
