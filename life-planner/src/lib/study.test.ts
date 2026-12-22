@@ -40,6 +40,6 @@ test('fmtDur, daysTo y studyActive', () => {
   assert.equal(fmtDur(120), '2 h');
   assert.equal(fmtDur(40), '40 min');
   assert.equal(daysTo('2027-01-03', new Date(2026, 11, 28, 15)), 6);
-  assert.equal(studyActive(new Date(2027, 0, 3, 23)), true);
-  assert.equal(studyActive(new Date(2027, 0, 4, 8)), false);
+  assert.equal(studyActive(new Date(2027, 0, 20, 23)), true);
+  assert.equal(studyActive(new Date(2027, 0, 21, 8)), false);
 });
