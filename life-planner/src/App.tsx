@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
+import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 import { Masthead } from './components/Masthead';
 import { TopBar, TABS, type TabId } from './components/TopBar';
@@ -11,14 +12,28 @@ import { applyPlans } from './lib/money';
 import type { Account } from './data/sample';
 
 // Las vistas secundarias se cargan al abrirlas: la de Hoy pinta antes.
-const Agenda = lazy(() => import('./views/Agenda'));
-const Health = lazy(() => import('./views/Health'));
-const Money = lazy(() => import('./views/Money'));
-const Wishlist = lazy(() => import('./views/Wishlist'));
-const Goals = lazy(() => import('./views/Goals'));
-const Settings = lazy(() => import('./views/Settings'));
-const Projects = lazy(() => import('./views/Projects'));
-const Travel = lazy(() => import('./views/Travel'));
+// Las vistas secundarias se cargan al abrirlas: la de Hoy pinta antes. «preload» trae el código
+// antes de la transición, para que no se deslice un «Cargando…».
+function view<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  let ready: ComponentType<P> | undefined;
+  const Lazy = lazy(load);
+  function View(props: P) {
+    const [Comp] = useState<ComponentType<P>>(() => ready ?? (Lazy as unknown as ComponentType<P>)); // fijo mientras esté montada
+    return <Comp {...props} />;
+  }
+  return Object.assign(View, { preload: () => load().then((m) => { ready = m.default; }) });
+}
+const Agenda = view(() => import('./views/Agenda'));
+const Health = view(() => import('./views/Health'));
+const Money = view(() => import('./views/Money'));
+const Wishlist = view(() => import('./views/Wishlist'));
+const Goals = view(() => import('./views/Goals'));
+const Settings = view(() => import('./views/Settings'));
+const Projects = view(() => import('./views/Projects'));
+const Travel = view(() => import('./views/Travel'));
+const VIEWS: Partial<Record<TabId, { preload: () => Promise<void> }>> = {
+  agenda: Agenda, salud: Health, capital: Money, proyectos: Projects, viajar: Travel, wishlist: Wishlist, metas: Goals, ajustes: Settings,
+};
 
 export default function App() {
   const [tab, setTab] = usePersisted<TabId>('tab', 'hoy');
@@ -48,28 +63,41 @@ export default function App() {
   }, [setAccounts]);
 
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
-  const view = {
+  const content = {
     hoy: <Today />, agenda: <Agenda />, salud: <Health />, capital: <Money />,
     proyectos: <Projects />, viajar: <Travel />,
     wishlist: <Wishlist />, metas: <Goals />, ajustes: <Settings theme={theme} toggleTheme={toggleTheme} />,
   }[current.id];
 
+  // Cambio de pestaña: el contenido se desliza hacia el lado de la pestaña elegida.
+  const [slid, setSlid] = useState(false); // tras deslizar, sobra la entrada escalonada
+  const goTo = async (t: TabId) => {
+    if (t === current.id) return scrollTo({ top: 0, behavior: 'smooth' });
+    await VIEWS[t]?.preload().catch(() => {}); // sin red: lo resolverá el propio lazy
+    const animate = 'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const change = () => { flushSync(() => { setSlid(animate); setTab(t); }); scrollTo(0, 0); };
+    if (!animate) return change();
+    const index = (id: TabId) => TABS.findIndex((x) => x.id === id);
+    document.documentElement.dataset.dir = index(t) > index(current.id) ? 'next' : 'prev';
+    document.startViewTransition(change);
+  };
+
   return (
     <>
       <Splash name={settings.name} />
-      <TopBar tab={current.id} onChange={(t) => { setTab(t); scrollTo({ top: 0, behavior: 'smooth' }); }} onOpenAgenda={() => setAgendaOpen(true)}
+      <TopBar tab={current.id} onChange={goTo} onOpenAgenda={() => setAgendaOpen(true)}
         themeButton={
           <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>} />
-      <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+      <div className="vt-page mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         {current.id === 'hoy' ? <Masthead /> : (
-          <h1 key={current.id} className="animate-view-in px-1 pt-8 pb-6 text-[clamp(2.5rem,8vw,4.5rem)] leading-none sm:px-3 sm:pt-12 sm:pb-10">{current.label}</h1>
+          <h1 key={current.id} className={`${slid ? '' : 'animate-view-in '}px-1 pt-8 pb-6 text-[clamp(2.5rem,8vw,4.5rem)] leading-none sm:px-3 sm:pt-12 sm:pb-10`}>{current.label}</h1>
         )}
         <main className="px-1 pt-5 sm:px-3 sm:pt-6">
           <Suspense fallback={<div className="card text-muted">Cargando…</div>}>
-            <div key={current.id} className="stagger">{view}</div>
+            <div key={current.id} className={slid ? undefined : 'stagger'}>{content}</div>
           </Suspense>
         </main>
       </div>

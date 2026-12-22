@@ -58,3 +58,6 @@ Importante al publicar:
 - Añade `https://trazapp-lifeplanner.web.app` en Google Cloud → Clientes → tu cliente OAuth → **Orígenes de JavaScript autorizados**.
 - Los datos viven en el navegador y cada dirección tiene los suyos: lo de `localhost` no aparece en la web. Pásalos con
   Ajustes → Exportar JSON y Importar JSON (o pegando el texto).
+
+## Repaso semanal
+Tarjeta en «Hoy» (abierta domingo y lunes). Las prioridades salen del evento de día completo «🧭 Plan de la semana» que crea cada domingo la tarea programada de Claude «Planificación semanal».

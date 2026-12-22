@@ -235,7 +235,7 @@ function Garmin() {
             {stages.map((s) => (
               <li key={s.k}>
                 <div className="flex justify-between text-sm"><span>{s.k}</span><span className="tabular-nums text-muted">{String(s.v).replace('.', ',')} h</span></div>
-                <div className="h-2 rounded-full bg-sunken"><div className="h-full rounded-full" style={{ width: `${(s.v / data.sleep.hours) * 100}%`, background: s.c }} /></div>
+                <Bar value={s.v / data.sleep.hours} color={s.c} label={`Fase de sueño: ${s.v} h`} />
               </li>
             ))}
           </ul>

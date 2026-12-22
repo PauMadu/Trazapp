@@ -69,11 +69,26 @@ export function SlideOver({ open, onClose, title, subtitle, children }: { open: 
   );
 }
 
+/** true en cuanto el elemento entra en pantalla: anillos y barras arrancan en 0 y se llenan al verse. */
+export function useSeen<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setSeen(true); io.disconnect(); }
+    });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
 export function Bar({ value, color = 'var(--color-primary)', label }: { value: number; color?: string; label: string }) {
   const pct = Math.max(0, Math.min(1, value)) * 100;
+  const [ref, seen] = useSeen<HTMLDivElement>();
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${pct}%`, background: color }} />
+    <div ref={ref} className="h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full transition-[width] duration-1000 ease-out" style={{ width: `${seen ? pct : 0}%`, background: color }} />
     </div>
   );
 }
@@ -84,14 +99,15 @@ export function Ring({ value, size = 64, stroke = 7, color = 'var(--color-primar
 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  const [ref, seen] = useSeen<HTMLDivElement>();
   return (
-    <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+    <div ref={ref} className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-sunken)" strokeWidth={stroke} />
         <circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, value)))}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
+          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" opacity={value > 0 ? 1 : 0}
+          strokeDasharray={c} strokeDashoffset={c * (1 - (seen ? Math.max(0, Math.min(1, value)) : 0))}
+          className="transition-[stroke-dashoffset] duration-1000 ease-out"
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>

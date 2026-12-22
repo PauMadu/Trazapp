@@ -37,7 +37,7 @@ export function TopBar({ tab, onChange, onOpenAgenda, themeButton }: {
   }, [tab]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-xl">
+    <header className="vt-topbar sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-xl">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex items-center gap-3 pt-3 pb-2">
           <button onClick={() => onChange('hoy')} className="flex items-center gap-2.5 font-display text-2xl leading-none whitespace-nowrap sm:text-3xl" aria-label="Life Planner, ir a Hoy">
