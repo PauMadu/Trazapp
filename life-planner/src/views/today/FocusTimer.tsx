@@ -8,6 +8,7 @@ import { CardTitle, Ring } from '../../components/ui';
 // label/subject: bloque de estudio que se está haciendo (modo exámenes)
 export type Focus = { mode: 'focus' | 'break'; minutes: number; endAt: number | null; remaining: number; label?: string; subject?: string };
 export const initial: Focus = { mode: 'focus', minutes: 25, endAt: null, remaining: 25 * 60_000 };
+const LONG = 'color-mix(in oklab, var(--color-accent) 60%, black)'; // bloques de 50 min
 
 function chime() {
   try {
@@ -25,6 +26,7 @@ function chime() {
 export function FocusTimer() {
   const [focus, setFocus] = usePersisted<Focus>('focus', initial);
   const [garden, setGarden] = usePersisted<Record<string, number>>('garden', {});
+  const [long, setLong] = usePersisted<Record<string, number>>('garden-long', {}); // cuántas de las de `garden` fueron de 50 min
   const [, setStudyFocus] = usePersisted<Record<string, number>>('study-focus', {});
   const now = useNow(1000).getTime();
 
@@ -34,13 +36,14 @@ export function FocusTimer() {
     if (!f.endAt || Date.now() < f.endAt) return;
     if (f.mode === 'focus') {
       setGarden((g) => ({ ...g, [dayKey()]: (g[dayKey()] ?? 0) + 1 }));
+      if (f.minutes >= 50) setLong((g) => ({ ...g, [dayKey()]: (g[dayKey()] ?? 0) + 1 }));
       if (f.subject) setStudyFocus((s) => ({ ...s, [f.subject!]: (s[f.subject!] ?? 0) + f.minutes }));
       setFocus({ mode: 'break', minutes: 5, endAt: null, remaining: 5 * 60_000 });
     } else {
       setFocus({ ...initial, minutes: f.minutes > 5 ? f.minutes : 25 });
     }
     chime();
-  }, [now, setFocus, setGarden, setStudyFocus]);
+  }, [now, setFocus, setGarden, setLong, setStudyFocus]);
 
   const left = focus.endAt ? Math.max(0, focus.endAt - now) : focus.remaining;
   const running = !!focus.endAt;
@@ -79,8 +82,9 @@ export function FocusTimer() {
           </div>
         </div>
 
-        {/* La semana: un bloque por sesión completada */}
-        <div className="grid grid-cols-7 gap-2 rounded-lg border border-line p-3">
+        {/* La semana: un bloque por sesión completada; las de 50 min, abajo y más oscuras */}
+        <div className="rounded-lg border border-line p-3">
+        <div className="grid grid-cols-7 gap-2">
           {week.map((d) => {
             const n = garden[dayKey(d)] ?? 0;
             const isToday = dayKey(d) === dayKey();
@@ -88,7 +92,8 @@ export function FocusTimer() {
               <div key={dayKey(d)} className="flex min-w-0 flex-col items-center">
                 <div className="flex h-36 w-full flex-col-reverse items-center gap-1 overflow-hidden pb-1">
                   {Array.from({ length: Math.min(n, 8) }, (_, i) => (
-                    <span key={i} className="animate-grow h-3 w-full max-w-6 rounded-sm bg-accent" style={{ animationDelay: `${i * 70}ms` }} />
+                    <span key={i} title={`${i < (long[dayKey(d)] ?? 0) ? 50 : 25} min`} className="animate-grow h-3 w-full max-w-6 rounded-sm bg-accent"
+                      style={{ animationDelay: `${i * 70}ms`, ...(i < (long[dayKey(d)] ?? 0) && { background: LONG }) }} />
                   ))}
                 </div>
                 <div className="h-px w-full bg-ink/20" aria-hidden />
@@ -99,6 +104,11 @@ export function FocusTimer() {
               </div>
             );
           })}
+        </div>
+        <p className="mt-3 flex justify-center gap-4 text-xs text-muted">
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-accent" aria-hidden /> 25 min</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-sm" style={{ background: LONG }} aria-hidden /> 50 min</span>
+        </p>
         </div>
       </div>
     </section>
