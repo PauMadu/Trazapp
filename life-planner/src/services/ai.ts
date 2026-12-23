@@ -4,8 +4,8 @@ import { firebaseApp } from './cloud';
 
 const SITE_KEY = import.meta.env.VITE_APPCHECK_KEY as string | undefined; // pública por diseño
 
-// El modelo ligero tiene más preguntas gratis al día; el otro explica mejor.
-export const MODELS = { fast: 'gemini-3.5-flash-lite', best: 'gemini-3.6-flash' } as const;
+// Primero el ligero, que tiene muchas más preguntas gratis al día; el otro (20 al día) queda de reserva.
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 
 export type Turn = { role: 'user' | 'model'; text: string };
 
@@ -16,8 +16,8 @@ const setup = () => (ready ??= (async () => {
   return { lib, ai: lib.getAI(app, { backend: new lib.GoogleAIBackend() }) };
 })().catch((e) => { ready = null; throw e; }));
 
-/** Responde en directo: llama a `onText` con el texto acumulado. Si el modelo bueno falla, reintenta con el ligero. */
-export async function ask(system: string, history: Turn[], prompt: string, study: boolean, onText: (t: string) => void): Promise<string> {
+/** Responde en directo: llama a `onText` con el texto acumulado. Si un modelo falla o se agota, prueba con el siguiente. */
+export async function ask(system: string, history: Turn[], prompt: string, onText: (t: string) => void): Promise<string> {
   const { ai, lib } = await setup();
   const contents = [...history, { role: 'user' as const, text: prompt }].map((t) => ({ role: t.role, parts: [{ type: 'text' as const, text: t.text }] }));
   const run = async (name: string) => {
@@ -28,12 +28,11 @@ export async function ask(system: string, history: Turn[], prompt: string, study
     if (!text) throw new Error('Gemini no devolvió respuesta. Prueba a preguntarlo de otra forma.');
     return text;
   };
-  try {
-    return await run(study ? MODELS.best : MODELS.fast);
-  } catch (e) {
-    if (!study) throw explain(e);
-    return run(MODELS.fast).catch((err) => { throw explain(err); });
+  let failure: unknown;
+  for (const name of MODELS) {
+    try { return await run(name); } catch (e) { failure = e; }
   }
+  throw explain(failure);
 }
 
 /** Traduce los errores habituales a qué hay que hacer. */

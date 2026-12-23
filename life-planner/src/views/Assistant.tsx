@@ -80,7 +80,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
     setMsgs((all) => [...all, { role: 'user', text: q }, { role: 'model', text: '' }]);
     try {
       const panel = want.panel ? panelSummary(await readPanel()) : null;
-      const answer = await ask(SYSTEM, history, buildPrompt(q, panel, hits), !!hits?.length, (text) => reply({ role: 'model', text }));
+      const answer = await ask(SYSTEM, history, buildPrompt(q, panel, hits), (text) => reply({ role: 'model', text }));
       const cited = hits?.filter((_, i) => answer.includes(`[${i + 1}]`));
       // Se conserva la numeración: la fuente [n] es la n-ésima
       reply({ role: 'model', text: answer, sources: cited?.length ? hits! : undefined });
