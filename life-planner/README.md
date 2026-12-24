@@ -70,7 +70,10 @@ y puede leer las respuestas. Puede **proponer** tareas y eventos; no se crea nad
 ni borra.
 
 - **Resumen de hoy en voz alta:** tiempo, eventos que quedan, tareas de hoy y próximo examen. No usa la IA.
-- **Entrenar:** 5 preguntas tipo test por cada llamada a Gemini. Lo fallado vuelve a los 1, 3 y 7 días.
+- **Examinarse:** eliges asignatura, temas y número de preguntas; nota por temas y repetición de falladas. Lo fallado
+  vuelve a los 1, 3 y 7 días. Las preguntas las escribe Gemini desde los PDF marcados (una llamada por examen) o salen
+  de un banco propio: un archivo `*.preguntas.json` (`{"preguntas":[{subject, topic, q, options, why}]}`, la primera
+  opción es la correcta), importado a mano o desde la carpeta de Drive. El banco **no va en el repositorio**.
 
 - Los PDF se importan en la pestaña «Apuntes» del asistente y se guardan **en ese dispositivo** (IndexedDB); no entran
   en la copia de seguridad ni se sincronizan. Deben tener texto seleccionable y, mejor, llamarse `AA - Tema 3.pdf`.

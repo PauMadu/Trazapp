@@ -11,7 +11,7 @@ import { readPersisted, uid, usePersisted } from '../lib/store';
 import type { Task } from '../lib/tasks';
 import { EXAMS, SUBJECTS, type Subject } from '../lib/study';
 import { ask, type Turn } from '../services/ai';
-import { listDocs, readPdf, removeDoc, saveDoc, type Doc } from '../services/apuntes';
+import { listDocs, readFile, removeDoc, saveDoc, type Doc } from '../services/apuntes';
 import { connectGoogle, googleCalendar, googleConnected } from '../services/calendar';
 import { onCloud, type CloudState } from '../services/cloud';
 import { syncDrive } from '../services/drive';
@@ -132,7 +132,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
   return (
     <SlideOver open={open} onClose={onClose} title="Asistente" closeLabel="Cerrar" subtitle={docs.length ? `${docs.length} ${docs.length === 1 ? 'archivo de apuntes' : 'archivos de apuntes'} en este dispositivo` : 'Sin apuntes cargados en este dispositivo'}>
       <div className="flex min-h-full flex-col gap-6">
-        <Segmented label="Vista del asistente" value={view} onChange={setView} options={[{ value: 'chat', label: 'Conversación' }, { value: 'test', label: 'Entrenar' }, { value: 'apuntes', label: 'Apuntes' }]} />
+        <Segmented label="Vista del asistente" value={view} onChange={setView} options={[{ value: 'chat', label: 'Conversación' }, { value: 'test', label: 'Examinarse' }, { value: 'apuntes', label: 'Apuntes' }]} />
 
         {view === 'apuntes' ? <Library docs={docs} setDocs={setDocs} /> : !signedIn ? (
           <p className="card text-sm text-muted">Para usar el asistente, entra con tu cuenta de Google en Ajustes → Sincronizar dispositivos.</p>
@@ -248,7 +248,7 @@ function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }
     const failed: string[] = [];
     for (const [i, f] of files.entries()) {
       setStatus(`Leyendo ${i + 1} de ${files.length}: ${f.name}`);
-      try { await saveDoc(await readPdf(f, guessSubject(f.name))); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); }
+      try { await saveDoc(await readFile(f, guessSubject(f.name))); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); }
     }
     setDocs(await listDocs().catch(() => docs));
     setStatus(failed.length ? `No se pudieron leer: ${failed.join(' · ')}` : 'Apuntes guardados en este dispositivo.');
@@ -262,7 +262,7 @@ function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }
         <input aria-label="Enlace de la carpeta de Drive" className="field min-w-0 flex-1" placeholder="Enlace de tu carpeta" value={folder} onChange={(e) => setFolder(e.target.value)} />
         <button type="submit" className="btn-primary" disabled={working || !folder.trim()}><FolderSync size={18} aria-hidden /> Sincronizar</button>
       </form>
-      <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="sr-only" aria-label="Archivos PDF de apuntes"
+      <input ref={input} type="file" accept="application/pdf,.pdf,.json" multiple className="sr-only" aria-label="Archivos de apuntes"
         onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) add(f); }} />
       <button className="btn-ghost" disabled={working} onClick={() => input.current?.click()}><FileUp size={18} aria-hidden /> Añadir PDF a mano</button>
       {status && <p role="status" className="text-sm font-medium text-accent-ink">{status}</p>}
@@ -270,8 +270,8 @@ function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }
         <ul>
           {docs.map((d) => (
             <li key={d.name} className="flex flex-wrap items-center gap-2 border-b border-line py-2">
-              <span className="min-w-0 flex-1 break-words">{d.name}<span className="block text-sm text-muted tabular-nums">{d.pages} págs.</span></span>
-              <select aria-label={`Asignatura de ${d.name}`} className="field !w-auto" value={d.subject} onChange={async (e) => {
+              <span className="min-w-0 flex-1 break-words">{d.name}<span className="block text-sm text-muted tabular-nums">{d.questions ? `${d.questions.length} preguntas` : `${d.pages} págs.`}</span></span>
+              {!d.questions && <select aria-label={`Asignatura de ${d.name}`} className="field !w-auto" value={d.subject} onChange={async (e) => {
                 const subject = e.target.value as Subject | '';
                 const next = { ...d, subject, chunks: d.chunks.map((c) => ({ ...c, subject })) };
                 await saveDoc(next);
@@ -279,7 +279,7 @@ function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }
               }}>
                 <option value="">Sin asignatura</option>
                 {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.id}</option>)}
-              </select>
+              </select>}
               <button className="icon-btn text-down" aria-label={`Borrar ${d.name}`} onClick={async () => { await removeDoc(d.name); setDocs(docs.filter((x) => x.name !== d.name)); }}><Trash2 size={18} /></button>
             </li>
           ))}

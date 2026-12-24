@@ -1,6 +1,6 @@
 // Apuntes desde una carpeta de Drive, con permiso de solo lectura. El token no se guarda: se pide al pulsar.
 import { guessSubject } from '../lib/apuntes';
-import { listDocs, readPdf, saveDoc } from './apuntes';
+import { isBank, listDocs, readFile, saveDoc } from './apuntes';
 import { requestToken } from './calendar';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
@@ -35,7 +35,7 @@ export async function syncDrive(link: string, onStatus: (s: string) => void): Pr
       for (const file of j.files) {
         const path = folders[i].path + file.name;
         if (file.mimeType === FOLDER) folders.push({ id: file.id, path: `${path}/` });
-        else if (file.mimeType === 'application/pdf' || EXPORTABLE.includes(file.mimeType)) found.push({ file, path });
+        else if (file.mimeType === 'application/pdf' || EXPORTABLE.includes(file.mimeType) || isBank(file.name)) found.push({ file, path });
         else other++;
       }
       page = j.nextPageToken ?? '';
@@ -50,7 +50,7 @@ export async function syncDrive(link: string, onStatus: (s: string) => void): Pr
     try {
       const url = EXPORTABLE.includes(file.mimeType) ? `${API}/${file.id}/export?mimeType=application/pdf` : `${API}/${file.id}?alt=media`;
       const subject = have.get(path)?.subject || guessSubject(path);
-      await saveDoc({ ...(await readPdf(new File([await (await get(url)).blob()], path), subject)), modified: file.modifiedTime });
+      await saveDoc({ ...(await readFile(new File([await (await get(url)).blob()], path), subject)), modified: file.modifiedTime });
     } catch (e) { failed.push(`${file.name}: ${(e as Error).message}`); }
   }
   return [
