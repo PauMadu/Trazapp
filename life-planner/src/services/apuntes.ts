@@ -4,7 +4,7 @@
 import { chunkPages, type Chunk } from '../lib/apuntes';
 import type { Subject } from '../lib/study';
 
-export type Doc = { name: string; subject: Subject | ''; pages: number; chunks: Chunk[] };
+export type Doc = { name: string; subject: Subject | ''; pages: number; chunks: Chunk[]; modified?: string }; // modified: versión en Drive
 
 function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {

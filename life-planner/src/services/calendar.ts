@@ -89,26 +89,29 @@ function loadGis(): Promise<void> {
   return gisLoading;
 }
 
-/** Abre el popup de Google. Debe llamarse desde un clic (los navegadores bloquean popups sin gesto). */
-export async function connectGoogle(silent = false): Promise<void> {
+/** Pide a Google un token para esos permisos. Debe llamarse desde un clic (los navegadores bloquean popups sin gesto). */
+export async function requestToken(scope: string, silent = false): Promise<Token> {
   if (!CLIENT_ID) throw new Error('Falta VITE_GOOGLE_CLIENT_ID en .env.local');
   await loadGis();
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<Token>((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
-      scope: SCOPE,
+      scope,
       hint: silent ? localStorage.getItem(HINT_KEY) ?? undefined : undefined,
       callback: (r) => {
         if (r.error || !r.access_token) return reject(new Error(r.error_description || 'Acceso denegado.'));
-        token = { value: r.access_token, exp: Date.now() + (Number(r.expires_in) - 60) * 1000 };
-        localStorage.setItem(TOKEN_KEY, JSON.stringify(token));
-        resolve();
+        resolve({ value: r.access_token, exp: Date.now() + (Number(r.expires_in) - 60) * 1000 });
       },
       error_callback: (e) => reject(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google.' : `Google no dejó iniciar sesión (${e.type}). Revisa los orígenes autorizados.`)),
     });
     // shortcut: flujo implícito sin backend (sin refresh token); la renovación silenciosa puede fallar si Google pide interacción, y entonces queda «Reconectar».
     client.requestAccessToken({ prompt: silent ? 'none' : '' });
   });
+}
+
+export async function connectGoogle(silent = false): Promise<void> {
+  token = await requestToken(SCOPE, silent);
+  localStorage.setItem(TOKEN_KEY, JSON.stringify(token));
 }
 
 export function disconnectGoogle() {

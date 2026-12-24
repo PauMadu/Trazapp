@@ -1,5 +1,6 @@
 // Gemini a través de Firebase AI Logic: la clave de Gemini se queda en Google, no en la web.
 // App Check (reCAPTCHA Enterprise) asegura que las peticiones salen de esta app. Plan Spark: sin cobros.
+import { toAction, type Action } from '../lib/actions';
 import { firebaseApp } from './cloud';
 
 const SITE_KEY = import.meta.env.VITE_APPCHECK_KEY as string | undefined; // pública por diseño
@@ -16,23 +17,48 @@ const setup = () => (ready ??= (async () => {
   return { lib, ai: lib.getAI(app, { backend: new lib.GoogleAIBackend() }) };
 })().catch((e) => { ready = null; throw e; }));
 
-/** Responde en directo: llama a `onText` con el texto acumulado. Si un modelo falla o se agota, prueba con el siguiente. */
-export async function ask(system: string, history: Turn[], prompt: string, onText: (t: string) => void): Promise<string> {
-  const { ai, lib } = await setup();
-  const contents = [...history, { role: 'user' as const, text: prompt }].map((t) => ({ role: t.role, parts: [{ type: 'text' as const, text: t.text }] }));
-  const run = async (name: string) => {
-    const model = lib.getGenerativeModel(ai, { model: name, systemInstruction: system });
-    const { stream } = await model.generateContentStream({ contents });
-    let text = '';
-    for await (const chunk of stream) { text += chunk.text(); onText(text); }
-    if (!text) throw new Error('Gemini no devolvió respuesta. Prueba a preguntarlo de otra forma.');
-    return text;
-  };
+async function firstThatWorks<T>(run: (model: string) => Promise<T>): Promise<T> {
   let failure: unknown;
   for (const name of MODELS) {
     try { return await run(name); } catch (e) { failure = e; }
   }
   throw explain(failure);
+}
+
+/** Lo que puede proponer añadir; la app pide confirmación antes de hacerlo. */
+const tools = ({ Schema }: typeof import('firebase/ai')) => [{ functionDeclarations: [
+  { name: 'add_task', description: 'Propone añadir una tarea a la agenda.', parameters: Schema.object({ properties: {
+    text: Schema.string(), group: Schema.enumString({ enum: ['hoy', 'semana', 'pendiente'] }) } }) },
+  { name: 'add_event', description: 'Propone un evento con hora en el calendario.', parameters: Schema.object({ properties: {
+    title: Schema.string(), date: Schema.string({ description: 'AAAA-MM-DD' }), start: Schema.string({ description: 'HH:MM' }), end: Schema.string({ description: 'HH:MM' }) },
+    optionalProperties: ['end'] }) },
+] }];
+
+/** Una respuesta completa en JSON (para el entrenador de examen). */
+export async function askJson(system: string, prompt: string): Promise<string> {
+  const { ai, lib } = await setup();
+  return firstThatWorks(async (name) => {
+    const model = lib.getGenerativeModel(ai, { model: name, systemInstruction: system, generationConfig: { responseMimeType: 'application/json' } });
+    return (await model.generateContent(prompt)).response.text();
+  });
+}
+
+/** Responde en directo: llama a `onText` con el texto acumulado. Si un modelo falla o se agota, prueba con el siguiente. */
+export async function ask(system: string, history: Turn[], prompt: string, onText: (t: string) => void): Promise<{ text: string; actions: Action[] }> {
+  const { ai, lib } = await setup();
+  const contents = [...history, { role: 'user' as const, text: prompt }].map((t) => ({ role: t.role, parts: [{ type: 'text' as const, text: t.text }] }));
+  return firstThatWorks(async (name) => {
+    const model = lib.getGenerativeModel(ai, { model: name, systemInstruction: system, tools: tools(lib) });
+    const { stream } = await model.generateContentStream({ contents });
+    let text = '';
+    const actions: Action[] = [];
+    for await (const chunk of stream) {
+      text += chunk.text(); onText(text);
+      for (const c of chunk.functionCalls() ?? []) { const x = toAction(c.name, c.args); if (x) actions.push(x); }
+    }
+    if (!text && !actions.length) throw new Error('Gemini no devolvió respuesta. Prueba a preguntarlo de otra forma.');
+    return { text, actions };
+  });
 }
 
 /** Traduce los errores habituales a qué hay que hacer. */

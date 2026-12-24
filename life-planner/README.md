@@ -66,12 +66,25 @@ Tarjeta en «Hoy» (abierta domingo y lunes). Las prioridades salen del evento d
 
 Botón ✦ de la barra superior. Responde sobre el panel (tareas, calendario, exámenes, entrenos, capital solo en
 totales, proyectos, viajes, lectura y metas) y sobre los PDF de apuntes, citando archivo y página. Se le puede hablar
-y puede leer las respuestas. Solo lee: no cambia nada.
+y puede leer las respuestas. Puede **proponer** tareas y eventos; no se crea nada hasta pulsar «Añadir», y no cambia
+ni borra.
+
+- **Resumen de hoy en voz alta:** tiempo, eventos que quedan, tareas de hoy y próximo examen. No usa la IA.
+- **Entrenar:** 5 preguntas tipo test por cada llamada a Gemini. Lo fallado vuelve a los 1, 3 y 7 días.
 
 - Los PDF se importan en la pestaña «Apuntes» del asistente y se guardan **en ese dispositivo** (IndexedDB); no entran
   en la copia de seguridad ni se sincronizan. Deben tener texto seleccionable y, mejor, llamarse `AA - Tema 3.pdf`.
 - A Gemini viajan la pregunta, las últimas respuestas, el resumen del panel y los fragmentos encontrados.
 - Gratis en el plan Spark, con un límite diario de preguntas. No vincules una cuenta de facturación.
+
+### Apuntes desde Drive (una sola vez)
+
+1. En Google Cloud, en el proyecto del ID de cliente de `VITE_GOOGLE_CLIENT_ID`, activar la **Google Drive API**.
+2. En la pestaña «Apuntes», pegar el enlace de la carpeta y pulsar «Sincronizar». Google pedirá permiso de **solo
+   lectura**; como la app no está verificada, puede avisar (*Avanzado → Continuar*).
+
+Importa PDF, Documentos y Presentaciones de Google (también de subcarpetas); PowerPoint y Word no. Cada dispositivo
+sincroniza sus propios archivos.
 
 ### Activación (una sola vez, proyecto `trazapp-103`)
 

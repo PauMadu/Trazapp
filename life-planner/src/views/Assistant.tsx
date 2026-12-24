@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, FileUp, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, CalendarPlus, Check, FileUp, FolderSync, ListPlus, Sunrise, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { Segmented, SlideOver } from '../components/ui';
+import type { Action } from '../lib/actions';
+import { briefing } from '../lib/briefing';
 import { guessSubject, search, type Chunk } from '../lib/apuntes';
 import { buildPrompt, citation, needs, panelSummary, SYSTEM, type Mode, type Panel } from '../lib/assistant';
 import { addDays, dayKey, fromKey } from '../lib/dates';
-import { readPersisted, usePersisted } from '../lib/store';
+import { useSettings } from '../lib/settings';
+import { readPersisted, uid, usePersisted } from '../lib/store';
+import type { Task } from '../lib/tasks';
 import { EXAMS, SUBJECTS, type Subject } from '../lib/study';
 import { ask, type Turn } from '../services/ai';
 import { listDocs, readPdf, removeDoc, saveDoc, type Doc } from '../services/apuntes';
-import { googleCalendar, googleConnected } from '../services/calendar';
+import { connectGoogle, googleCalendar, googleConnected } from '../services/calendar';
 import { onCloud, type CloudState } from '../services/cloud';
+import { syncDrive } from '../services/drive';
+import { describeWeather, fetchWeather } from '../services/weather';
+import { Quiz } from './Quiz';
 
-type Msg = Turn & { sources?: Chunk[]; error?: boolean };
+type Msg = Turn & { sources?: Chunk[]; error?: boolean; actions?: Action[] };
 
 // Dictado del navegador (Chrome). No está en los tipos de TypeScript.
 type Recognition = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -47,7 +54,8 @@ const EXAMPLES = ['¿Qué tengo pendiente hoy?', '¿Cómo va mi semana?', 'Expl�
 
 export default function Assistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [cloud, setCloud] = useState<CloudState>({ status: 'off' });
-  const [view, setView] = useState<'chat' | 'apuntes'>('chat');
+  const [view, setView] = useState<'chat' | 'test' | 'apuntes'>('chat');
+  const [settings] = useSettings();
   const [mode, setMode] = usePersisted<Mode>('ai-mode', 'auto');
   const [aloud, setAloud] = usePersisted('ai-aloud', false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -80,16 +88,28 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
     setMsgs((all) => [...all, { role: 'user', text: q }, { role: 'model', text: '' }]);
     try {
       const panel = want.panel ? panelSummary(await readPanel()) : null;
-      const answer = await ask(SYSTEM, history, buildPrompt(q, panel, hits), (text) => reply({ role: 'model', text }));
+      const { text, actions } = await ask(SYSTEM, history, buildPrompt(q, panel, hits), (t) => reply({ role: 'model', text: t }));
+      const answer = text || 'Revisa y confirma:';
       const cited = hits?.filter((_, i) => answer.includes(`[${i + 1}]`));
       // Se conserva la numeración: la fuente [n] es la n-ésima
-      reply({ role: 'model', text: answer, sources: cited?.length ? hits! : undefined });
+      reply({ role: 'model', text: answer, sources: cited?.length ? hits! : undefined, actions });
       if (aloud) speak(answer);
     } catch (e) {
       reply({ role: 'model', text: (e as Error).message, error: true });
     } finally {
       setBusy(false);
     }
+  };
+
+  const today = async () => {
+    if (busy) return;
+    setBusy(true); setNote('');
+    speechSynthesis?.cancel();
+    const [panel, w] = await Promise.all([readPanel(), fetchWeather(settings.lat, settings.lon).catch(() => null)]);
+    const text = briefing(panel, settings.name, w && { ...w, text: describeWeather(w.code).text });
+    setMsgs((all) => [...all, { role: 'user', text: 'Resumen de hoy' }, { role: 'model', text }]);
+    speak(text);
+    setBusy(false);
   };
 
   const listen = () => {
@@ -112,13 +132,14 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
   return (
     <SlideOver open={open} onClose={onClose} title="Asistente" closeLabel="Cerrar" subtitle={docs.length ? `${docs.length} ${docs.length === 1 ? 'archivo de apuntes' : 'archivos de apuntes'} en este dispositivo` : 'Sin apuntes cargados en este dispositivo'}>
       <div className="flex min-h-full flex-col gap-6">
-        <Segmented label="Vista del asistente" value={view} onChange={setView} options={[{ value: 'chat', label: 'Conversación' }, { value: 'apuntes', label: 'Apuntes' }]} />
+        <Segmented label="Vista del asistente" value={view} onChange={setView} options={[{ value: 'chat', label: 'Conversación' }, { value: 'test', label: 'Entrenar' }, { value: 'apuntes', label: 'Apuntes' }]} />
 
         {view === 'apuntes' ? <Library docs={docs} setDocs={setDocs} /> : !signedIn ? (
           <p className="card text-sm text-muted">Para usar el asistente, entra con tu cuenta de Google en Ajustes → Sincronizar dispositivos.</p>
         ) : (
-          <>
+          view === 'test' ? <Quiz docs={docs} /> : <>
             <div className="flex flex-1 flex-col gap-4" aria-live="polite">
+              <button className="btn-ghost self-start" disabled={busy} onClick={today}><Sunrise size={18} aria-hidden /> Resumen de hoy en voz alta</button>
               {!msgs.length && (
                 <div>
                   <p className="font-display text-3xl">¿En qué te ayudo?</p>
@@ -137,6 +158,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
                       {m.sources.map((s, n) => m.text.includes(`[${n + 1}]`) && <li key={n}>[{n + 1}] {citation(s)}</li>)}
                     </ul>
                   )}
+                  {m.actions?.map((a, n) => <Proposal key={n} action={a} />)}
                 </div>
               ))}
               <div ref={end} />
@@ -167,10 +189,59 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
   );
 }
 
+// Fuera del componente: al cambiar de pestaña no debe volver a ofrecer lo ya añadido
+const resolved = new WeakMap<Action, 'done' | 'no'>();
+
+function Proposal({ action }: { action: Action }) {
+  const [, setTasks] = usePersisted<Task[]>('tasks', []);
+  const [state, setState] = useState<'ask' | 'busy' | 'done' | 'no'>(resolved.get(action) ?? 'ask');
+  const [error, setError] = useState('');
+  const label = action.kind === 'task'
+    ? `Tarea (${action.group}): ${action.text}`
+    : `Evento: ${action.title}, ${new Date(action.start).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+
+  const add = async () => {
+    setState('busy'); setError('');
+    try {
+      if (action.kind === 'task') setTasks((t) => [...t, { id: uid(), text: action.text, group: action.group, done: false }]);
+      else {
+        if (!googleConnected()) await connectGoogle();
+        await googleCalendar.create({ title: action.title, start: action.start, end: action.end });
+      }
+      resolved.set(action, 'done'); setState('done');
+    } catch (e) { setError((e as Error).message); setState('ask'); }
+  };
+
+  return (
+    <div className="card mt-3">
+      <p className="flex items-center gap-2 font-medium">{action.kind === 'task' ? <ListPlus size={18} aria-hidden /> : <CalendarPlus size={18} aria-hidden />} {label}</p>
+      {state === 'done' ? <p role="status" className="mt-2 flex items-center gap-1 text-sm text-accent-ink"><Check size={16} aria-hidden /> Añadido</p>
+        : state === 'no' ? <p role="status" className="mt-2 text-sm text-muted">Descartado</p> : (
+          <div className="mt-3 flex gap-2">
+            <button className="btn-primary" disabled={state === 'busy'} onClick={add}>Añadir</button>
+            <button className="btn-ghost" disabled={state === 'busy'} onClick={() => { resolved.set(action, 'no'); setState('no'); }}>Descartar</button>
+          </div>
+        )}
+      {error && <p role="status" className="mt-2 text-sm text-down">{error}</p>}
+    </div>
+  );
+}
+
 function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }) {
   const [status, setStatus] = useState('');
   const [working, setWorking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [folder, setFolder] = usePersisted('drive-folder', '');
+
+  const sync = async () => {
+    setWorking(true);
+    try {
+      const result = await syncDrive(folder, setStatus);
+      setStatus(result);
+    } catch (e) { setStatus((e as Error).message); }
+    setDocs(await listDocs().catch(() => docs));
+    setWorking(false);
+  };
 
   const add = async (files: File[]) => {
     setWorking(true);
@@ -187,9 +258,13 @@ function Library({ docs, setDocs }: { docs: Doc[]; setDocs: (d: Doc[]) => void }
   return (
     <section className="space-y-4">
       <p className="text-sm text-muted">Añade tus PDF con texto seleccionable. Se quedan en este dispositivo; a Gemini solo viajan los fragmentos que responden a tu pregunta.</p>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); sync(); }}>
+        <input aria-label="Enlace de la carpeta de Drive" className="field min-w-0 flex-1" placeholder="Enlace de tu carpeta" value={folder} onChange={(e) => setFolder(e.target.value)} />
+        <button type="submit" className="btn-primary" disabled={working || !folder.trim()}><FolderSync size={18} aria-hidden /> Sincronizar</button>
+      </form>
       <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="sr-only" aria-label="Archivos PDF de apuntes"
         onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) add(f); }} />
-      <button className="btn-primary" disabled={working} onClick={() => input.current?.click()}><FileUp size={18} aria-hidden /> Añadir PDF</button>
+      <button className="btn-ghost" disabled={working} onClick={() => input.current?.click()}><FileUp size={18} aria-hidden /> Añadir PDF a mano</button>
       {status && <p role="status" className="text-sm font-medium text-accent-ink">{status}</p>}
       {!docs.length ? <p className="card text-sm text-muted"><BookOpen size={18} aria-hidden className="mb-2" />Todavía no hay apuntes.</p> : (
         <ul>
