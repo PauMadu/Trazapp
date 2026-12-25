@@ -13,9 +13,12 @@ lip_h  = 6;           // pestaña delantera (no llega a tapar la pantalla)
 lip_t  = 4;
 rest   = 90;          // largo del respaldo
 back_t = 6;
+wall   = 7;          // grosor del marco (vaciado por los lados)
+corner = 14;         // redondeo de las esquinas superiores, visto de frente
+$fn    = 64;
 depth  = 95;          // fondo de la base
 gap    = 30;          // hueco central para el cable
-tunnel = 14;          // alto del paso del cable hacia atrás
+tunnel = 10;          // alto del paso del cable hacia atrás
 
 u = [sin(a), cos(a)];            // "arriba" a lo largo de la tablet
 n = [cos(a), -sin(a)];           // hacia atrás, perpendicular a la tablet
@@ -24,11 +27,21 @@ B = P - lip_t * n;
 Q = P + (t + tol) * n;
 R = Q + rest * u;
 
-module profile() polygon([[0, 0], B, B + lip_h * u, P + lip_h * u, P, Q, R, R + back_t * n, [depth, 8], [depth, 0]]);
+module outline() polygon([[0, 0], B, B + lip_h * u, P + lip_h * u, P, Q, R, R + back_t * n, [depth, 8], [depth, 0]]);
+// canto redondeado y ventana triangular (el vértice hacia arriba se imprime sin soportes)
+module profile() difference() {
+  offset(r = 1.5) offset(delta = -1.5) outline();
+  offset(r = 4) offset(delta = -(wall + 4)) outline();
+}
 module prism(w) rotate([90, 0, 90]) linear_extrude(w) profile();
+// silueta de frente: rectángulo con las esquinas de arriba redondeadas
+module front_mask() translate([0, depth + 5, 0]) rotate([90, 0, 0]) linear_extrude(depth + 10) hull() {
+  square([width, 1]);
+  for (x = [corner, width - corner]) translate([x, R.y + back_t / 2 - corner]) circle(corner);
+}
 
 module stand() difference() {
-  prism(width);
+  intersection() { prism(width); front_mask(); }
   translate([(width - gap) / 2, -1, -1]) cube([gap, Q.x + 5, lift + lip_h + 8]);  // clavija
   translate([(width - gap) / 2, -1, -1]) cube([gap, depth + 2, tunnel + 1]);      // salida del cable
   // rebajes para cinta de doble cara o gomas adhesivas que lo fijan a la mesa
