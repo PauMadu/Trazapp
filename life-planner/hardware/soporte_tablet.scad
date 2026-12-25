@@ -43,9 +43,21 @@ module front_mask() translate([0, depth + 5, 0]) rotate([90, 0, 0]) linear_extru
 // los dos anillos del logo de Life Planner, grabados 0,8 mm en el frente
 module logo() translate([(width - gap) / 4, 0.8, lift / 2 + 1]) rotate([90, 0, 0]) linear_extrude(2)
   for (x = [-3.5, 3.5]) translate([x, 0]) difference() { circle(7.6); circle(6.4); }
+// monograma MP, calcado en píxeles de la imagen original y escalado a 20 mm de ancho
+module arc_pts(r) polygon([[513, 357 - r], for (i = [-90 : 5 : 90]) [584 + r * cos(i), 357 + r * sin(i)], [513, 357 + r]]);
+module mp() translate([width - (width - gap) / 4, 0.8, lift / 2 + 1]) rotate([90, 0, 0]) linear_extrude(2)
+  scale([20 / 488, -20 / 488]) translate([-452, -432]) difference() {
+    union() {
+      polygon([[208, 619], [208, 245], [254, 245], [362, 387], [470, 245], [520, 245], [513, 469], [513, 619],
+               [466, 619], [466, 328], [362, 462], [257, 326], [257, 619]]);
+      arc_pts(112);
+    }
+    arc_pts(65.5);
+  }
 module stand() difference() {
   intersection() { prism(width); front_mask(); }
   logo();
+  mp();
   translate([(width - gap) / 2, -1, -1]) cube([gap, Q.x + 5, lift + lip_h + 8]);  // clavija
   translate([(width - gap) / 2, -1, -1]) cube([gap, depth + 2, tunnel + 1]);      // salida del cable
   // rebajes para cinta de doble cara o gomas adhesivas que lo fijan a la mesa
