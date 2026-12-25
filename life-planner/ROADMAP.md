@@ -4,10 +4,9 @@
 
 **Garmin (hecho).** Ver «Reloj Garmin» en el README.
 
-**Tablet (Lenovo de ~11", al recibirla).** Restablecer de fábrica, instalar como PWA, pantalla encendida y app fijada.
-Añadir Wake Lock y modo panel. Pedir a Pau medidas exactas y posición del USB-C antes de rediseñar el soporte:
-`hardware/soporte_tablet.scad` es un borrador que tapa el puerto y no tiene cavidad para la tuerca M4.
-El soporte debe ser minimalista, ocupar poco, sujetar en vertical y horizontal y dejar cargar.
+**Tablet (Lenovo Tab M10 HD, TB-X306F, Android 10).** Restablecer, instalar como PWA, pantalla encendida y app fijada.
+Pendiente en la app: Wake Lock y modo panel. Soporte: `hardware/soporte_tablet.stl` (imprimir antes
+`soporte_prueba.stl` para comprobar el encaje); falta probarlo con la tablet real.
 
 **Asistente (hecho).** Gemini gratis, plan Spark, voz del navegador. Alexa, más adelante. Posibles mejoras: compartir
 los apuntes entre dispositivos (pide reglas de Firestore o Storage) y búsqueda por significado (embeddings).

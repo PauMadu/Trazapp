@@ -1,52 +1,43 @@
-// AVISO: no imprimir todavía. Con estos valores el borde inferior queda a 3 mm de la base y no cabe el cable USB-C.
-// Pendiente de las medidas reales de la tablet (ver ../ROADMAP.md).
-// Soporte minimalista para tablet 11" (borrador paramétrico). Unidades: mm.
-// Ejes: X = ancho, Y = profundidad (Y+ = hacia ti), Z = altura.
-// Mide tu tablet y ajusta w, h y t antes de imprimir.
-part    = "assembly";   // "assembly" | "base" | "holder"
-w       = 258;          // ancho en horizontal (en vertical: 170)
-h       = 170;          // alto en horizontal (en vertical: 258), solo para la vista fantasma
-t       = 7.5;          // grosor de la tablet
-tol     = 0.8;          // holgura
-th      = 12;           // inclinación hacia atrás (grados)
-y0      = 40;           // Y de la cara trasera en el borde inferior
-wedge_h = 80;           // altura del respaldo; por encima queda libre la cámara
-slot    = 4.5;          // ranura para tornillo M4
-front   = t + tol;
-pad_y   = y0 - 1;
-pad_d   = front + 3;
-slot_y  = pad_y + pad_d / 2;
+// Soporte de escritorio para Lenovo Tab M10 HD 2.ª gen. (TB-X306F). Unidades: mm.
+// Una sola pieza, sin tornillos ni soportes de impresión. Vale en vertical (USB-C abajo, por el hueco central)
+// y en horizontal (USB-C a un lado, botones hacia arriba).
+// Ejes: X = ancho, Y = fondo (Y+ = hacia atrás), Z = altura.
+part   = "soporte";   // "soporte" | "prueba" (rodaja de 8 mm para comprobar el encaje) | "montaje"
 
-function yb(z) = y0 - (z - 7) * tan(th);  // cara trasera de la tablet a la altura z
+t      = 8.25;        // grosor de la tablet (con funda, el de la funda)
+tol    = 1.2;         // holgura de la ranura
+a      = 15;          // inclinación hacia atrás (grados)
+width  = 90;          // ancho del soporte (la tablet mide 149 x 241)
+lift   = 35;          // altura del canto inferior: hueco para la clavija USB-C
+lip_h  = 6;           // pestaña delantera (no llega a tapar la pantalla)
+lip_t  = 4;
+rest   = 90;          // largo del respaldo
+back_t = 6;
+depth  = 95;          // fondo de la base
+gap    = 30;          // hueco central para el cable
+tunnel = 14;          // alto del paso del cable hacia atrás
 
-// Pinza de esquina: pie bajo la esquina inferior + pared lateral. Origen en la cara interior.
-module holder() {
-  difference() {
-    union() {
-      translate([-12, pad_y, 0]) cube([16, pad_d, 3]);
-      translate([0, yb(22) - 0.5, 3]) cube([4, pad_y + pad_d - (yb(22) - 0.5), 15]);
-    }
-    translate([-4, slot_y, -1]) cylinder(d = slot, h = 10);  // paso del tornillo M4 por la ranura
-  }
+u = [sin(a), cos(a)];            // "arriba" a lo largo de la tablet
+n = [cos(a), -sin(a)];           // hacia atrás, perpendicular a la tablet
+P = [lip_t * cos(a), lift];      // canto inferior delantero de la tablet
+B = P - lip_t * n;
+Q = P + (t + tol) * n;
+R = Q + rest * u;
+
+module profile() polygon([[0, 0], B, B + lip_h * u, P + lip_h * u, P, Q, R, R + back_t * n, [depth, 8], [depth, 0]]);
+module prism(w) rotate([90, 0, 90]) linear_extrude(w) profile();
+
+module stand() difference() {
+  prism(width);
+  translate([(width - gap) / 2, -1, -1]) cube([gap, Q.x + 5, lift + lip_h + 8]);  // clavija
+  translate([(width - gap) / 2, -1, -1]) cube([gap, depth + 2, tunnel + 1]);      // salida del cable
+  // rebajes para cinta de doble cara o gomas adhesivas que lo fijan a la mesa
+  for (x = [6, width - 24], y = [8, depth - 26]) translate([x, y, -1]) cube([18, 18, 1.6]);
 }
 
-module base() {
-  difference() {
-    translate([-150, 0, 0]) cube([300, 60, 4]);
-    translate([-135, slot_y - slot / 2, -1]) cube([270, slot, 6]);
-  }
-  // respaldo inclinado: solo toca la parte trasera de la tablet, deja libres los bordes
-  translate([-70, 0, 0]) rotate([90, 0, 90]) linear_extrude(140)
-    polygon([[0, 4], [yb(4), 4], [yb(wedge_h), wedge_h], [0, wedge_h]]);
+if (part == "soporte") stand();
+else if (part == "prueba") linear_extrude(8) profile();
+else {
+  stand();
+  %translate([(width - 149.4) / 2, P.x, P.y]) rotate([-a, 0, 0]) cube([149.4, t, 241.5]);
 }
-
-module assembly() {
-  base();
-  translate([w / 2 + 0.5, 0, 4]) holder();
-  translate([-(w / 2 + 0.5), 0, 4]) mirror([1, 0, 0]) holder();
-  %translate([0, y0, 7]) rotate([th, 0, 0]) translate([-w / 2, 0, 0]) cube([w, t, h]);
-}
-
-if (part == "base") base();
-else if (part == "holder") translate([12, -pad_y, 0]) holder();
-else if (part == "assembly") assembly();
