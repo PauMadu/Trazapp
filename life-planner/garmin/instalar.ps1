@@ -4,12 +4,20 @@ $dir = Join-Path $HOME '.life-planner-garmin'
 New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'sync.py'), (Join-Path $PSScriptRoot 'requirements.txt') $dir -Force
 
-$py = Get-Command py -ErrorAction SilentlyContinue
-if (-not $py) { Write-Host 'Falta Python 3.12 o superior: instalalo desde https://www.python.org/downloads/ y vuelve a ejecutar esto.'; exit 1 }
-& py -3 -c "import sys; sys.exit(sys.version_info < (3, 12))"
-if ($LASTEXITCODE) { Write-Host 'Tu Python es antiguo: hace falta 3.12 o superior.'; exit 1 }
+# Usa el Python que haya (3.12 o superior) y, si no hay, lo instala con winget
+$python = $null
+if (Get-Command py -ErrorAction SilentlyContinue) {
+  $found = & py -3 -c "import sys; print(sys.executable if sys.version_info >= (3, 12) else '')"
+  if ($found) { $python = $found }
+}
+if (-not $python) {
+  Write-Host 'Instalando Python 3.12 (puede tardar unos minutos)...'
+  winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+  $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+  if (-not (Test-Path $python)) { Write-Host 'No se ha podido instalar Python: descargalo de https://www.python.org/downloads/ y vuelve a ejecutar esto.'; exit 1 }
+}
 
-& py -3 -m venv (Join-Path $dir 'venv')
+& $python -m venv (Join-Path $dir 'venv')
 $venv = Join-Path $dir 'venv\Scripts'
 & "$venv\python.exe" -m pip install --quiet -r (Join-Path $dir 'requirements.txt')
 if ($LASTEXITCODE) { Write-Host 'No se han podido instalar las dependencias.'; exit 1 }

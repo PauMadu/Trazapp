@@ -106,7 +106,7 @@ Si algún paso pide una tarjeta o facturación, parar.
 
 Un programa en tu PC (`garmin/sync.py`, librería **no oficial** `garminconnect`) lee Garmin Connect y sube a tu
 documento de Firestore los últimos 90 días: sueño, FC en reposo, VFC, Body Battery, estrés, pasos, calorías, VO₂ máx
-y actividades. Se instala con doble clic en `garmin/instalar.bat` (Windows, Python 3.12 o superior) y se lanza al
+y actividades. Se instala con doble clic en `garmin/instalar.bat` (Windows; instala Python si falta) y se lanza al
 iniciar sesión y cada 3 horas.
 
 - En tu PC quedan, en `~/.life-planner-garmin/`, la clave de la app y la sesión de Garmin (no la contraseña). Nunca al

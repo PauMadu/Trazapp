@@ -38,7 +38,7 @@ export default function Garmin() {
         {data.error && <p role="status" className="text-sm text-down">{warning(data)}</p>}
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           <li>En Ajustes, entra con Google en «Sincronizar dispositivos».</li>
-          <li><a className="underline" href="https://github.com/PauMadu/Trazapp/archive/refs/heads/Pau-life-planner.zip">Descarga el proyecto</a> en tu PC, descomprímelo y abre la carpeta <code>life-planner/garmin</code>.</li>
+          <li><a className="underline" href="https://github.com/PauMadu/Trazapp/archive/refs/heads/Pau-life-planner.zip">Descarga el proyecto</a> en tu PC, descomprímelo (extraer todo) y abre la carpeta <code>life-planner/garmin</code>.</li>
           <li>En Ajustes, pulsa «Copiar clave para el PC».</li>
           <li>Haz doble clic en <code>instalar.bat</code> y sigue lo que pida.</li>
         </ol>
