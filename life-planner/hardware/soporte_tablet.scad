@@ -40,8 +40,12 @@ module front_mask() translate([0, depth + 5, 0]) rotate([90, 0, 0]) linear_extru
   for (x = [corner, width - corner]) translate([x, R.y + back_t / 2 - corner]) circle(corner);
 }
 
+// los dos anillos del logo de Life Planner, grabados 0,8 mm en el frente
+module logo() translate([(width - gap) / 4, 0.8, lift / 2 + 1]) rotate([90, 0, 0]) linear_extrude(2)
+  for (x = [-3.5, 3.5]) translate([x, 0]) difference() { circle(7.6); circle(6.4); }
 module stand() difference() {
   intersection() { prism(width); front_mask(); }
+  logo();
   translate([(width - gap) / 2, -1, -1]) cube([gap, Q.x + 5, lift + lip_h + 8]);  // clavija
   translate([(width - gap) / 2, -1, -1]) cube([gap, depth + 2, tunnel + 1]);      // salida del cable
   // rebajes para cinta de doble cara o gomas adhesivas que lo fijan a la mesa
