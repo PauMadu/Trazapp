@@ -1,6 +1,9 @@
 import json
+import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
+from unittest import mock
 
 import sync
 
@@ -35,6 +38,20 @@ class SyncTest(unittest.TestCase):
         entry = sync.write_body({"days": []}, 5)["fields"]["keys"]["mapValue"]["fields"]["garmin"]["mapValue"]["fields"]
         self.assertEqual(json.loads(entry["v"]["stringValue"]), {"days": []})
         self.assertEqual(entry["t"], {"integerValue": "5"})
+
+    def test_bad_key_is_not_saved(self):
+        def sign_in(key):
+            if key != "buena":
+                raise RuntimeError("400")
+            return "t", "u"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            key_file = Path(tmp) / "clave.txt"
+            key_file.write_text("mala", encoding="utf-8")
+            with mock.patch.object(sync, "KEY_FILE", key_file), mock.patch.object(sync, "sign_in", sign_in), \
+                    mock.patch.object(sync, "clipboard", side_effect=["otra", "buena"]), mock.patch("builtins.input"), mock.patch("builtins.print"):
+                self.assertEqual(sync.session(True), ("t", "u"))
+            self.assertEqual(key_file.read_text(encoding="utf-8"), "buena")
 
 
 if __name__ == "__main__":

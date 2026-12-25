@@ -10,6 +10,7 @@ todo se guarda en ~/.life-planner-garmin/.
 import json
 import logging
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -213,14 +214,37 @@ def fetch(api, old, today):
 
 # ---------------------------------------------------------------- Programa
 
-def run(interactive):
-    if interactive and not KEY_FILE.exists():
-        print("En la web: Ajustes > Reloj Garmin > «Copiar clave para el PC».")
-        KEY_FILE.write_text(getpass("Pega aquí la clave y pulsa Intro (no se ve): ").strip(), encoding="utf-8")
+def clipboard():
+    cmd = ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"]
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def session(interactive):
+    """Entra con la clave guardada; al configurar, la lee del portapapeles y solo la guarda si funciona."""
+    if KEY_FILE.exists():
+        try:
+            return sign_in(KEY_FILE.read_text(encoding="utf-8").strip())
+        except RuntimeError:
+            if not interactive:
+                raise
+    if not interactive:
+        raise RuntimeError("Falta la clave: vuelve a ejecutar instalar.bat.")
+    for _ in range(3):
+        input("En la web pulsa Ajustes > Reloj Garmin > «Copiar clave para el PC» y después pulsa Intro aquí: ")
+        key = clipboard()
+        try:
+            result = sign_in(key)
+        except RuntimeError:
+            print("Lo copiado no es una clave válida. Cópiala otra vez, sin copiar nada después.")
+            continue
+        KEY_FILE.write_text(key, encoding="utf-8")
         os.chmod(KEY_FILE, 0o600)
-    if not KEY_FILE.exists():
-        raise RuntimeError("Falta la clave: ejecuta «python sync.py --configurar».")
-    token, uid = sign_in(KEY_FILE.read_text(encoding="utf-8").strip())
+        return result
+    raise RuntimeError("No se ha podido leer una clave válida.")
+
+
+def run(interactive):
+    token, uid = session(interactive)
     old = read_remote(token, uid)
     stamp = datetime.now(timezone.utc).isoformat()
     try:
