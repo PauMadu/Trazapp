@@ -12,7 +12,13 @@ if (Get-Command py -ErrorAction SilentlyContinue) {
 }
 if (-not $python) {
   Write-Host 'Instalando Python 3.12 (puede tardar unos minutos)...'
-  winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+  # Instalador oficial de python.org (no todos los Windows traen winget)
+  $setup = Join-Path $env:TEMP 'python-setup.exe'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $ProgressPreference = 'SilentlyContinue'
+  Invoke-WebRequest 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $setup -UseBasicParsing
+  if ((Get-AuthenticodeSignature $setup).Status -ne 'Valid') { Write-Host 'La descarga de Python no tiene una firma valida: no se instala.'; exit 1 }
+  Start-Process $setup -ArgumentList '/quiet', 'InstallAllUsers=0', 'Include_launcher=0' -Wait
   $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
   if (-not (Test-Path $python)) { Write-Host 'No se ha podido instalar Python: descargalo de https://www.python.org/downloads/ y vuelve a ejecutar esto.'; exit 1 }
 }
