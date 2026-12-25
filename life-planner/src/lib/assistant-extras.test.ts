@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { toAction } from './actions.ts';
 import type { Panel } from './assistant.ts';
 import { briefing } from './briefing.ts';
-import { byTopic, dueFails, parseBank, parseQuiz, review, shuffled, type Fail } from './quiz.ts';
+import { byTopic, dueFails, parseBank, parseQuiz, review, shuffled, withoutSlides, type Fail } from './quiz.ts';
 
 test('el test de la IA se valida y conserva la fuente', () => {
   const ok = { q: '¿Qué es Kafka?', options: ['a', 'b', 'c', 'd'], answer: 1, why: 'x', source: 2 };
@@ -56,4 +56,11 @@ test('el banco propio se valida, barajar no cambia la correcta y la nota va por 
   assert.deepEqual(parseBank('{}'), []);
   const two = [bank[0], { ...bank[0], topic: 'T2' }];
   assert.deepEqual(byTopic(two, [0, 1]), [['T2', 0, 1], ['T1', 1, 1]]);
+});
+
+test('las diapositivas solo entran al examen si no hay otra cosa', () => {
+  const slides = { name: 'HCI/Diapositivas/Part-A/01.pdf' };
+  const notes = { name: 'HCI/Apuntes A' };
+  assert.deepEqual(withoutSlides([slides, notes]), [notes]);
+  assert.deepEqual(withoutSlides([slides]), [slides]);
 });

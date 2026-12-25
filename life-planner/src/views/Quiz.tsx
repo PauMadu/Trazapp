@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { GraduationCap, RotateCcw } from 'lucide-react';
 import { Segmented } from '../components/ui';
 import { citation } from '../lib/assistant';
-import { byTopic, dueFails, parseQuiz, review, sample, shuffled, type Fail, type Question } from '../lib/quiz';
+import { byTopic, dueFails, parseQuiz, review, sample, shuffled, withoutSlides, type Fail, type Question } from '../lib/quiz';
 import { usePersisted } from '../lib/store';
 import { SUBJECTS } from '../lib/study';
 import { askJson } from '../services/ai';
@@ -39,7 +39,8 @@ export function Quiz({ docs }: { docs: Doc[] }) {
   ];
   const current = subjects.includes(subject) ? subject : subjects[0] ?? '';
   const inBank = bank.filter((q) => q.subject === current);
-  const files = notes.filter((d) => d.subject === current);
+  const all = notes.filter((d) => d.subject === current);
+  const files = withoutSlides(all);
   const from = !inBank.length ? 'ai' : !files.length ? 'bank' : origin;
   const topics = from === 'bank'
     ? [...new Set(inBank.map((q) => q.topic))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).map((t) => ({ id: t, name: t, n: inBank.filter((q) => q.topic === t).length }))
@@ -178,6 +179,7 @@ export function Quiz({ docs }: { docs: Doc[] }) {
               </div>
             ))}
           </fieldset>
+          {from === 'ai' && files.length < all.length && <p className="text-sm text-muted">Las diapositivas no entran en el examen: repiten los apuntes. El chat sí las consulta.</p>}
           <label className="flex flex-wrap items-center gap-2 text-sm">Número de preguntas
             <select className="field !w-auto" value={count} onChange={(e) => setCount(Number(e.target.value))}>
               {[5, 10, 20, ...(from === 'bank' ? [40, 100] : [])].map((n) => <option key={n}>{n}</option>)}

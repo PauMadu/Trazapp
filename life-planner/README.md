@@ -71,7 +71,8 @@ ni borra.
 
 - **Resumen de hoy en voz alta:** tiempo, eventos que quedan, tareas de hoy y próximo examen. No usa la IA.
 - **Examinarse:** eliges asignatura, temas y número de preguntas; nota por temas y repetición de falladas. Lo fallado
-  vuelve a los 1, 3 y 7 días. Las preguntas las escribe Gemini desde los PDF marcados (una llamada por examen) o salen
+  vuelve a los 1, 3 y 7 días. Las preguntas las escribe Gemini desde los apuntes marcados (una llamada por examen; las
+  carpetas «Diapositivas» no entran si la asignatura tiene otra cosa) o salen
   de un banco propio: un archivo `*.preguntas.json` (`{"preguntas":[{subject, topic, q, options, why}]}`, la primera
   opción es la correcta), importado a mano o desde la carpeta de Drive. El banco **no va en el repositorio**.
 

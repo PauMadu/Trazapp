@@ -65,3 +65,9 @@ export function sample<T>(list: T[], n: number): T[] {
   const pool = [...list];
   return Array.from({ length: Math.min(n, pool.length) }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
 }
+
+/** Las diapositivas repiten los apuntes: no entran al examen, salvo que sea lo único que hay. */
+export function withoutSlides<T extends { name: string }>(files: T[]): T[] {
+  const notes = files.filter((f) => !/(^|\/)diapositivas\//i.test(f.name));
+  return notes.length ? notes : files;
+}
