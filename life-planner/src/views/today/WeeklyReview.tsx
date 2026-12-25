@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, BookOpen, CalendarCheck, Check, Copy, Dumbbell, Gem, Minus, Smile, Timer } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, BookOpen, CalendarCheck, Check, Copy, Dumbbell, Flame, Footprints, Gem, Minus, Moon, Smile, Timer } from 'lucide-react';
 import { addDays, dayKey, fmtEuro, fromKey } from '../../lib/dates';
 import { usePersisted } from '../../lib/store';
 import { weeklyReview, type Stat } from '../../lib/review';
 import { googleCalendar, googleConnected } from '../../services/calendar';
 import { Fold, useSeen } from '../../components/ui';
-import type { GymSession } from '../../data/sample';
+import type { GarminData } from '../../lib/garmin';
+import { useWorkouts } from '../../lib/useWorkouts';
 
 /** Título del evento de día completo que escribe la tarea «Planificación semanal» de Claude. */
 const PLAN_TITLE = 'Plan de la semana';
@@ -14,13 +15,14 @@ const num = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 
 const short = (k: string) => fromKey(k).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
 export default function WeeklyReview() {
-  const [sessions] = usePersisted<GymSession[]>('gym', []);
+  const { sessions } = useWorkouts();
+  const [watch] = usePersisted<GarminData>('garmin', {});
   const [reading] = usePersisted<Record<string, number>>('reading-log', {});
   const [focus] = usePersisted<Record<string, number>>('garden', {});
   const [moods] = usePersisted<Record<string, { m: number }>>('moods', {});
   const [snaps] = usePersisted<{ date: string; total: number }[]>('net-worth', []);
   const [copied, setCopied] = useState('');
-  const r = weeklyReview({ sessions, reading, focus, moods, snaps }, new Date());
+  const r = weeklyReview({ sessions, reading, focus, moods, snaps, health: watch.days }, new Date());
   const day = new Date().getDay();
 
   const tiles = [
@@ -29,6 +31,11 @@ export default function WeeklyReview() {
     { label: 'Foco', icon: <Timer size={16} />, s: r.focus, fmt: (n: number) => `${num(n)} ses.` },
     { label: 'Ánimo', icon: <Smile size={16} />, s: r.mood, fmt: (n: number) => `${num(n)} / 5` },
     { label: 'Capital', icon: <Gem size={16} />, s: r.capital, fmt: (n: number) => `${n > 0 ? '+' : ''}${fmtEuro(Math.round(n * 100) / 100)}`, note: 'cambio en la semana' },
+    ...(r.health ? [
+      { label: 'Sueño', icon: <Moon size={16} />, s: r.health.sleep, fmt: (n: number) => `${num(n)} h`, note: 'media por noche' },
+      { label: 'Intensidad', icon: <Flame size={16} />, s: r.health.intensity, fmt: (n: number) => `${num(n)} min`, note: 'objetivo: 150 a la semana' },
+      { label: 'Pasos', icon: <Footprints size={16} />, s: r.health.steps, fmt: (n: number) => num(Math.round(n)), note: 'media diaria' },
+    ] : []),
   ];
   const comparable = tiles.filter((t) => t.s.cur !== null && t.s.prev !== null);
   const better = comparable.filter((t) => t.s.cur! > t.s.prev!).length;
@@ -50,7 +57,7 @@ export default function WeeklyReview() {
   return (
     <Fold icon={<CalendarCheck size={18} />} title="Repaso semanal" summary={<span className="max-sm:hidden">{range}</span>} defaultOpen={day === 0 || day === 1}>
       <p className="mb-4 font-display text-3xl leading-tight">{headline}</p>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <ul className={`grid grid-cols-2 gap-3 ${r.health ? 'lg:grid-cols-4' : 'lg:grid-cols-5'}`}>
         {tiles.map((t) => <Tile key={t.label} {...t} />)}
       </ul>
       <p className="mt-2 text-xs text-muted">{r.closed ? 'Semana cerrada' : 'Lo que va de semana'} frente a los mismos días de la anterior. En las barras: color = esta, gris = la anterior.</p>
@@ -71,7 +78,7 @@ function Tile({ label, icon, s, fmt, note }: { label: string; icon: ReactNode; s
   const max = Math.max(1, ...s.daily, ...s.prevDaily);
   const h = (v: number) => ({ height: seen ? `${(v / max) * 100}%` : '0%' });
   return (
-    <li ref={ref} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line p-4 last:max-lg:col-span-2">
+    <li ref={ref} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line p-4 odd:last:max-lg:col-span-2">
       <p className="flex items-center gap-2 text-sm text-muted"><span aria-hidden>{icon}</span>{label}</p>
       <p className="truncate text-2xl font-light tabular-nums" aria-label={s.cur === null ? 'Sin datos' : fmt(s.cur)}>{s.cur === null ? '—' : fmt(value)}</p>
       <p className={`flex items-center gap-1 text-sm tabular-nums ${!diff ? 'text-muted' : diff > 0 ? 'text-up' : 'text-down'}`}>

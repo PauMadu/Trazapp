@@ -31,6 +31,11 @@ class SyncTest(unittest.TestCase):
         merged = sync.merge_days([{"date": "2027-01-09", "steps": 5, "hrv": 60}], [{"date": "2027-01-09", "steps": 9}])
         self.assertEqual(merged, [{"date": "2027-01-09", "steps": 9, "hrv": 60}])
 
+    def test_activities_accumulate(self):
+        old = [{"id": "1", "date": "2027-01-01"}, {"id": "0", "date": "2026-01-01"}]
+        new = [{"id": "1", "date": "2027-01-01", "km": 5}, {"id": "2", "date": "2027-01-05"}]
+        self.assertEqual(sync.merge_activities(old, new, date(2027, 1, 10)), [new[1], new[0]])
+
     def test_current_values_and_write_format(self):
         now = sync.now_of([{"bodyBatteryValuesArray": [[0, 40], [1, None], [2, 55]]}],
                           {"heartRateValues": [[0, 60], [60000, 72], [120000, None]]})

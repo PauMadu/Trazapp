@@ -26,3 +26,11 @@ test('el lunes repasa la semana cerrada y el domingo apunta a su propio plan', (
   assert.equal(lunes.minutes.cur, 120);
   assert.equal(weeklyReview(data, new Date(2026, 11, 20)).planDay, '2026-12-20');
 });
+
+test('el repaso compara el sueño, la intensidad y los pasos del reloj', () => {
+  const none = { sessions: [], reading: {}, focus: {}, moods: {}, snaps: [] };
+  const health = [{ date: '2026-12-14', steps: 4000 }, { date: '2026-12-21', steps: 9000, intensityMin: 30, sleep: { hours: 8 } }];
+  const r = weeklyReview({ ...none, health }, new Date(2026, 11, 22));
+  assert.deepEqual([r.health?.steps.cur, r.health?.steps.prev, r.health?.sleep.cur, r.health?.sleep.prev, r.health?.intensity.cur], [9000, 4000, 8, null, 30]);
+  assert.equal(weeklyReview(none, new Date(2026, 11, 22)).health, null);
+});

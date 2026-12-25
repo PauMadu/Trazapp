@@ -64,4 +64,4 @@ export const sampleGoals: Goal[] = [
   },
 ];
 
-export type GymSession = { id: string; date: string; minutes: number; type: string; muscles: string[]; note?: string };
+export type GymSession = { id: string; date: string; minutes: number; type: string; muscles: string[]; note?: string; watch?: boolean };

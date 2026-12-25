@@ -6,6 +6,7 @@ export type ReviewData = {
   focus: Record<string, number>;
   moods: Record<string, { m: number }>;
   snaps: { date: string; total: number }[];
+  health?: { date: string; steps?: number; intensityMin?: number; sleep?: { hours: number } }[]; // reloj
 };
 export type Stat = { cur: number | null; prev: number | null; daily: number[]; prevDaily: number[] };
 
@@ -41,8 +42,15 @@ export function weeklyReview(d: ReviewData, today: Date) {
     return a === undefined || b === undefined ? null : Math.round((b - a) * 100) / 100;
   };
 
+  const watch = new Map((d.health ?? []).map((h) => [h.date, h]));
+
   return {
     start: cur[0],
+    health: watch.size ? {
+      sleep: stat((k) => watch.get(k)?.sleep?.hours ?? 0, average),
+      intensity: stat((k) => watch.get(k)?.intensityMin ?? 0),
+      steps: stat((k) => watch.get(k)?.steps ?? 0, average),
+    } : null,
     end: cur[days - 1],
     closed,
     /** Último domingo (hoy incluido): el día en que Claude escribe el plan de la semana. */

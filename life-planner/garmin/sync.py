@@ -113,6 +113,13 @@ def merge_days(old, new):
     return [by_date[k] for k in sorted(by_date)][-MAX_DAYS:]
 
 
+def merge_activities(old, new, today):
+    """Garmin solo se consulta por las últimas; aquí se acumulan las de los últimos 90 días."""
+    by_id = {a["id"]: a for a in [*old, *new]}
+    since = (today - timedelta(days=MAX_DAYS - 1)).isoformat()
+    return sorted((a for a in by_id.values() if a["date"] >= since), key=lambda a: (a["date"], a["id"]), reverse=True)
+
+
 def days_to_fetch(old, today):
     """Desde el último día guardado (se repite, porque estaría a medias) y como poco ayer."""
     if old:
@@ -202,13 +209,13 @@ def fetch(api, old, today):
                            get(api.get_hrv_data, d), get(api.get_max_metrics, d)))
         time.sleep(0.5)  # sin prisas: la API no es oficial
     iso = today.isoformat()
-    activities = get(api.get_activities, 0, 20)
+    activities = get(api.get_activities, 0, 50)
     if all(len(d) == 1 for d in days) and not activities:
         raise RuntimeError("Garmin no ha devuelto ningún dato.")
     return {
         "days": merge_days(old.get("days", []), days),
         "now": now_of(get(api.get_body_battery, iso), get(api.get_heart_rates, iso)),
-        "activities": [activity_of(a) for a in activities] if activities is not None else old.get("activities", []),
+        "activities": merge_activities(old.get("activities", []), [activity_of(a) for a in activities or []], today),
     }
 
 

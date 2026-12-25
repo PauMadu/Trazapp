@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Activity, Check, ChevronDown, Dumbbell, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
+import { useWorkouts } from '../lib/useWorkouts';
 import type { GymSession } from '../data/sample';
 import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
@@ -25,7 +26,7 @@ export default function Health() {
 
 // ------------------------------------------------------------------ Gimnasio
 function Gym() {
-  const [sessions, setSessions] = usePersisted<GymSession[]>('gym', []);
+  const { sessions, save, remove } = useWorkouts();
   const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
   const [sel, setSel] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -136,15 +137,16 @@ function Gym() {
                       <button onClick={() => setSel(sel === s.id ? null : s.id)} aria-pressed={sel === s.id}
                         className={`min-h-14 min-w-0 flex-1 rounded-lg px-2 py-2 text-left transition-colors ${sel === s.id ? 'bg-sunken' : 'hover:bg-sunken/60'}`}>
                         <p className="font-semibold">{s.type}{s.minutes > 0 && <> · <span className="tabular-nums">{s.minutes} min</span></>}
-                          {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}</p>
-                        <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || '—'}{s.note && ` · ${s.note}`}</p>
+                          {s.date > todayKey && <span className="chip ml-2 align-middle">Planificada</span>}
+                          {s.watch && <span className="chip ml-2 align-middle">Reloj</span>}</p>
+                        <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || (s.watch ? 'marca los músculos con el lápiz' : '—')}{s.note && ` · ${s.note}`}</p>
                       </button>
                       <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
                         setEditId(s.id);
                         setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: musclesOf(s), note: s.note ?? '' });
                         formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }}><Pencil size={18} /></button>
-                      <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { setSessions(sessions.filter((x) => x.id !== s.id)); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
+                      <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { remove(s.id); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
                     </li>
                     ))}
                   </ul>
@@ -161,7 +163,7 @@ function Gym() {
         <form className="space-y-4" onSubmit={(e) => {
           e.preventDefault();
           const next = { ...form, note: form.note.trim() || undefined };
-          setSessions(editId ? sessions.map((s) => (s.id === editId ? { ...s, ...next } : s)) : [...sessions, { id: uid(), ...next }]);
+          save({ id: editId ?? uid(), ...next });
           setEditId(null);
           setForm({ ...form, minutes: 0, muscles: [], note: '' });
         }}>

@@ -1,3 +1,4 @@
+import { withWatch } from '../lib/garmin';
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CalendarPlus, Check, FileUp, FolderSync, ListPlus, Sunrise, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { Segmented, SlideOver } from '../components/ui';
@@ -42,7 +43,7 @@ async function readPanel(): Promise<Panel> {
   return {
     events,
     tasks: readPersisted('tasks', []), projects: readPersisted('projects', []), trips: readPersisted('trips', []),
-    gym: readPersisted('gym', []), days: readPersisted('day-logs', {}), accounts: readPersisted('accounts', []),
+    gym: withWatch(readPersisted('gym', []), readPersisted('garmin', {}), readPersisted('gym-hidden', [])), days: readPersisted('day-logs', {}), accounts: readPersisted('accounts', []),
     snaps: readPersisted('net-worth', []), jars: readPersisted('jars', []),
     exams: { ...EXAMS, ...readPersisted('study-exams', {}) },
     books: readPersisted('books', []), reading: readPersisted('reading-log', {}),

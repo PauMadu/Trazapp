@@ -4,6 +4,7 @@ import { FocusTimer } from './today/FocusTimer';
 import { MoodPixels } from './today/MoodPixels';
 import { HabitsCard, QuickLog } from './today/QuickLog';
 import { Reading } from './today/Reading';
+import { Readiness } from './today/Readiness';
 import { WaterBottle } from './today/WaterBottle';
 import WeeklyReview from './today/WeeklyReview';
 
@@ -14,6 +15,7 @@ export default function Today() {
   return (
     <div className="space-y-4">
       {studyActive() ? <Suspense fallback={null}><StudyMode /></Suspense> : examsActive() && <Suspense fallback={null}><ExamCountdown /></Suspense>}
+      <Readiness />
       <QuickLog />
       <WeeklyReview />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

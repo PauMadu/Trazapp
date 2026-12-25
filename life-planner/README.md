@@ -114,3 +114,10 @@ iniciar sesión y cada 3 horas.
 - La clave da acceso a tu cuenta del Life Planner. Si se filtra, cambia la contraseña de Google (la invalida).
 - Al no ser oficial, Garmin puede romperla: la app avisa y muestra la última sincronización. Registro: `sync.log`.
 - Para quitarlo: borra la tarea «Life Planner - Garmin» del Programador de tareas y la carpeta.
+
+Con esos datos la app además:
+
+- **Entrenos automáticos:** las actividades del reloj aparecen en «Gimnasio y entreno» (marcadas «Reloj») y cuentan para
+  la racha, los músculos y el repaso. Si ya apuntaste a mano una del mismo tipo ese día, no se duplica. Caminar no cuenta.
+- **Semáforo del día** (en «Hoy»): sueño, VFC y pulso en reposo frente a tus 28 días anteriores. Orientativo.
+- **Repaso semanal:** sueño, minutos de intensidad y pasos frente a la semana anterior.
