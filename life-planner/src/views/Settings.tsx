@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Moon, RotateCcw, Sun, Upload, UserRound, CloudSun, Target, Database, CalendarDays, Cloud } from 'lucide-react';
+import { Download, Moon, RotateCcw, Sun, Upload, UserRound, CloudSun, Target, Database, CalendarDays, Cloud, Watch } from 'lucide-react';
 import { clearAll, exportBackup, importBackup } from '../lib/store';
 import { defaultSettings, useSettings, type Settings as S } from '../lib/settings';
 import { googleConfigured } from '../services/calendar';
 import { CardTitle } from '../components/ui';
-import { cloudConfigured, onCloud, signIn, signOut, type CloudState } from '../services/cloud';
+import { cloudConfigured, onCloud, scriptKey, signIn, signOut, type CloudState } from '../services/cloud';
 
 function CloudSync() {
   const [st, setSt] = useState<CloudState>({ status: 'off' });
@@ -30,6 +30,24 @@ function CloudSync() {
             {err && <p className="text-sm text-down">{err}</p>}
           </div>
         )}
+    </section>
+  );
+}
+
+function WatchKey() {
+  const [msg, setMsg] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(await scriptKey());
+      setMsg('Clave copiada. Pégala solo en el instalador de tu PC.');
+    } catch (e) { setMsg((e as Error).message); }
+  };
+  return (
+    <section className="card">
+      <CardTitle icon={<Watch size={18} />} title="Reloj Garmin" />
+      <p className="mb-3 text-sm text-muted">Tu PC sube los datos del reloj con esta clave. Da acceso a tus datos: no la envíes a nadie ni la pegues en un chat.</p>
+      <button className="btn-ghost" onClick={copy}>Copiar clave para el PC</button>
+      {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
     </section>
   );
 }
@@ -117,6 +135,7 @@ export default function Settings({ theme, toggleTheme }: { theme: 'light' | 'dar
       </section>
 
       <CloudSync />
+      {cloudConfigured && <WatchKey />}
       <section className="card">
         <CardTitle icon={<Database size={18} />} title="Copia de seguridad" />
         <p className="mb-3 text-sm text-muted">Todo (menos los eventos de Google Calendar) se guarda en este navegador. Exporta una copia de vez en cuando.</p>

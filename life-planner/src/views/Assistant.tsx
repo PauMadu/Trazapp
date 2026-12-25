@@ -46,7 +46,7 @@ async function readPanel(): Promise<Panel> {
     snaps: readPersisted('net-worth', []), jars: readPersisted('jars', []),
     exams: { ...EXAMS, ...readPersisted('study-exams', {}) },
     books: readPersisted('books', []), reading: readPersisted('reading-log', {}),
-    goals: readPersisted('goals', []), dates: readPersisted('dates', []),
+    goals: readPersisted('goals', []), dates: readPersisted('dates', []), garmin: readPersisted('garmin', {}),
   };
 }
 

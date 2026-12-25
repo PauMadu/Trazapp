@@ -1,0 +1,41 @@
+import json
+import unittest
+from datetime import date
+
+import sync
+
+
+class SyncTest(unittest.TestCase):
+    def test_day_skips_missing_values(self):
+        d = sync.day_of("2027-01-02", {"totalSteps": 8000, "averageStressLevel": -1, "moderateIntensityMinutes": 10,
+                                       "vigorousIntensityMinutes": 5},
+                        {"dailySleepDTO": {"sleepTimeSeconds": 27000, "deepSleepSeconds": 3600,
+                                           "sleepScores": {"overall": {"value": 80}}}},
+                        {"hrvSummary": {"lastNightAvg": 61, "status": "BALANCED"}},
+                        [{"generic": {"vo2MaxValue": 49.4}}])
+        self.assertEqual(d["steps"], 8000)
+        self.assertNotIn("stress", d)
+        self.assertEqual(d["intensityMin"], 20)
+        self.assertEqual((d["sleep"]["hours"], d["sleep"]["score"], d["sleep"]["deep"]), (7.5, 80, 1.0))
+        self.assertEqual((d["hrv"], d["vo2max"]), (61, 49.4))
+        self.assertEqual(sync.day_of("2027-01-03", None, None, None, None), {"date": "2027-01-03"})
+
+    def test_backfill_and_merge(self):
+        today = date(2027, 1, 10)
+        self.assertEqual(len(sync.days_to_fetch([], today)), 30)
+        self.assertEqual(sync.days_to_fetch([{"date": "2027-01-07"}], today), ["2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"])
+        self.assertEqual(sync.days_to_fetch([{"date": "2027-01-10"}], today), ["2027-01-09", "2027-01-10"])
+        merged = sync.merge_days([{"date": "2027-01-09", "steps": 5, "hrv": 60}], [{"date": "2027-01-09", "steps": 9}])
+        self.assertEqual(merged, [{"date": "2027-01-09", "steps": 9, "hrv": 60}])
+
+    def test_current_values_and_write_format(self):
+        now = sync.now_of([{"bodyBatteryValuesArray": [[0, 40], [1, None], [2, 55]]}],
+                          {"heartRateValues": [[0, 60], [60000, 72], [120000, None]]})
+        self.assertEqual((now["bodyBattery"], now["hr"]), ([40, 55], 72))
+        entry = sync.write_body({"days": []}, 5)["fields"]["keys"]["mapValue"]["fields"]["garmin"]["mapValue"]["fields"]
+        self.assertEqual(json.loads(entry["v"]["stringValue"]), {"days": []})
+        self.assertEqual(entry["t"], {"integerValue": "5"})
+
+
+if __name__ == "__main__":
+    unittest.main()

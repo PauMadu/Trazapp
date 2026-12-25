@@ -38,6 +38,14 @@ export async function signOut() {
   await auth.signOut(a);
 }
 
+/** Clave de sesión para garmin/sync.py: da acceso a tus datos, no se comparte. */
+export async function scriptKey(): Promise<string> {
+  const { a } = await load();
+  await a.authStateReady();
+  if (!a.currentUser) throw new Error('Entra primero con Google.');
+  return a.currentUser.refreshToken;
+}
+
 let stop: (() => void) | null = null;
 
 /** Arranca al abrir la app y engancha la sincronización cuando hay sesión. */

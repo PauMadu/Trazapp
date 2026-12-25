@@ -2,6 +2,7 @@
 import type { Account, Book, GymSession, Goal, ImportantDate, SavingGoal } from '../data/sample';
 import { subjectsIn, type Chunk } from './apuntes.ts';
 import { addDays, dayKey, fromKey } from './dates.ts';
+import { garminLines, type GarminData } from './garmin.ts';
 import { valueOf } from './money.ts';
 import type { Project } from './projects.ts';
 import type { Task } from './tasks.ts';
@@ -34,6 +35,7 @@ export type Panel = {
   reading: Record<string, number>;
   goals: Goal[];
   dates: ImportantDate[];
+  garmin?: GarminData;
 };
 
 const eur = (n: number) => `${Math.round(n)} €`;
@@ -52,8 +54,8 @@ export function panelSummary(p: Panel, now = new Date()): string {
 
   const log = p.days[today];
   block('Salud', [
-    'Reloj Garmin: todavía NO conectado. No hay datos de sueño, pulso ni estrés.',
-    `Hoy: ${log?.steps ?? 0} pasos (apuntados a mano), ${log?.water ?? 0} ml de agua, hábitos hechos: ${log?.habits.join(', ') || 'ninguno'}`,
+    ...garminLines(p.garmin, now),
+    `Hoy: ${p.garmin?.days?.find((d) => d.date === today)?.steps ?? log?.steps ?? 0} pasos, ${log?.water ?? 0} ml de agua, hábitos hechos: ${log?.habits.join(', ') || 'ninguno'}`,
     ...p.gym.filter((g) => g.date >= since).sort((a, b) => b.date.localeCompare(a.date)).map((g) => `- Entreno ${g.date}: ${g.type}, ${g.minutes} min, ${g.muscles.join('/')}`),
   ]);
 

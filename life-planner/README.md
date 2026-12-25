@@ -43,7 +43,7 @@ src/
   App.tsx                 cabecera + vista activa + dock
   components/             SkyHeader (cielo por hora + clima), Dock, ui (Card, Ring, Bar, Modal…)
   views/                  Today (+ today/*), Agenda, Health, Money, Wishlist, Goals, Settings
-  services/               calendar.ts (Google + local), garmin.ts (adaptador, hoy simulado), weather.ts (Open-Meteo)
+  services/               calendar.ts (Google + local), weather.ts (Open-Meteo)
   lib/                    store (localStorage + copia), dates, agenda (carriles), wheel (ruleta), settings
   data/sample.ts          datos de EJEMPLO: se sustituyen desde la interfaz
 ```
@@ -101,3 +101,16 @@ sincroniza sus propios archivos.
 4. Poner la clave de sitio (es pública) en `VITE_APPCHECK_KEY` en `.github/workflows/publicar-life-planner.yml`.
 
 Si algún paso pide una tarjeta o facturación, parar.
+
+## Reloj Garmin
+
+Un programa en tu PC (`garmin/sync.py`, librería **no oficial** `garminconnect`) lee Garmin Connect y sube a tu
+documento de Firestore los últimos 90 días: sueño, FC en reposo, VFC, Body Battery, estrés, pasos, calorías, VO₂ máx
+y actividades. Se instala con doble clic en `garmin/instalar.bat` (Windows, Python 3.12 o superior) y se lanza al
+iniciar sesión y cada 3 horas.
+
+- En tu PC quedan, en `~/.life-planner-garmin/`, la clave de la app y la sesión de Garmin (no la contraseña). Nunca al
+  repositorio.
+- La clave da acceso a tu cuenta del Life Planner. Si se filtra, cambia la contraseña de Google (la invalida).
+- Al no ser oficial, Garmin puede romperla: la app avisa y muestra la última sincronización. Registro: `sync.log`.
+- Para quitarlo: borra la tarea «Life Planner - Garmin» del Programador de tareas y la carpeta.

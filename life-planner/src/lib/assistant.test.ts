@@ -34,6 +34,6 @@ test('el resumen da totales de capital, nunca cuentas', () => {
   const s = panelSummary({ ...empty, accounts: [{ id: '1', name: 'Banco Secreto', type: 'banco', balance: 1000 }] }, new Date(2026, 11, 22, 10));
   assert.match(s, /Total: 1000 €/);
   assert.doesNotMatch(s, /Secreto/);
-  assert.match(s, /NO conectado/);
+  assert.match(s, /Reloj Garmin: sin datos/);
   assert.match(buildPrompt('q', null, []), /no se ha encontrado nada/);
 });

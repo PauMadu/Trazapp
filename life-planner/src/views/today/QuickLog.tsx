@@ -1,5 +1,6 @@
 import { BookOpen, Check, Droplet, Footprints, Minus, Moon, Timer, ListChecks } from 'lucide-react';
 import { dayKey } from '../../lib/dates';
+import type { GarminData } from '../../lib/garmin';
 import { emptyDay, useDayLogs, useSettings } from '../../lib/settings';
 import { usePersisted } from '../../lib/store';
 import { useNow } from '../../lib/useNow';
@@ -11,7 +12,10 @@ export function QuickLog() {
   const [logs, setLogs] = useDayLogs();
   const [reading, setReading] = usePersisted<Record<string, number>>('reading-log', {});
   const [garden] = usePersisted<Record<string, number>>('garden', {});
+  const [watch] = usePersisted<GarminData>('garmin', {});
   const k = dayKey();
+  const watchSteps = watch.days?.find((d) => d.date === k)?.steps;
+  const steps = watchSteps ?? logs[k]?.steps ?? 0;
   const day = logs[k] ?? emptyDay;
   const patch = (p: Partial<typeof day>) => setLogs((l) => ({ ...l, [k]: { ...emptyDay, ...l[k], ...p } }));
   const L = (n: number) => n.toLocaleString('es-ES');
@@ -19,8 +23,8 @@ export function QuickLog() {
   const cards = [
     { icon: Droplet, label: 'Agua', value: `${L(day.water / 1000)} L`, sub: `de ${L(settings.waterGoal / 1000)} L · +250 ml`, pct: day.water / settings.waterGoal, color: '#4F6470',
       add: () => patch({ water: day.water + 250 }), less: () => patch({ water: Math.max(0, day.water - 250) }), lessLabel: 'Quitar 250 ml de agua' },
-    { icon: Footprints, label: 'Pasos', value: L(day.steps), sub: `de ${L(settings.stepsGoal)} · +1.000`, pct: day.steps / settings.stepsGoal, color: '#9A5B3F',
-      add: () => patch({ steps: day.steps + 1000 }), less: () => patch({ steps: Math.max(0, day.steps - 1000) }), lessLabel: 'Quitar 1.000 pasos' },
+    { icon: Footprints, label: 'Pasos', value: L(steps), sub: `de ${L(settings.stepsGoal)} · ${watchSteps === undefined ? '+1.000' : 'del reloj'}`, pct: steps / settings.stepsGoal, color: '#9A5B3F',
+      ...(watchSteps === undefined && { add: () => patch({ steps: day.steps + 1000 }), less: () => patch({ steps: Math.max(0, day.steps - 1000) }), lessLabel: 'Quitar 1.000 pasos' }) },
     { icon: BookOpen, label: 'Lectura', value: `${reading[k] ?? 0} min`, sub: '+15 min', pct: (reading[k] ?? 0) / 30, color: '#8F7A56',
       add: () => setReading((r) => ({ ...r, [k]: (r[k] ?? 0) + 15 })), less: () => setReading((r) => ({ ...r, [k]: Math.max(0, (r[k] ?? 0) - 15) })), lessLabel: 'Quitar 15 minutos de lectura' },
     { icon: Timer, label: 'Foco', value: `${garden[k] ?? 0} sesiones`, sub: 'de concentración hoy', pct: (garden[k] ?? 0) / 4, color: '#5F6B35' },

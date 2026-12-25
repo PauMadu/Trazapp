@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { Activity, Check, BatteryMedium, ChevronDown, Dumbbell, Flame, HeartPulse, Moon, Pencil, Plus, Trash2, Watch } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Activity, Check, ChevronDown, Dumbbell, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
 import { addDays, dayKey, fromKey, startOfWeek, streakWeeks } from '../lib/dates';
 import { uid, usePersisted } from '../lib/store';
 import type { GymSession } from '../data/sample';
 import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
-import { garmin, type GarminData } from '../services/garmin';
+import Garmin from './Garmin';
 import { BodyMap } from '../components/BodyMap';
-import { Bar, CardTitle, Collapse, Ring, Segmented } from '../components/ui';
+import { Bar, CardTitle, Collapse, Segmented } from '../components/ui';
 
 const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Piernas', 'Glúteos'];
 const TYPES = ['Fuerza', 'Fuerza + cardio', 'Running', 'Pádel', 'Ciclismo', 'Movilidad', 'Otro'];
@@ -196,89 +196,6 @@ function Gym() {
           <p className="text-sm text-muted">Con una fecha futura se guarda como planificada y no cuenta hasta que llegue el día.</p>
           <button className="btn-primary w-full">{editId ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />} {editId ? 'Guardar cambios' : 'Guardar sesión'}</button>
         </form>
-      </section>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ Garmin
-function Garmin() {
-  const [data, setData] = useState<GarminData | null>(null);
-  useEffect(() => { garmin.fetchToday().then(setData); }, []);
-  if (!data) return <div className="card text-muted">Cargando datos…</div>;
-
-  const hrs = data.restingHr.map((d) => d.bpm);
-  const [lo, hi] = [Math.min(...hrs) - 2, Math.max(...hrs) + 2];
-  const hrPts = hrs.map((b, i) => `${(i / (hrs.length - 1)) * 300},${100 - ((b - lo) / (hi - lo)) * 90}`).join(' ');
-  const bbPts = data.bodyBattery.series.map((v, i) => `${(i / 23) * 300},${100 - v}`).join(' ');
-  const stages = [
-    { k: 'Profundo', v: data.sleep.deep, c: '#2F3E46' }, { k: 'Ligero', v: data.sleep.light, c: '#6B8794' },
-    { k: 'REM', v: data.sleep.rem, c: '#8F7A56' }, { k: 'Despierto', v: data.sleep.awake, c: '#C9B79A' },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <p className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-sm text-muted lg:col-span-12">
-        <Watch size={18} aria-hidden /> Datos simulados. Se conectarán al Garmin Forerunner 165 en cuanto llegue (ver ROADMAP.md).
-      </p>
-
-      <section className="card lg:col-span-5">
-        <CardTitle icon={<Moon size={18} />} title="Sueño de anoche" />
-        <div className="flex items-center gap-5">
-          <Ring value={data.sleep.hours / 9} size={150} stroke={12} color="#4F6470">
-            <div className="text-center">
-              <p className="font-sans tracking-tight text-3xl font-semibold tabular-nums">{String(data.sleep.hours).replace('.', ',')} h</p>
-              <p className="text-sm text-muted">calidad {data.sleep.score}</p>
-            </div>
-          </Ring>
-          <ul className="min-w-0 flex-1 space-y-2">
-            {stages.map((s) => (
-              <li key={s.k}>
-                <div className="flex justify-between text-sm"><span>{s.k}</span><span className="tabular-nums text-muted">{String(s.v).replace('.', ',')} h</span></div>
-                <Bar value={s.v / data.sleep.hours} color={s.c} label={`Fase de sueño: ${s.v} h`} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="card lg:col-span-7">
-        <CardTitle icon={<HeartPulse size={18} />} title="Pulso en reposo · 14 días" extra={<span className="font-sans tracking-tight text-2xl font-semibold tabular-nums">{hrs.at(-1)} <span className="text-sm font-semibold text-muted">ppm</span></span>} />
-        <svg viewBox="-4 0 308 104" className="h-40 w-full" role="img" aria-label={`Pulso en reposo entre ${Math.min(...hrs)} y ${Math.max(...hrs)} ppm`}>
-          <polyline points={hrPts} fill="none" stroke="#8C3B3B" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {hrs.map((b, i) => <circle key={i} cx={(i / (hrs.length - 1)) * 300} cy={100 - ((b - lo) / (hi - lo)) * 90} r="3" fill="var(--color-surface)" stroke="#8C3B3B" strokeWidth="2"><title>{data.restingHr[i].date}: {b} ppm</title></circle>)}
-        </svg>
-      </section>
-
-      <section className="card lg:col-span-7">
-        <CardTitle icon={<BatteryMedium size={18} />} title="Body Battery" extra={<span className="chip">mín {data.bodyBattery.low} · máx {data.bodyBattery.high}</span>} />
-        <div className="flex items-center gap-5">
-          <Ring value={data.bodyBattery.now / 100} size={110} stroke={10} color="#4F6470">
-            <span className="font-sans tracking-tight text-3xl font-semibold tabular-nums">{data.bodyBattery.now}</span>
-          </Ring>
-          <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-28 min-w-0 flex-1" aria-hidden>
-            <polygon points={`0,100 ${bbPts} 300,100`} fill="#4F6470" opacity=".18" />
-            <polyline points={bbPts} fill="none" stroke="#4F6470" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          </svg>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Estrés medio</p><p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{data.stress}</p></div>
-          <div className="rounded-xl bg-sunken p-3"><p className="text-sm text-muted">Pasos (reloj)</p><p className="font-sans tracking-tight text-xl font-semibold tabular-nums">{data.steps.toLocaleString('es-ES')}</p></div>
-        </div>
-      </section>
-
-      <section className="card lg:col-span-5">
-        <CardTitle icon={<Activity size={18} />} title="Actividades recientes" />
-        <ul className="space-y-2">
-          {data.activities.map((a) => (
-            <li key={a.id} className="rounded-xl border border-line p-3">
-              <p className="font-semibold">{a.name}</p>
-              <p className="text-sm text-muted tabular-nums">
-                {fromKey(a.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · {String(a.km).replace('.', ',')} km · {a.minutes} min · {a.avgHr} ppm
-              </p>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

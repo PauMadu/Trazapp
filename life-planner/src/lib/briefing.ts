@@ -1,6 +1,7 @@
 // Resumen del día para leer en voz alta. Sin IA: no gasta preguntas y funciona aunque Gemini falle.
 import type { Panel } from './assistant.ts';
 import { dayKey, fromKey } from './dates.ts';
+import { lastNight } from './garmin.ts';
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -10,6 +11,10 @@ export function briefing(p: Panel, name: string, weather: { temp: number; max: n
   const hello = now.getHours() < 14 ? 'Buenos días' : now.getHours() < 21 ? 'Buenas tardes' : 'Buenas noches';
   const out = [`${hello}, ${name}. Hoy es ${now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}.`];
   if (weather) out.push(`${weather.text}, ${weather.temp} grados, máxima de ${weather.max} y mínima de ${weather.min}.`);
+
+  const sleep = p.garmin && lastNight(p.garmin, now);
+  const battery = p.garmin?.now?.bodyBattery?.at(-1);
+  if (sleep) out.push(`Has dormido ${sleep.hours.toLocaleString('es-ES')} horas${sleep.score ? `, con una nota de ${sleep.score}` : ''}${battery ? `. Body Battery, ${battery}` : ''}.`);
 
   if (p.events === null) out.push('El calendario no está conectado.');
   else {
