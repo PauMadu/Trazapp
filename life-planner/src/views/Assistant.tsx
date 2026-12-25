@@ -1,22 +1,19 @@
-import { withWatch } from '../lib/garmin';
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CalendarPlus, Check, FileUp, FolderSync, ListPlus, Sunrise, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { Segmented, SlideOver } from '../components/ui';
 import type { Action } from '../lib/actions';
-import { briefing } from '../lib/briefing';
+import { dailySummary, readPanel, speak } from '../lib/summary';
 import { guessSubject, search, type Chunk } from '../lib/apuntes';
-import { buildPrompt, citation, needs, panelSummary, SYSTEM, type Mode, type Panel } from '../lib/assistant';
-import { addDays, dayKey, fromKey } from '../lib/dates';
+import { buildPrompt, citation, needs, panelSummary, SYSTEM, type Mode } from '../lib/assistant';
 import { useSettings } from '../lib/settings';
-import { readPersisted, uid, usePersisted } from '../lib/store';
+import { uid, usePersisted } from '../lib/store';
 import type { Task } from '../lib/tasks';
-import { EXAMS, SUBJECTS, type Subject } from '../lib/study';
+import { SUBJECTS, type Subject } from '../lib/study';
 import { ask, type Turn } from '../services/ai';
 import { listDocs, readFile, removeDoc, saveDoc, type Doc } from '../services/apuntes';
 import { connectGoogle, googleCalendar, googleConnected } from '../services/calendar';
 import { onCloud, type CloudState } from '../services/cloud';
 import { syncDrive } from '../services/drive';
-import { describeWeather, fetchWeather } from '../services/weather';
 import { Quiz } from './Quiz';
 
 type Msg = Turn & { sources?: Chunk[]; error?: boolean; actions?: Action[] };
@@ -25,31 +22,6 @@ type Msg = Turn & { sources?: Chunk[]; error?: boolean; actions?: Action[] };
 type Recognition = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 const Speech = (window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition });
 const Recognizer = Speech.SpeechRecognition ?? Speech.webkitSpeechRecognition;
-
-const speak = (text: string) => {
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/\[\d+\]/g, ''));
-  u.lang = 'es-ES';
-  speechSynthesis.speak(u);
-};
-
-async function readPanel(): Promise<Panel> {
-  const now = new Date();
-  let events: Panel['events'] = null;
-  if (googleConnected()) {
-    const today = fromKey(dayKey(now));
-    events = await googleCalendar.list(today, addDays(today, 7)).then((r) => r.events, () => null);
-  }
-  return {
-    events,
-    tasks: readPersisted('tasks', []), projects: readPersisted('projects', []), trips: readPersisted('trips', []),
-    gym: withWatch(readPersisted('gym', []), readPersisted('garmin', {}), readPersisted('gym-hidden', [])), days: readPersisted('day-logs', {}), accounts: readPersisted('accounts', []),
-    snaps: readPersisted('net-worth', []), jars: readPersisted('jars', []),
-    exams: { ...EXAMS, ...readPersisted('study-exams', {}) },
-    books: readPersisted('books', []), reading: readPersisted('reading-log', {}),
-    goals: readPersisted('goals', []), dates: readPersisted('dates', []), garmin: readPersisted('garmin', {}),
-  };
-}
 
 const EXAMPLES = ['¿Qué tengo pendiente hoy?', '¿Cómo va mi semana?', 'Explícame un concepto del tema 3 de AA', 'Hazme 2 preguntas tipo test de BigData'];
 
@@ -106,8 +78,7 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
     if (busy) return;
     setBusy(true); setNote('');
     speechSynthesis?.cancel();
-    const [panel, w] = await Promise.all([readPanel(), fetchWeather(settings.lat, settings.lon).catch(() => null)]);
-    const text = briefing(panel, settings.name, w && { ...w, text: describeWeather(w.code).text });
+    const text = await dailySummary(settings);
     setMsgs((all) => [...all, { role: 'user', text: 'Resumen de hoy' }, { role: 'model', text }]);
     speak(text);
     setBusy(false);

@@ -1,15 +1,16 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { flushSync } from 'react-dom';
-import { Moon, Sun } from 'lucide-react';
+import { Moon } from 'lucide-react';
 import { Masthead } from './components/Masthead';
 import { TopBar, TABS, type TabId } from './components/TopBar';
 import { TasksPanel } from './views/agenda/TasksPanel';
 import { usePersisted } from './lib/store';
 import Today from './views/Today';
 import { Splash } from './components/Splash';
-import Panel from './views/Panel';
 import { useSettings } from './lib/settings';
 import { applyPlans } from './lib/money';
+import { NightMode } from './components/NightMode';
+import { dailySummary, speak } from './lib/summary';
 import type { Account } from './data/sample';
 
 // Las vistas secundarias se cargan al abrirlas: la de Hoy pinta antes.
@@ -43,6 +44,7 @@ export default function App() {
   const [, setAccounts] = usePersisted<Account[]>('accounts', []);
   const [settings] = useSettings();
   const [agendaOpen, setAgendaOpen] = useState(false);
+  const [night, setNight] = useState(false);
   const [assistant, setAssistant] = useState<boolean | null>(null); // null = nunca abierto (no se carga)
   useEffect(() => {
     const open = () => setAgendaOpen(true);
@@ -85,17 +87,16 @@ export default function App() {
     document.startViewTransition(change);
   };
 
-  if (new URLSearchParams(location.search).get('kiosk') === '1') return <Panel />;
-
   return (
     <>
       <Splash name={settings.name} />
       <TopBar tab={current.id} onChange={goTo} onOpenAgenda={() => setAgendaOpen(true)} onOpenAssistant={() => setAssistant(true)}
         themeButton={
-          <button onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+          <button onClick={() => setNight(true)} aria-label="Modo noche"
             className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-ink transition-all duration-300 hover:border-ink/30 active:scale-95">
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            <Moon size={18} />
           </button>} />
+      {night && <NightMode onExit={() => { setNight(false); dailySummary(settings).then(speak, () => {}); }} />}
       <div className="vt-page mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         {current.id === 'hoy' ? <Masthead /> : (
           <h1 key={current.id} className={`${slid ? '' : 'animate-view-in '}px-1 pt-8 pb-6 text-[clamp(2.5rem,8vw,4.5rem)] leading-none sm:px-3 sm:pt-12 sm:pb-10`}>{current.label}</h1>
