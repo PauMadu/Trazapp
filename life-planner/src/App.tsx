@@ -7,6 +7,7 @@ import { TasksPanel } from './views/agenda/TasksPanel';
 import { usePersisted } from './lib/store';
 import Today from './views/Today';
 import { Splash } from './components/Splash';
+import Panel from './views/Panel';
 import { useSettings } from './lib/settings';
 import { applyPlans } from './lib/money';
 import type { Account } from './data/sample';
@@ -83,6 +84,8 @@ export default function App() {
     document.documentElement.dataset.dir = index(t) > index(current.id) ? 'next' : 'prev';
     document.startViewTransition(change);
   };
+
+  if (new URLSearchParams(location.search).get('kiosk') === '1') return <Panel />;
 
   return (
     <>

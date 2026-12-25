@@ -5,7 +5,7 @@
 **Garmin (hecho).** Ver «Reloj Garmin» en el README.
 
 **Tablet (Lenovo Tab M10 HD, TB-X306F, Android 10).** Restablecer, instalar como PWA, pantalla encendida y app fijada.
-Pendiente en la app: Wake Lock y modo panel. Soporte: `hardware/soporte_tablet.stl` (imprimir antes
+Modo panel en `?kiosk=1` (reloj, tiempo, semáforo, próximo evento, agua y modo noche). Pendiente: temporizador, resumen en voz alta y pantalla completa. Soporte: `hardware/soporte_tablet.stl` (imprimir antes
 `soporte_prueba.stl` para comprobar el encaje); falta probarlo con la tablet real.
 Alternativa en dos piezas: `hardware/soporte_aletas.stl` (inclinación 10°).
 
