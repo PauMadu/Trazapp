@@ -7,7 +7,7 @@
 **Tablet (Lenovo Tab M10 HD, TB-X306F, Android 10).** Restablecer, instalar como PWA, pantalla encendida y app fijada.
 Pendiente en la app: Wake Lock y modo panel. Soporte: `hardware/soporte_tablet.stl` (imprimir antes
 `soporte_prueba.stl` para comprobar el encaje); falta probarlo con la tablet real.
-Alternativa en dos piezas: `hardware/soporte_aletas.stl`.
+Alternativa en dos piezas: `hardware/soporte_aletas.stl` (inclinación 10°).
 
 **Asistente (hecho).** Gemini gratis, plan Spark, voz del navegador. Alexa, más adelante. Posibles mejoras: compartir
 los apuntes entre dispositivos (pide reglas de Firestore o Storage) y búsqueda por significado (embeddings).

@@ -5,7 +5,7 @@ use <soporte_tablet.scad> // logo() y mp()
 part  = "imprimir"; // "imprimir" | "montaje"
 foot  = 22;         // ancho de cada aleta
 depth = 90;         // fondo
-a     = 15;         // inclinación
+a     = 10;         // inclinación
 t     = 8.25; tol = 1.2; lift = 35; lip_h = 6; lip_t = 4; rest = 80; back_t = 6;
 $fn   = 64;
 
