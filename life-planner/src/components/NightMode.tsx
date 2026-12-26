@@ -50,8 +50,8 @@ export function NightMode({ onExit }: { onExit: () => void }) {
       className="fixed inset-0 z-[60] grid cursor-pointer place-items-center bg-black text-center select-none">
       {ringing ? (
         <div className="text-[#b9b2a6]">
-          <p className="font-display text-[clamp(3rem,12vw,7rem)] leading-none">Buenos días</p>
-          <p className="mt-4 text-xl">Toca la pantalla para parar la alarma</p>
+          <p className="font-display text-[clamp(3rem,12vw,7rem)] leading-none">Hora de levantarse</p>
+          <p className="mt-4 text-xl">Y de ponerse a estudiar. Toca la pantalla para parar.</p>
         </div>
       ) : (
         <p className="font-display text-[clamp(6rem,30vw,22rem)] leading-none tabular-nums text-[#4a463f]">{time}</p>

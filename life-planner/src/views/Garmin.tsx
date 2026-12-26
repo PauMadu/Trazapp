@@ -91,7 +91,7 @@ export default function Garmin() {
               ))}
             </ul>
           </div>
-        ) : <p className="text-sm text-muted">Duerme con el reloj puesto y aparecerá aquí.</p>}
+        ) : <p className="text-sm text-muted">Todavía no hay datos de anoche. Ponte el reloj al dormir; el PC lo recoge en su siguiente sincronización, así que si estaba apagado, se actualiza al encenderlo.</p>}
       </section>
 
       <section className="card lg:col-span-6">

@@ -30,7 +30,7 @@ export function briefing(p: Panel, name: string, weather: { temp: number; max: n
   }
 
   const tasks = p.tasks.filter((t) => !t.done && t.group === 'hoy');
-  out.push(tasks.length ? `Para hoy: ${tasks.map((t) => t.text).join('; ')}.` : 'Sin tareas para hoy.');
+  if (tasks.length) out.push(`Para hoy: ${tasks.map((t) => t.text).join('; ')}.`); // sin tareas, no se dice nada
 
   const next = Object.entries(p.exams).filter(([, d]) => d && d >= today).sort((a, b) => a[1]!.localeCompare(b[1]!))[0];
   if (next) {
