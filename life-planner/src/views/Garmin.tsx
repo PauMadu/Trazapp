@@ -1,6 +1,7 @@
 // Pestaña «Salud y Garmin»: pinta lo que sube garmin/sync.py desde el PC.
-import { Activity, BatteryMedium, Footprints, Gauge, HeartPulse, Moon, Waves, Watch } from 'lucide-react';
-import { average, latest, series, warning, type GarminData } from '../lib/garmin';
+import { useState } from 'react';
+import { Activity, BatteryMedium, ChevronLeft, ChevronRight, Footprints, Gauge, HeartPulse, Moon, Waves, Watch } from 'lucide-react';
+import { average, latest, series, warning, type GarminData, type GarminDay } from '../lib/garmin';
 import { fromKey } from '../lib/dates';
 import { useSettings } from '../lib/settings';
 import { usePersisted } from '../lib/store';
@@ -28,6 +29,7 @@ const Big = ({ value, unit }: { value?: number; unit: string }) => (
 );
 
 export default function Garmin() {
+  const [pick, setPick] = useState<number | null>(null); // noche elegida en la tarjeta de sueño
   const [data] = usePersisted<GarminData>('garmin', {});
   const [settings] = useSettings();
 
@@ -46,7 +48,10 @@ export default function Garmin() {
     );
   }
 
-  const night = latest(data, 'sleep');
+  // Las últimas 7 noches con sueño; por defecto, la más reciente.
+  const nights = (data.days ?? []).filter((d) => d.sleep).slice(-7) as (GarminDay & Required<Pick<GarminDay, 'sleep'>>)[];
+  const idx = pick === null ? nights.length - 1 : Math.min(pick, nights.length - 1);
+  const night = nights[idx] as (typeof nights)[number] | undefined;
   const rest = latest(data, 'restingHr');
   const hrv = latest(data, 'hrv');
   const stress = latest(data, 'stress');
@@ -73,7 +78,12 @@ export default function Garmin() {
       </p>
 
       <section className="card lg:col-span-6">
-        <CardTitle icon={<Moon size={18} />} title={night ? `Sueño · ${day(night.date)}` : 'Sueño'} />
+        <CardTitle icon={<Moon size={18} />} title={night ? `Sueño · ${day(night.date)}` : 'Sueño'} extra={nights.length > 1 && (
+          <span className="flex items-center gap-1">
+            <button className="icon-btn" aria-label="Noche anterior" disabled={idx <= 0} onClick={() => setPick(idx - 1)}><ChevronLeft size={18} aria-hidden /></button>
+            <span className="text-sm tabular-nums text-muted">{idx + 1}/{nights.length}</span>
+            <button className="icon-btn" aria-label="Noche siguiente" disabled={idx >= nights.length - 1} onClick={() => setPick(idx + 1)}><ChevronRight size={18} aria-hidden /></button>
+          </span>)} />
         {night ? (
           <div className="flex items-center gap-5">
             <Ring value={night.sleep.hours / 8} size={130} stroke={11} color="#4F6470">
