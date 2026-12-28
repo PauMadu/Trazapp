@@ -7,6 +7,7 @@ export type Sleep = { hours: number; score?: number | null; deep: number; light:
 export type GarminDay = {
   date: string; steps?: number; kcal?: number; activeKcal?: number; restingHr?: number; stress?: number;
   bbHigh?: number; bbLow?: number; intensityMin?: number; sleep?: Sleep; hrv?: number; hrvStatus?: string; vo2max?: number;
+  spo2?: { avg?: number; low?: number };
 };
 export type Activity = { id: string; name: string; type: string; date: string; km: number; minutes: number; avgHr?: number | null; kcal?: number | null };
 export type GarminData = {

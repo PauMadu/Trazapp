@@ -51,7 +51,17 @@ def sleep_of(raw):
     }
 
 
-def day_of(day, stats, sleep, hrv, metrics):
+def spo2_of(raw):
+    """Oxígeno en sangre de la noche. Las claves son las que devuelve Garmin; si cambian, el registro lo avisa."""
+    raw = raw or {}
+    out = {"avg": num(raw.get("averageSpO2")), "low": num(raw.get("lowestSpO2"))}
+    out = {k: v for k, v in out.items() if v is not None}
+    if not out and raw:
+        logging.info("SpO2 sin campos conocidos: %s", sorted(raw)[:12])  # shortcut: claves no verificadas con datos reales
+    return out or None
+
+
+def day_of(day, stats, sleep, hrv, metrics, spo2=None):
     stats = stats or {}
     summary = (hrv or {}).get("hrvSummary") or {}
     generic = next((m.get("generic") for m in metrics or [] if m and m.get("generic")), {})
@@ -65,6 +75,7 @@ def day_of(day, stats, sleep, hrv, metrics):
         "intensityMin": None if moderate is None and vigorous is None else num((moderate or 0) + 2 * (vigorous or 0)),
         "sleep": sleep_of(sleep), "hrv": num(summary.get("lastNightAvg")),
         "hrvStatus": summary.get("status"), "vo2max": num(generic.get("vo2MaxValue"), 1),
+        "spo2": spo2_of(spo2),
     }
     return {"date": day, **{k: v for k, v in values.items() if v is not None}}
 
@@ -206,7 +217,8 @@ def fetch(api, old, today):
     days = []
     for d in days_to_fetch(old.get("days", []), today):
         days.append(day_of(d, get(api.get_stats, d), get(api.get_sleep_data, d),
-                           get(api.get_hrv_data, d), get(api.get_max_metrics, d)))
+                           get(api.get_hrv_data, d), get(api.get_max_metrics, d),
+                           get(api.get_spo2_data, d)))
         time.sleep(0.5)  # sin prisas: la API no es oficial
     iso = today.isoformat()
     activities = get(api.get_activities, 0, 50)

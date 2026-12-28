@@ -23,6 +23,10 @@ class SyncTest(unittest.TestCase):
         self.assertEqual((d["hrv"], d["vo2max"]), (61, 49.4))
         self.assertEqual(sync.day_of("2027-01-03", None, None, None, None), {"date": "2027-01-03"})
 
+    def test_spo2_keeps_known_fields(self):
+        self.assertEqual(sync.spo2_of({"averageSpO2": 95.2, "lowestSpO2": 88, "otra": 1}), {"avg": 95, "low": 88})
+        self.assertIsNone(sync.spo2_of({"otra": 1}))
+
     def test_backfill_and_merge(self):
         today = date(2027, 1, 10)
         self.assertEqual(len(sync.days_to_fetch([], today)), 30)

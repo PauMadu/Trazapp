@@ -58,6 +58,7 @@ export default function Garmin() {
   const steps = latest(data, 'steps');
   const vo2 = latest(data, 'vo2max');
   const kcal = latest(data, 'kcal');
+  const spo2 = (data.days ?? []).findLast((d) => d.spo2) as (GarminDay & { spo2: NonNullable<GarminDay['spo2']> }) | undefined;
   const bb = data.now?.bodyBattery ?? [];
   const intensity = series(data, 'intensityMin', 7).reduce((a, p) => a + (p.v ?? 0), 0);
   const warn = warning(data);
@@ -102,6 +103,16 @@ export default function Garmin() {
             </ul>
           </div>
         ) : <p className="text-sm text-muted">Todavía no hay datos de anoche. Ponte el reloj al dormir; el PC lo recoge en su siguiente sincronización, así que si estaba apagado, se actualiza al encenderlo.</p>}
+      </section>
+
+      <section className="card lg:col-span-6">
+        <CardTitle icon={<Waves size={18} />} title="Oxígeno de la noche" extra={spo2 && <span className="text-sm text-muted">{day(spo2.date)}</span>} />
+        {spo2?.spo2 ? (
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-sunken p-3"><dt className="text-sm text-muted">Media</dt><dd className="text-2xl font-semibold tabular-nums">{spo2.spo2.avg ?? '—'} %</dd></div>
+            <div className="rounded-xl bg-sunken p-3"><dt className="text-sm text-muted">Mínima</dt><dd className="text-2xl font-semibold tabular-nums">{spo2.spo2.low ?? '—'} %</dd></div>
+          </dl>
+        ) : <p className="text-sm text-muted">Todavía no hay datos de SpO₂. Se mide sola mientras duermes con el reloj puesto.</p>}
       </section>
 
       <section className="card lg:col-span-6">
