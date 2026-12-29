@@ -1,5 +1,6 @@
 import { briefing } from './briefing';
 import { withWatch } from './garmin';
+import { corrected } from './strength';
 import { addDays, dayKey, fromKey } from './dates';
 import { EXAMS } from './study';
 import { readPersisted } from './store';
@@ -9,6 +10,8 @@ import { describeWeather, fetchWeather } from '../services/weather';
 import type { Settings } from './settings';
 
 // Resumen del día: el mismo que lee el asistente con «Resumen de hoy».
+const watch = () => corrected(readPersisted('garmin', {}), readPersisted('gym-kg', {}), readPersisted('gym-edit', {}));
+
 export async function readPanel(): Promise<Panel> {
   const now = new Date();
   let events: Panel['events'] = null;
@@ -19,11 +22,11 @@ export async function readPanel(): Promise<Panel> {
   return {
     events,
     tasks: readPersisted('tasks', []), projects: readPersisted('projects', []), trips: readPersisted('trips', []),
-    gym: withWatch(readPersisted('gym', []), readPersisted('garmin', {}), readPersisted('gym-hidden', [])), days: readPersisted('day-logs', {}), accounts: readPersisted('accounts', []),
+    gym: withWatch(readPersisted('gym', []), watch(), readPersisted('gym-hidden', [])), days: readPersisted('day-logs', {}), accounts: readPersisted('accounts', []),
     snaps: readPersisted('net-worth', []), jars: readPersisted('jars', []),
     exams: { ...EXAMS, ...readPersisted('study-exams', {}) },
     books: readPersisted('books', []), reading: readPersisted('reading-log', {}),
-    goals: readPersisted('goals', []), dates: readPersisted('dates', []), garmin: readPersisted('garmin', {}),
+    goals: readPersisted('goals', []), dates: readPersisted('dates', []), garmin: watch(),
   };
 }
 

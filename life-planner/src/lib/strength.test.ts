@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withWatch } from './garmin.ts';
 import { recovery } from './recovery.ts';
-import { isRecord, lastTime, muscleLoad, nextTarget, progress, weightKey, withWeights, type Exercise } from './strength.ts';
+import { choices, corrected, replaceExercise, isRecord, lastTime, muscleLoad, nextTarget, progress, weightKey, withWeights, type Exercise } from './strength.ts';
 
 const squat: Exercise = { key: 'SQUAT/A', name: 'A', m: ['Piernas'], s: ['Core'], sets: [[5, 80], [5, null], [5, 80], [5, 80]] };
 const act = { id: '1', name: 'Fuerza', type: 'strength_training', date: '2027-01-04', km: 0, minutes: 45, exercises: [squat] };
@@ -35,4 +35,14 @@ test('última vez, récord y objetivo', () => {
   assert.deepEqual(nextTarget(past, 'SQUAT/A'), { kg: 85, reps: 9 });
   assert.deepEqual(nextTarget(past.slice(0, 1), 'SQUAT/A'), { kg: 82.5, reps: 8 });
   assert.equal(nextTarget([], 'SQUAT/A'), null);
+});
+
+test('corregir: cambiar de ejercicio junta series y tus cambios mandan sobre el reloj', () => {
+  const row: Exercise = { key: 'ROW/B', name: 'B', m: ['Espalda'], s: [], sets: [[10, 25]] };
+  assert.deepEqual(replaceExercise([squat, row], 1, squat), [{ ...squat, sets: [...squat.sets, [10, 25]] }]);
+  assert.deepEqual(replaceExercise([squat], 0, row), [{ ...row, sets: squat.sets }]);
+  const fixed = corrected({ activities: [act] }, { [weightKey('1', 'SQUAT/A', 1)]: 90 }, {});
+  assert.equal(fixed.activities[0].exercises[0].sets[1][1], 90);
+  assert.deepEqual(corrected({ activities: [act] }, {}, { 1: [row] }).activities[0].exercises, [row]);
+  assert.equal(choices([squat]).filter((c) => c.key.startsWith('SQUAT/')).length, 1);
 });

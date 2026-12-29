@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { BarChart3, Dumbbell, Target, TrendingUp, Trophy } from 'lucide-react';
+import { BarChart3, Dumbbell, Pencil, Plus, RotateCcw, Target, Trash2, TrendingUp, Trophy } from 'lucide-react';
 import type { GymSession } from '../data/sample';
 import { dayKey, fromKey, startOfWeek } from '../lib/dates';
-import { exerciseTitle, isRecord, lastTime, nextTarget, progress, setsPerMuscle, weightKey } from '../lib/strength';
+import { choices, exerciseTitle, isRecord, lastTime, nextTarget, progress, replaceExercise, setsPerMuscle, type Exercise } from '../lib/strength';
 import { Bar, CardTitle } from '../components/ui';
 
 const day = (k: string) => fromKey(k).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 const num = (n: number) => n.toLocaleString('es-ES');
 
-export default function Strength({ sessions, selected, setKg }: { sessions: GymSession[]; selected?: GymSession; setKg: (changes: Record<string, number | null>) => void }) {
+const label = (e: Omit<Exercise, 'sets'>) => `${exerciseTitle(e)}${e.name ? ` (${e.name})` : ''}`;
+
+type Props = { sessions: GymSession[]; selected?: GymSession; setExercises: (activityId: string, exercises: Exercise[] | null) => void; edited: (activityId: string) => boolean };
+
+export default function Strength({ sessions, selected, setExercises, edited }: Props) {
   const withSets = sessions.filter((s) => s.exercises?.length).sort((a, b) => b.date.localeCompare(a.date));
   const current = withSets.find((s) => s.id === selected?.id) ?? withSets[0];
   const exercises = [...new Map(withSets.flatMap((s) => s.exercises!).map((e) => [e.key, e])).values()];
   const [pick, setPick] = useState('');
+  const [editing, setEditing] = useState(false);
   const key = exercises.some((e) => e.key === pick) ? pick : exercises[0]?.key ?? '';
   const history = progress(withSets, key).slice(-8);
   const best = Math.max(0, ...history.map((h) => h.orm));
@@ -29,47 +34,79 @@ export default function Strength({ sessions, selected, setKg }: { sessions: GymS
     </section>
   );
 
+  const list = current.exercises!;
+  const options = choices(withSets.flatMap((s) => s.exercises!));
+  const unused = options.find((o) => !list.some((e) => e.key === o.key));
+  const update = (next: Exercise[]) => setExercises(current.garminId!, next);
+  const setSets = (i: number, sets: Exercise['sets']) => update(sets.length ? list.map((e, n) => (n === i ? { ...e, sets } : e)) : list.filter((_, n) => n !== i));
+  const setValue = (i: number, set: number, at: 0 | 1, text: string) => setSets(i, list[i].sets.map((v, n): Exercise['sets'][number] => {
+    if (n !== set) return v;
+    const value = text === '' ? null : Math.max(0, Number(text));
+    return at === 0 ? [Math.round(value ?? 0), v[1]] : [v[0], value];
+  }));
+
   return (
     <>
       <section className="card lg:col-span-7">
         <CardTitle icon={<Dumbbell size={18} />} title={`Series y pesos · ${day(current.date)}`} />
-        <p className="mb-3 text-sm text-muted">Escribe o corrige los kilos. Para ver otro entreno, tócalo en «Sesiones».</p>
+        <p className="mb-2 text-sm text-muted">Escribe o corrige los kilos. Si el reloj se ha equivocado en algo más, toca «Corregir». Para ver otro entreno, tócalo en «Sesiones».</p>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <button type="button" className="btn-ghost min-h-10 px-3 text-sm" aria-pressed={editing} onClick={() => setEditing(!editing)}><Pencil size={16} aria-hidden /> {editing ? 'Listo' : 'Corregir'}</button>
+          {editing && edited(current.garminId!) && <button type="button" className="btn-ghost min-h-10 px-3 text-sm"
+            onClick={() => confirm('¿Borrar tus correcciones de este entreno y volver a lo del reloj?') && setExercises(current.garminId!, null)}><RotateCcw size={16} aria-hidden /> Volver a lo del reloj</button>}
+        </div>
         <div className="space-y-4">
-          {current.exercises!.map((e) => {
+          {list.map((e, i) => {
             const before = lastTime(withSets, e.key, current.date);
             // Solo rellena las series vacías: lo que ya tiene peso no se toca.
-            const fill = Object.fromEntries(e.sets.flatMap(([, kg], i) => {
-              const old = before?.[Math.min(i, before.length - 1)]?.[1];
-              return !kg && old ? [[weightKey(current.garminId!, e.key, i), old]] : [];
-            }));
+            const filled = e.sets.map(([r, kg], n): Exercise['sets'][number] => [r, kg || before?.[Math.min(n, before.length - 1)]?.[1] || kg]);
             return (
             <div key={e.key}>
-              <p className="font-semibold">{exerciseTitle(e)}
-                {isRecord(withSets, e.key, current.date) && <span className="chip ml-2 inline-flex items-center gap-1 align-middle"><Trophy size={14} aria-hidden /> Récord</span>}</p>
-              <p className="text-sm text-muted">{[e.name, e.m.join(', ')].filter(Boolean).join(' · ') || 'Corrige el ejercicio en Garmin Connect'}</p>
+              {editing ? (
+                <select className="field" aria-label={`Ejercicio ${i + 1}`} value={e.key}
+                  onChange={(ev) => update(replaceExercise(list, i, options.find((o) => o.key === ev.target.value)!))}>
+                  {options.map((o) => <option key={o.key} value={o.key}>{label(o)}</option>)}
+                </select>
+              ) : (
+                <p className="font-semibold">{exerciseTitle(e)}
+                  {isRecord(withSets, e.key, current.date) && <span className="chip ml-2 inline-flex items-center gap-1 align-middle"><Trophy size={14} aria-hidden /> Récord</span>}</p>
+              )}
+              <p className="text-sm text-muted">{[e.name, e.m.join(', ')].filter(Boolean).join(' · ') || 'Toca «Corregir» y elige el ejercicio'}</p>
               {before && <p className="text-sm text-muted tabular-nums">Última vez: {before.map(([r, kg]) => `${r || '—'}×${kg ? num(kg) : '—'}`).join(' · ')}</p>}
-              {Object.keys(fill).length > 0 && <button type="button" className="btn-ghost mt-1 min-h-10 px-3 text-sm" onClick={() => setKg(fill)}>Usar los pesos de la última vez</button>}
-              <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {e.sets.map(([reps, kg], i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm tabular-nums">
-                    <span className="w-28 shrink-0">Serie {i + 1} · {reps || '—'} rep</span>
-                    <input type="number" inputMode="decimal" min={0} max={500} step="any" className="field min-w-0 flex-1" placeholder="kg"
-                      aria-label={`Kilos de la serie ${i + 1} de ${exerciseTitle(e)}`} value={kg ?? ''}
-                      onChange={(ev) => setKg({ [weightKey(current.garminId!, e.key, i)]: ev.target.value === '' ? null : Math.max(0, Number(ev.target.value)) })} />
-                  </li>
-                ))}
+              {filled.some(([, kg], n) => kg !== e.sets[n][1]) && <button type="button" className="btn-ghost mt-1 min-h-10 px-3 text-sm" onClick={() => setSets(i, filled)}>Usar los pesos de la última vez</button>}
+              <ul className={`mt-2 grid grid-cols-1 gap-2 ${editing ? '' : 'sm:grid-cols-2'}`}>
+                {e.sets.map(([reps, kg], n) => {
+                  const of = `de la serie ${n + 1} de ${exerciseTitle(e)}`;
+                  return (
+                    <li key={n} className="flex items-center gap-2 text-sm tabular-nums">
+                      {editing ? (
+                        <>
+                          <span className="w-14 shrink-0">Serie {n + 1}</span>
+                          <input type="number" inputMode="numeric" min={0} max={500} step={1} className="field min-w-0 flex-1" placeholder="rep"
+                            aria-label={`Repeticiones ${of}`} value={reps || ''} onChange={(ev) => setValue(i, n, 0, ev.target.value)} />
+                        </>
+                      ) : <span className="w-28 shrink-0">Serie {n + 1} · {reps || '—'} rep</span>}
+                      <input type="number" inputMode="decimal" min={0} max={500} step="any" className="field min-w-0 flex-1" placeholder="kg"
+                        aria-label={`Kilos ${of}`} value={kg ?? ''} onChange={(ev) => setValue(i, n, 1, ev.target.value)} />
+                      {editing && <button type="button" className="btn-ghost min-h-11 min-w-11 shrink-0 px-0" aria-label={`Borrar la serie ${n + 1} de ${exerciseTitle(e)}`}
+                        disabled={list.length === 1 && e.sets.length === 1} onClick={() => setSets(i, e.sets.filter((_, x) => x !== n))}><Trash2 size={16} aria-hidden /></button>}
+                    </li>
+                  );
+                })}
               </ul>
+              {editing && <button type="button" className="btn-ghost mt-2 min-h-10 px-3 text-sm" onClick={() => setSets(i, [...e.sets, e.sets.at(-1)!])}><Plus size={16} aria-hidden /> Serie</button>}
             </div>
             );
           })}
         </div>
+        {editing && unused && <button type="button" className="btn-ghost mt-4 min-h-10 px-3 text-sm" onClick={() => update([...list, { ...unused, sets: [[10, null]] }])}><Plus size={16} aria-hidden /> Añadir ejercicio</button>}
       </section>
 
       <section className="card lg:col-span-5">
         <CardTitle icon={<TrendingUp size={18} />} title="Progresión" />
         <label className="label" htmlFor="st-ex">Ejercicio</label>
         <select id="st-ex" className="field" value={key} onChange={(e) => setPick(e.target.value)}>
-          {exercises.map((e) => <option key={e.key} value={e.key}>{exerciseTitle(e)}{e.name ? ` (${e.name})` : ''}</option>)}
+          {exercises.map((e) => <option key={e.key} value={e.key}>{label(e)}</option>)}
         </select>
         {history.length === 0 && <p className="mt-3 text-muted">Pon los kilos de alguna serie para ver la evolución.</p>}
         {change !== null && <p className="mt-3 font-semibold">{change > 0 ? `Has subido ${num(change)} kg` : change < 0 ? `Has bajado ${num(-change)} kg` : 'Te mantienes'} en tu máximo estimado.</p>}

@@ -30,6 +30,37 @@ export function withWeights<A extends { id: string; exercises?: Exercise[] }>(ac
   } || a);
 }
 
+/** Lo que has corregido a mano (ejercicios, repeticiones, kilos) manda sobre lo que diga el reloj. */
+export type Edits = Record<string, Exercise[]>;
+
+export function corrected<D extends { activities?: { id: string; exercises?: Exercise[] }[] }>(data: D, weights: Weights, edits: Edits): D {
+  return data.activities ? { ...data, activities: withWeights(data.activities, weights).map((a) => (edits[a.id] ? { ...a, exercises: edits[a.id] } : a)) } : data;
+}
+
+/** Cambia el ejercicio de la posición i conservando sus series; si ese ejercicio ya estaba, las junta. */
+export function replaceExercise(list: Exercise[], i: number, to: Omit<Exercise, 'sets'>): Exercise[] {
+  const j = list.findIndex((e, n) => n !== i && e.key === to.key);
+  if (j < 0) return list.map((e, n) => (n === i ? { ...to, sets: e.sets } : e));
+  return list.map((e, n) => (n === j ? { ...e, sets: [...e.sets, ...list[i].sets] } : e)).filter((_, n) => n !== i);
+}
+
+// Para corregir a un ejercicio que el reloj nunca te ha detectado: categoría → principales y apoyo.
+const PRESETS: Record<string, [string[], string[]]> = {
+  BENCH_PRESS: [['Pecho'], ['Tríceps', 'Hombros']], FLYE: [['Pecho'], ['Hombros']], PUSH_UP: [['Pecho'], ['Tríceps', 'Core']],
+  SHOULDER_PRESS: [['Hombros'], ['Tríceps']], LATERAL_RAISE: [['Hombros'], []], PULL_UP: [['Espalda'], ['Bíceps']], ROW: [['Espalda'], ['Bíceps']],
+  SHRUG: [['Espalda'], []], CURL: [['Bíceps'], []], TRICEPS_EXTENSION: [['Tríceps'], []], CRUNCH: [['Core'], []], PLANK: [['Core'], []],
+  LEG_RAISE: [['Core'], []], SQUAT: [['Piernas'], ['Glúteos', 'Core']], LUNGE: [['Piernas'], ['Glúteos']], DEADLIFT: [['Glúteos', 'Piernas'], ['Espalda']],
+  LEG_CURL: [['Piernas'], []], CALF_RAISE: [['Piernas'], []], HIP_RAISE: [['Glúteos'], ['Piernas']],
+};
+
+/** Los que ya has hecho (con su clave real, para no partir la progresión) y después los genéricos que falten. */
+export function choices(done: Exercise[]): Omit<Exercise, 'sets'>[] {
+  const seen = [...new Map(done.map((e) => [e.key, e])).values()];
+  const categories = new Set(seen.map((e) => e.key.split('/')[0]));
+  return [...seen.map(({ key, name, m, s }) => ({ key, name, m, s })),
+    ...Object.entries(PRESETS).filter(([c]) => !categories.has(c)).map(([c, [m, s]]) => ({ key: `${c}/`, name: '', m, s }))];
+}
+
 /** Por día: peso máximo, 1RM estimada (Epley, fiable hasta unas 12 repeticiones) y volumen (kg × repeticiones). */
 export function progress(sessions: { date: string; exercises?: Exercise[] }[], key: string) {
   const days = new Map<string, { date: string; top: number; orm: number; volume: number }>();
@@ -82,4 +113,4 @@ const CATEGORY: Record<string, string> = {
   SIT_UP: 'Abdominales', SQUAT: 'Sentadilla', TOTAL_BODY: 'Cuerpo entero', TRICEPS_EXTENSION: 'Extensión de tríceps', WARM_UP: 'Calentamiento',
 };
 
-export const exerciseTitle = (e: Exercise) => CATEGORY[e.key.split('/')[0]] ?? (e.name || 'Sin identificar');
+export const exerciseTitle = (e: Omit<Exercise, 'sets'>) => CATEGORY[e.key.split('/')[0]] ?? (e.name || 'Sin identificar');
