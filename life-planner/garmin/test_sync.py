@@ -85,5 +85,19 @@ class SyncTest(unittest.TestCase):
             self.assertEqual(key_file.read_text(encoding="utf-8"), "buena")
 
 
+    def test_waits_for_the_network(self):
+        calls = []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) < 3:
+                raise OSError("sin red")
+            return "ok"
+
+        self.assertEqual(sync.with_network(flaky, wait=0), "ok")
+        with self.assertRaises(OSError):
+            sync.with_network(lambda: (_ for _ in ()).throw(OSError()), tries=2, wait=0)
+
+
 if __name__ == "__main__":
     unittest.main()

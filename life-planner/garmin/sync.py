@@ -330,8 +330,20 @@ def session(interactive):
     raise RuntimeError("No se ha podido leer una clave válida.")
 
 
+def with_network(fn, tries=6, wait=60):
+    """Al encender o despertar el PC la red tarda en llegar: se reintenta en vez de esperar a la siguiente hora."""
+    for attempt in range(tries):
+        try:
+            return fn()
+        except OSError as e:  # sin conexión (URLError y TimeoutError lo son)
+            if attempt == tries - 1:
+                raise
+            logging.warning("Sin red todavía (%s): reintento en %d s.", e, wait)
+            time.sleep(wait)
+
+
 def run(interactive):
-    token, uid = session(interactive)
+    token, uid = with_network(lambda: session(interactive))
     old = read_remote(token, uid)
     stamp = datetime.now(timezone.utc).isoformat()
     try:

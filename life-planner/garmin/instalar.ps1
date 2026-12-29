@@ -31,11 +31,14 @@ if ($LASTEXITCODE) { Write-Host 'No se han podido instalar las dependencias.'; e
 & "$venv\python.exe" (Join-Path $dir 'sync.py') --configurar
 if ($LASTEXITCODE) { Write-Host 'La primera sincronizacion ha fallado. Copia el error y vuelve a ejecutar esto.'; exit 1 }
 
-# Al iniciar sesion y, con el PC encendido, cada 3 horas
+# Al iniciar sesion, al desbloquear (tambien al volver de suspension) y, con el PC encendido, cada hora
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$unlock = New-CimInstance -ClientOnly -CimClass (Get-CimClass -Namespace Root/Microsoft/Windows/TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger) -Property @{ StateChange = 8; UserId = $user }
 $action = New-ScheduledTaskAction -Execute "$venv\pythonw.exe" -Argument "`"$dir\sync.py`""
 $triggers = @(
-  (New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"),
-  (New-ScheduledTaskTrigger -Once -At (Get-Date).AddHours(3) -RepetitionInterval (New-TimeSpan -Hours 3))
+  (New-ScheduledTaskTrigger -AtLogOn -User $user),
+  $unlock,
+  (New-ScheduledTaskTrigger -Once -At (Get-Date).AddHours(1) -RepetitionInterval (New-TimeSpan -Hours 1))
 )
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName 'Life Planner - Garmin' -Action $action -Trigger $triggers -Settings $settings -Force | Out-Null
