@@ -116,6 +116,65 @@ def activity_of(a):
     }
 
 
+# Músculos de Garmin -> los 8 grupos de la app
+GROUPS = {"CHEST": "Pecho", "LATS": "Espalda", "TRAPS": "Espalda", "LOWER_BACK": "Espalda", "SHOULDERS": "Hombros",
+          "BICEPS": "Bíceps", "FOREARM": "Bíceps", "TRICEPS": "Tríceps", "ABS": "Core", "OBLIQUES": "Core",
+          "GLUTES": "Glúteos", "ABDUCTORS": "Glúteos", "HIPS": "Glúteos", "QUADS": "Piernas", "HAMSTRINGS": "Piernas",
+          "CALVES": "Piernas", "ADDUCTORS": "Piernas"}
+
+
+def groups(muscles):
+    return list(dict.fromkeys(GROUPS[m] for m in muscles if m in GROUPS))
+
+
+def muscles_of(category, name, catalog):
+    """(principales, secundarios). Si el reloj solo sabe la categoría, los músculos de más de la mitad de sus ejercicios."""
+    same = [e for e in catalog if e["category"] == category]
+    exact = next((e for e in same if e["exercise"] == name and e["primary_muscles"]), None)
+    if exact:
+        main = groups(exact["primary_muscles"])
+        return main, [m for m in groups(exact["secondary_muscles"]) if m not in main]
+    typed = [groups(e["primary_muscles"]) for e in same if e["primary_muscles"]]
+    counts = {}
+    for muscles in typed:
+        for m in muscles:
+            counts[m] = counts.get(m, 0) + 1
+    return [m for m, n in counts.items() if n * 2 > len(typed)], []
+
+
+def sets_of(raw, catalog):
+    """Series de una actividad de fuerza, agrupadas por ejercicio: sets = [[repeticiones, kg o None]]."""
+    out = {}
+    for s in (raw or {}).get("exerciseSets") or []:
+        if s.get("setType") != "ACTIVE":
+            continue
+        best = max(s.get("exercises") or [{}], key=lambda e: e.get("probability") or 0)
+        category, name = best.get("category") or "UNKNOWN", best.get("name") or ""
+        key = f"{category}/{name}"
+        if key not in out:
+            main, extra = muscles_of(category, name, catalog)
+            label = next((e["display_name"] for e in catalog if e["category"] == category and e["exercise"] == name), "")
+            out[key] = {"key": key, "name": label, "m": main, "s": extra, "sets": []}
+        grams = num(s.get("weight"))
+        out[key]["sets"].append([num(s.get("repetitionCount")) or 0, round(grams / 1000, 2) if grams else None])
+    return list(out.values())
+
+
+def add_sets(api, get, old, activities, today):
+    """Pide las series de los entrenos de fuerza nuevos y repasa los de la última semana (por si los corriges)."""
+    from garminconnect.exercises import EXERCISES
+
+    known = {a["id"] for a in old if "exercises" in a}
+    recent = (today - timedelta(days=7)).isoformat()
+    for a in activities:
+        if not any(w in a["type"] for w in ("strength", "hiit", "cardio")) or (a["id"] in known and a["date"] < recent):
+            continue
+        raw = get(api.get_activity_exercise_sets, a["id"])
+        if raw is not None:  # si falla, se conserva lo que hubiera
+            a["exercises"] = sets_of(raw, EXERCISES)
+        time.sleep(0.5)
+
+
 def merge_days(old, new):
     """Lo nuevo manda, pero un dato que hoy falte no borra el que ya había."""
     by_date = {d["date"]: d for d in old}
@@ -126,7 +185,9 @@ def merge_days(old, new):
 
 def merge_activities(old, new, today):
     """Garmin solo se consulta por las últimas; aquí se acumulan las de los últimos 90 días."""
-    by_id = {a["id"]: a for a in [*old, *new]}
+    by_id = {}
+    for a in [*old, *new]:
+        by_id[a["id"]] = {**by_id.get(a["id"], {}), **a}
     since = (today - timedelta(days=MAX_DAYS - 1)).isoformat()
     return sorted((a for a in by_id.values() if a["date"] >= since), key=lambda a: (a["date"], a["id"]), reverse=True)
 
@@ -224,10 +285,12 @@ def fetch(api, old, today):
     activities = get(api.get_activities, 0, 50)
     if all(len(d) == 1 for d in days) and not activities:
         raise RuntimeError("Garmin no ha devuelto ningún dato.")
+    activities = [activity_of(a) for a in activities or []]
+    add_sets(api, get, old.get("activities", []), activities, today)
     return {
         "days": merge_days(old.get("days", []), days),
         "now": now_of(get(api.get_body_battery, iso), get(api.get_heart_rates, iso)),
-        "activities": merge_activities(old.get("activities", []), [activity_of(a) for a in activities or []], today),
+        "activities": merge_activities(old.get("activities", []), activities, today),
     }
 
 

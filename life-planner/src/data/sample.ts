@@ -64,4 +64,5 @@ export const sampleGoals: Goal[] = [
   },
 ];
 
-export type GymSession = { id: string; date: string; minutes: number; type: string; muscles: string[]; note?: string; watch?: boolean };
+export type GymSession = { id: string; date: string; minutes: number; type: string; muscles: string[]; note?: string; watch?: boolean;
+  garminId?: string; exercises?: import('../lib/strength').Exercise[]; load?: Record<string, number> };

@@ -7,6 +7,7 @@ import type { GymSession } from '../data/sample';
 import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
 import Garmin from './Garmin';
+import Strength from './Strength';
 import { BodyMap } from '../components/BodyMap';
 import { Bar, CardTitle, Collapse, Segmented } from '../components/ui';
 
@@ -26,7 +27,7 @@ export default function Health() {
 
 // ------------------------------------------------------------------ Gimnasio
 function Gym() {
-  const { sessions, save, remove } = useWorkouts();
+  const { sessions, save, remove, setWeight } = useWorkouts();
   const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
   const [sel, setSel] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -199,6 +200,8 @@ function Gym() {
           <button className="btn-primary w-full">{editId ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />} {editId ? 'Guardar cambios' : 'Guardar sesión'}</button>
         </form>
       </section>
+
+      <Strength sessions={done} selected={chosen} setWeight={setWeight} />
     </div>
   );
 }

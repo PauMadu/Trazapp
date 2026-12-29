@@ -2,6 +2,7 @@
 import type { GymSession } from '../data/sample';
 import { addDays, dayKey } from './dates.ts';
 import { PRESET } from './muscles.ts';
+import { muscleLoad, type Exercise } from './strength.ts';
 
 export type Sleep = { hours: number; score?: number | null; deep: number; light: number; rem: number; awake: number };
 export type GarminDay = {
@@ -9,7 +10,7 @@ export type GarminDay = {
   bbHigh?: number; bbLow?: number; intensityMin?: number; sleep?: Sleep; hrv?: number; hrvStatus?: string; vo2max?: number;
   spo2?: { avg?: number; low?: number };
 };
-export type Activity = { id: string; name: string; type: string; date: string; km: number; minutes: number; avgHr?: number | null; kcal?: number | null };
+export type Activity = { id: string; name: string; type: string; date: string; km: number; minutes: number; avgHr?: number | null; kcal?: number | null; exercises?: Exercise[] };
 export type GarminData = {
   updatedAt?: string; error?: string; errorAt?: string;
   days?: GarminDay[]; now?: { bodyBattery?: number[]; hr?: number; hrAt?: string }; activities?: Activity[];
@@ -82,14 +83,20 @@ const family = (type: string) => type.replace(' + cardio', '');
  */
 export function withWatch(manual: GymSession[], data: GarminData, hidden: string[] = []): GymSession[] {
   const free = [...manual];
+  const sets = new Map<string, Partial<GymSession>>(); // series del reloj que se añaden a una sesión tuya
   const auto = (data.activities ?? []).flatMap((a): GymSession[] => {
     const id = `g-${a.id}`, type = gymType(a.type);
-    if (!type || !a.date || a.minutes < 10 || hidden.includes(id) || manual.some((s) => s.id === id)) return [];
+    if (!type || !a.date || a.minutes < 10 || hidden.includes(id)) return [];
+    const { muscles, load } = muscleLoad(a.exercises ?? []);
+    const extra = a.exercises?.length ? { garminId: a.id, exercises: a.exercises, load } : {};
+    const mine = (s: GymSession) => sets.set(s.id, { ...extra, muscles: s.muscles.length ? s.muscles : muscles });
+    const edited = manual.find((s) => s.id === id);
+    if (edited) { if (extra.exercises) mine(edited); return []; }
     const twin = free.findIndex((s) => !s.id.startsWith('g-') && s.date === a.date && family(s.type) === family(type));
-    if (twin >= 0) { free.splice(twin, 1); return []; }
-    return [{ id, date: a.date, minutes: a.minutes, type, muscles: PRESET[type] ?? [], note: a.name, watch: true }];
+    if (twin >= 0) { if (extra.exercises) mine(free[twin]); free.splice(twin, 1); return []; }
+    return [{ id, date: a.date, minutes: a.minutes, type, muscles: muscles.length ? muscles : PRESET[type] ?? [], note: a.name, watch: true, ...extra }];
   });
-  return [...manual, ...auto];
+  return [...manual.map((s) => ({ ...s, ...sets.get(s.id) })), ...auto];
 }
 
 // ------------------------------------------------------------- Semáforo del día

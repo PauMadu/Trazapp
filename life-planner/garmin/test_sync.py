@@ -40,6 +40,19 @@ class SyncTest(unittest.TestCase):
         new = [{"id": "1", "date": "2027-01-01", "km": 5}, {"id": "2", "date": "2027-01-05"}]
         self.assertEqual(sync.merge_activities(old, new, date(2027, 1, 10)), [new[1], new[0]])
 
+    def test_strength_sets(self):
+        catalog = [
+            {"category": "CURL", "exercise": "HAMMER", "display_name": "Hammer Curl", "primary_muscles": ["BICEPS"], "secondary_muscles": ["FOREARM"]},
+            {"category": "ROW", "exercise": "A", "display_name": "A", "primary_muscles": ["LATS"], "secondary_muscles": []},
+        ]
+        one = lambda cat, name, reps, grams, kind="ACTIVE": {"setType": kind, "repetitionCount": reps, "weight": grams,
+                                                             "exercises": [{"category": cat, "name": name, "probability": 90}]}
+        out = sync.sets_of({"exerciseSets": [one("CURL", "HAMMER", 10, 12500), one("CURL", "HAMMER", 8, -1),
+                                             one("ROW", None, 12, None), one("CURL", "HAMMER", None, None, "REST")]}, catalog)
+        self.assertEqual(out[0], {"key": "CURL/HAMMER", "name": "Hammer Curl", "m": ["Bíceps"], "s": [], "sets": [[10, 12.5], [8, None]]})
+        self.assertEqual((out[1]["m"], out[1]["sets"]), (["Espalda"], [[12, None]]))
+        self.assertEqual(sync.sets_of(None, catalog), [])
+
     def test_current_values_and_write_format(self):
         now = sync.now_of([{"bodyBatteryValuesArray": [[0, 40], [1, None], [2, 55]]}],
                           {"heartRateValues": [[0, 60], [60000, 72], [120000, None]]})
