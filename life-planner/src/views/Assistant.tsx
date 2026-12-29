@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, CalendarPlus, Check, FileUp, FolderSync, ListPlus, Sunrise, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { ExternalLink, BookOpen, CalendarPlus, Check, FileUp, FolderSync, ListPlus, Sunrise, Mic, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { Segmented, SlideOver } from '../components/ui';
 import type { Action } from '../lib/actions';
 import { dailySummary, readPanel, speak } from '../lib/summary';
@@ -105,6 +105,12 @@ export default function Assistant({ open, onClose }: { open: boolean; onClose: (
     <SlideOver open={open} onClose={onClose} title="Asistente" closeLabel="Cerrar" subtitle={docs.length ? `${docs.length} ${docs.length === 1 ? 'archivo de apuntes' : 'archivos de apuntes'} en este dispositivo` : 'Sin apuntes cargados en este dispositivo'}>
       <div className="flex min-h-full flex-col gap-6">
         <Segmented label="Vista del asistente" value={view} onChange={setView} options={[{ value: 'chat', label: 'Conversación' }, { value: 'test', label: 'Examinarse' }, { value: 'apuntes', label: 'Apuntes' }]} />
+
+        {view === 'test' && (
+          <a className="btn-ghost self-start" href="https://claude.ai/artifact/QdUo3CXfECVNRFYrQxeFtN#aa" target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={18} aria-hidden /> Tests de Big Data e IoT y Aprendizaje Automático
+          </a>
+        )}
 
         {view === 'apuntes' ? <Library docs={docs} setDocs={setDocs} /> : !signedIn ? (
           <p className="card text-sm text-muted">Para usar el asistente, entra con tu cuenta de Google en Ajustes → Sincronizar dispositivos.</p>
