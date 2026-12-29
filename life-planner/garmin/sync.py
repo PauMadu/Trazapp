@@ -171,7 +171,12 @@ def add_sets(api, get, old, activities, today):
             continue
         raw = get(api.get_activity_exercise_sets, a["id"])
         if raw is not None:  # si falla, se conserva lo que hubiera
-            a["exercises"] = sets_of(raw, EXERCISES)
+            found, rows = sets_of(raw, EXERCISES), raw.get("exerciseSets") or []
+            if found or not rows:
+                a["exercises"] = found
+                logging.info("Fuerza %s: %d ejercicios. Serie de ejemplo: %s", a["date"], len(found), found[0] if found else "-")
+            else:  # hay series pero no se entienden: no se guarda vacío, se volverá a pedir
+                logging.warning("Series con formato desconocido: %s", sorted(rows[0])[:12])
         time.sleep(0.5)
 
 

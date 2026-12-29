@@ -53,6 +53,15 @@ class SyncTest(unittest.TestCase):
         self.assertEqual((out[1]["m"], out[1]["sets"]), (["Espalda"], [[12, None]]))
         self.assertEqual(sync.sets_of(None, catalog), [])
 
+    def test_unknown_set_format_is_not_saved_as_empty(self):
+        api = mock.Mock()
+        activities = [{"id": "1", "type": "strength_training", "date": "2027-01-10"}]
+        with mock.patch.object(sync.time, "sleep"):
+            sync.add_sets(api, lambda fn, *a: {"exerciseSets": [{"otra": 1}]}, [], activities, date(2027, 1, 10))
+            self.assertNotIn("exercises", activities[0])
+            sync.add_sets(api, lambda fn, *a: {"exerciseSets": []}, [], activities, date(2027, 1, 10))
+        self.assertEqual(activities[0]["exercises"], [])
+
     def test_current_values_and_write_format(self):
         now = sync.now_of([{"bodyBatteryValuesArray": [[0, 40], [1, None], [2, 55]]}],
                           {"heartRateValues": [[0, 60], [60000, 72], [120000, None]]})

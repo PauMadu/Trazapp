@@ -11,10 +11,10 @@ export function useWorkouts() {
   const [weights, setWeights] = usePersisted<Weights>('gym-kg', {});
   return {
     sessions: withWatch(manual, { ...watch, activities: withWeights(watch.activities ?? [], weights) }, hidden),
-    /** Peso puesto a mano en una serie; vacío = el que diga el reloj. */
-    setWeight: (key: string, kg: number | null) => {
+    /** Pesos puestos a mano (null = el que diga el reloj). Varios a la vez, para no pisarse. */
+    setKg: (changes: Record<string, number | null>) => {
       const next = { ...weights };
-      if (kg === null) delete next[key]; else next[key] = kg;
+      for (const [key, kg] of Object.entries(changes)) if (kg === null) delete next[key]; else next[key] = kg;
       setWeights(next);
     },
     /** Guarda una sesión nueva o editada; editar una del reloj la convierte en tuya. */

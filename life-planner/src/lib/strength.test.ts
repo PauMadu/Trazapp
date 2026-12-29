@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withWatch } from './garmin.ts';
 import { recovery } from './recovery.ts';
-import { muscleLoad, progress, weightKey, withWeights, type Exercise } from './strength.ts';
+import { isRecord, lastTime, muscleLoad, nextTarget, progress, weightKey, withWeights, type Exercise } from './strength.ts';
 
 const squat: Exercise = { key: 'SQUAT/A', name: 'A', m: ['Piernas'], s: ['Core'], sets: [[5, 80], [5, null], [5, 80], [5, 80]] };
 const act = { id: '1', name: 'Fuerza', type: 'strength_training', date: '2027-01-04', km: 0, minutes: 45, exercises: [squat] };
@@ -24,4 +24,15 @@ test('una sesión tuya del mismo día recibe las series y conserva tus músculos
 test('peso a mano y progresión', () => {
   const [a] = withWeights([act], { [weightKey('1', 'SQUAT/A', 1)]: 90 });
   assert.deepEqual(progress([a], 'SQUAT/A'), [{ date: '2027-01-04', top: 90, orm: 105, volume: 1650 }]);
+});
+
+test('última vez, récord y objetivo', () => {
+  const day = (date: string, sets: [number, number | null][]) => ({ date, exercises: [{ ...squat, sets }] });
+  const past = [day('2027-01-04', [[10, 80], [10, 80]]), day('2027-01-11', [[9, 85], [8, 85]])];
+  assert.deepEqual(lastTime(past, 'SQUAT/A', '2027-01-11'), [[10, 80], [10, 80]]);
+  assert.equal(isRecord(past, 'SQUAT/A', '2027-01-11'), true);
+  assert.equal(isRecord(past, 'SQUAT/A', '2027-01-04'), false);
+  assert.deepEqual(nextTarget(past, 'SQUAT/A'), { kg: 85, reps: 9 });
+  assert.deepEqual(nextTarget(past.slice(0, 1), 'SQUAT/A'), { kg: 82.5, reps: 8 });
+  assert.equal(nextTarget([], 'SQUAT/A'), null);
 });

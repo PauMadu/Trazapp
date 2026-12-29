@@ -4,16 +4,21 @@ export type Weights = Record<string, number>;
 
 export const weightKey = (activityId: string, exercise: string, set: number) => `${activityId}|${exercise}|${set}`;
 
-/**
- * Músculos trabajados y cuánto. Cada serie suma 1 al principal y 0,5 al secundario; con menos de 1 no cuenta.
- * Menos de 3 series descansa la mitad y a partir de 10, vez y media. Orientativo, como REST_DAYS.
- */
-export function muscleLoad(exercises: Exercise[]): { muscles: string[]; load: Record<string, number> } {
+export function setsPerMuscle(exercises: Exercise[]): Record<string, number> {
   const sets: Record<string, number> = {};
   for (const e of exercises) {
     for (const m of e.m) sets[m] = (sets[m] ?? 0) + e.sets.length;
     for (const m of e.s) sets[m] = (sets[m] ?? 0) + e.sets.length / 2;
   }
+  return sets;
+}
+
+/**
+ * Músculos trabajados y cuánto. Cada serie suma 1 al principal y 0,5 al secundario; con menos de 1 no cuenta.
+ * Menos de 3 series descansa la mitad y a partir de 10, vez y media. Orientativo, como REST_DAYS.
+ */
+export function muscleLoad(exercises: Exercise[]): { muscles: string[]; load: Record<string, number> } {
+  const sets = setsPerMuscle(exercises);
   const muscles = Object.keys(sets).filter((m) => sets[m] >= 1);
   return { muscles, load: Object.fromEntries(muscles.map((m) => [m, sets[m] < 3 ? 0.5 : sets[m] >= 10 ? 1.5 : 1])) };
 }
@@ -36,6 +41,36 @@ export function progress(sessions: { date: string; exercises?: Exercise[] }[], k
     }
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+type Past = { date: string; exercises?: Exercise[] };
+
+/** Las series de la vez anterior a `date` en que hiciste el ejercicio con algún peso apuntado. */
+export function lastTime(sessions: Past[], key: string, date: string): [number, number | null][] | undefined {
+  return sessions.filter((s) => s.date < date).sort((a, b) => b.date.localeCompare(a.date))
+    .map((s) => s.exercises?.find((e) => e.key === key)?.sets)
+    .find((sets) => sets?.some(([, kg]) => kg));
+}
+
+/** Récord: ese día levantaste más peso que en cualquier día anterior (el primero no cuenta). */
+export function isRecord(sessions: Past[], key: string, date: string): boolean {
+  const days = progress(sessions, key);
+  const today = days.find((d) => d.date === date);
+  const before = days.filter((d) => d.date < date);
+  return !!today && before.length > 0 && today.top > Math.max(...before.map((d) => d.top));
+}
+
+/**
+ * Doble progresión con tu último día: si todas las series con el peso máximo llegaron a 10 repeticiones, sube 2,5 kg;
+ * si no, repite el peso y busca una repetición más. Orientativo: manda la técnica.
+ */
+export function nextTarget(sessions: Past[], key: string): { kg: number; reps: number } | null {
+  const sets = lastTime(sessions, key, '9999');
+  const done = (sets ?? []).filter((s): s is [number, number] => !!s[0] && !!s[1]);
+  if (!done.length) return null;
+  const kg = Math.max(...done.map((s) => s[1]));
+  const reps = Math.min(...done.filter((s) => s[1] === kg).map((s) => s[0]));
+  return reps >= 10 ? { kg: kg + 2.5, reps: 8 } : { kg, reps: reps + 1 };
 }
 
 const CATEGORY: Record<string, string> = {

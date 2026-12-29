@@ -37,3 +37,11 @@ Pendiente:
 ## Publicación
 - Web: https://trazapp-lifeplanner.web.app (se actualiza con cada push a `Pau-life-planner` que toque `life-planner/`).
 - Pendiente: añadir la URL de la web como origen autorizado en el cliente OAuth de Google para que la Agenda conecte allí.
+
+## Pendiente de probar en el PC (series de fuerza)
+
+1. GitHub Desktop, rama `Pau-life-planner`: Fetch origin y Pull origin.
+2. Doble clic en `life-planner/garmin/instalar.bat` (actualiza el script y sincroniza).
+3. Salud → Gimnasio y entreno: deben salir ejercicios, series y pesos de los entrenos de «Fuerza».
+4. Comprobar en `~/.life-planner-garmin/sync.log` las líneas «Fuerza»: que repeticiones y kilos coinciden con Garmin Connect.
+5. Si no coinciden o salen avisos de «formato desconocido», pasar esas líneas (sin claves ni contraseñas).

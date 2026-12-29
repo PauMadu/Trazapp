@@ -27,7 +27,7 @@ export default function Health() {
 
 // ------------------------------------------------------------------ Gimnasio
 function Gym() {
-  const { sessions, save, remove, setWeight } = useWorkouts();
+  const { sessions, save, remove, setKg } = useWorkouts();
   const [form, setForm] = useState({ date: dayKey(), minutes: 0, type: 'Fuerza', muscles: [] as string[], note: '' });
   const [sel, setSel] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
@@ -201,7 +201,7 @@ function Gym() {
         </form>
       </section>
 
-      <Strength sessions={done} selected={chosen} setWeight={setWeight} />
+      <Strength sessions={done} selected={chosen} setKg={setKg} />
     </div>
   );
 }
