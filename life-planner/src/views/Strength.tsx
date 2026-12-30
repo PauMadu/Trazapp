@@ -37,7 +37,7 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
   const list = current.exercises!;
   const options = choices(withSets.flatMap((s) => s.exercises!));
   const unused = options.find((o) => !list.some((e) => e.key === o.key));
-  const update = (next: Exercise[]) => setExercises(current.garminId!, next);
+  const update = (next: Exercise[]) => setExercises((current.garminId ?? current.id), next);
   const setSets = (i: number, sets: Exercise['sets']) => update(sets.length ? list.map((e, n) => (n === i ? { ...e, sets } : e)) : list.filter((_, n) => n !== i));
   const setValue = (i: number, set: number, at: 0 | 1, text: string) => setSets(i, list[i].sets.map((v, n): Exercise['sets'][number] => {
     if (n !== set) return v;
@@ -52,8 +52,8 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
         <p className="mb-2 text-sm text-muted">Escribe o corrige los kilos. Si el reloj se ha equivocado en algo más, toca «Corregir». Para ver otro entreno, tócalo en «Sesiones».</p>
         <div className="mb-3 flex flex-wrap gap-2">
           <button type="button" className="btn-ghost min-h-10 px-3 text-sm" aria-pressed={editing} onClick={() => setEditing(!editing)}><Pencil size={16} aria-hidden /> {editing ? 'Listo' : 'Corregir'}</button>
-          {editing && edited(current.garminId!) && <button type="button" className="btn-ghost min-h-10 px-3 text-sm"
-            onClick={() => confirm('¿Borrar tus correcciones de este entreno y volver a lo del reloj?') && setExercises(current.garminId!, null)}><RotateCcw size={16} aria-hidden /> Volver a lo del reloj</button>}
+          {editing && edited((current.garminId ?? current.id)) && <button type="button" className="btn-ghost min-h-10 px-3 text-sm"
+            onClick={() => confirm('¿Borrar tus correcciones de este entreno y volver a lo del reloj?') && setExercises((current.garminId ?? current.id), null)}><RotateCcw size={16} aria-hidden /> Volver a lo del reloj</button>}
         </div>
         <div className="space-y-4">
           {list.map((e, i) => {

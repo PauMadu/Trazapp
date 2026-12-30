@@ -104,7 +104,7 @@ export function nextTarget(sessions: Past[], key: string): { kg: number; reps: n
   return reps >= 10 ? { kg: kg + 2.5, reps: 8 } : { kg, reps: reps + 1 };
 }
 
-const CATEGORY: Record<string, string> = {
+export const CATEGORY: Record<string, string> = {
   BENCH_PRESS: 'Press de banca', CALF_RAISE: 'Gemelos', CARDIO: 'Cardio', CARRY: 'Cargas', CHOP: 'Leñador', CORE: 'Core', CRUNCH: 'Abdominales',
   CURL: 'Curl de bíceps', DEADLIFT: 'Peso muerto', FLYE: 'Aperturas', HIP_RAISE: 'Elevación de cadera', HIP_STABILITY: 'Estabilidad de cadera',
   HIP_SWING: 'Balanceo de cadera', HYPEREXTENSION: 'Hiperextensiones', LATERAL_RAISE: 'Elevaciones laterales', LEG_CURL: 'Curl femoral',
@@ -114,3 +114,22 @@ const CATEGORY: Record<string, string> = {
 };
 
 export const exerciseTitle = (e: Omit<Exercise, 'sets'>) => CATEGORY[e.key.split('/')[0]] ?? (e.name || 'Sin identificar');
+
+export const presetFor = (category: string) => {
+  const [m, s] = PRESETS[category] ?? [[], []];
+  return { m, s };
+};
+
+/** Lo que devuelve la IA al leer capturas de Strava → series de la app. Las claves no reconocidas quedan como «Sin identificar». */
+export function fromStrava(raw: unknown): Exercise[] {
+  const list = (raw as { exercises?: unknown })?.exercises;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((e): Exercise[] => {
+    if (!e || typeof e !== 'object' || !Array.isArray((e as { sets?: unknown }).sets)) return [];
+    const x = e as { name?: unknown; category?: unknown; sets: { reps?: unknown; kg?: unknown }[] };
+    const name = String(x.name ?? '').slice(0, 80);
+    const category = typeof x.category === 'string' && CATEGORY[x.category] ? x.category : 'UNKNOWN';
+    const sets = x.sets.map((s): [number, number | null] => [Math.max(0, Math.round(Number(s.reps)) || 0), Number(s.kg) > 0 ? Number(s.kg) : null]);
+    return sets.length ? [{ key: `${category}/${category === 'UNKNOWN' ? name : ''}`, name, ...presetFor(category), sets }] : [];
+  });
+}

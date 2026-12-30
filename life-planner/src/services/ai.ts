@@ -43,6 +43,15 @@ export async function askJson(system: string, prompt: string): Promise<string> {
   });
 }
 
+/** Lee capturas (imágenes en base64) y responde en JSON. Pensado para las pantallas de Strava. */
+export async function askImagesJson(system: string, prompt: string, images: { mimeType: string; data: string }[]): Promise<string> {
+  const { ai, lib } = await setup();
+  return firstThatWorks(async (name) => {
+    const model = lib.getGenerativeModel(ai, { model: name, systemInstruction: system, generationConfig: { responseMimeType: 'application/json' } });
+    return (await model.generateContent([prompt, ...images.map((i) => ({ type: 'inlineData' as const, inlineData: i }))])).response.text();
+  });
+}
+
 /** Responde en directo: llama a `onText` con el texto acumulado. Si un modelo falla o se agota, prueba con el siguiente. */
 export async function ask(system: string, history: Turn[], prompt: string, onText: (t: string) => void): Promise<{ text: string; actions: Action[] }> {
   const { ai, lib } = await setup();

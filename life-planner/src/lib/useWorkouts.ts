@@ -1,7 +1,7 @@
 import type { GymSession } from '../data/sample';
 import { withWatch, type GarminData } from './garmin';
 import { usePersisted } from './store';
-import { corrected, type Edits, type Exercise, type Weights } from './strength';
+import { corrected, muscleLoad, type Edits, type Exercise, type Weights } from './strength';
 
 /** Los entrenos de toda la app: los apuntados a mano más los del reloj. */
 export function useWorkouts() {
@@ -15,6 +15,11 @@ export function useWorkouts() {
     edited: (activityId: string) => activityId in edits || Object.keys(weights).some((k) => k.startsWith(`${activityId}|`)),
     /** Guarda las series corregidas de una actividad; null = volver a lo que diga el reloj. */
     setExercises: (activityId: string, exercises: Exercise[] | null) => {
+      // Entrenos importados a mano (Strava): sus series viven en la propia sesión.
+      if (manual.some((x) => x.id === activityId)) {
+        setManual(manual.map((x) => (x.id === activityId ? { ...x, exercises: exercises ?? [], ...(exercises ? muscleLoad(exercises) : {}) } : x)));
+        return;
+      }
       const next = { ...edits };
       if (exercises) next[activityId] = exercises;
       else {

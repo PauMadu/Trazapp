@@ -8,6 +8,7 @@ import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
 import Garmin from './Garmin';
 import Strength from './Strength';
+import StravaImport from './StravaImport';
 import { BodyMap } from '../components/BodyMap';
 import { Bar, CardTitle, Collapse, Segmented } from '../components/ui';
 
@@ -201,6 +202,7 @@ function Gym() {
         </form>
       </section>
 
+      <StravaImport save={save} />
       <Strength sessions={done} selected={chosen} setExercises={setExercises} edited={edited} />
     </div>
   );

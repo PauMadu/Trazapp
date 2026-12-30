@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withWatch } from './garmin.ts';
 import { recovery } from './recovery.ts';
-import { choices, corrected, replaceExercise, isRecord, lastTime, muscleLoad, nextTarget, progress, weightKey, withWeights, type Exercise } from './strength.ts';
+import { choices, corrected, fromStrava, replaceExercise, isRecord, lastTime, muscleLoad, nextTarget, progress, weightKey, withWeights, type Exercise } from './strength.ts';
 
 const squat: Exercise = { key: 'SQUAT/A', name: 'A', m: ['Piernas'], s: ['Core'], sets: [[5, 80], [5, null], [5, 80], [5, 80]] };
 const act = { id: '1', name: 'Fuerza', type: 'strength_training', date: '2027-01-04', km: 0, minutes: 45, exercises: [squat] };
@@ -45,4 +45,18 @@ test('corregir: cambiar de ejercicio junta series y tus cambios mandan sobre el 
   assert.equal(fixed.activities[0].exercises[0].sets[1][1], 90);
   assert.deepEqual(corrected({ activities: [act] }, {}, { 1: [row] }).activities[0].exercises, [row]);
   assert.equal(choices([squat]).filter((c) => c.key.startsWith('SQUAT/')).length, 1);
+});
+
+test('importar de Strava: categorías conocidas y desconocidas, series sin peso', () => {
+  const [a, b] = fromStrava({ exercises: [
+    { name: 'Sentadilla Sissy', category: 'SQUAT', sets: [{ reps: 10, kg: 60 }, { reps: 8, kg: null }] },
+    { name: 'Raro', category: 'NO_EXISTE', sets: [{ reps: '6', kg: '20' }] },
+    { name: 'Vacío', category: 'SQUAT', sets: [] },
+  ] });
+  assert.deepEqual(a.sets, [[10, 60], [8, null]]);
+  assert.equal(a.key, 'SQUAT/');
+  assert.deepEqual(a.m, ['Piernas']);
+  assert.equal(b.key, 'UNKNOWN/Raro');
+  assert.deepEqual(b.sets, [[6, 20]]);
+  assert.deepEqual(fromStrava({ exercises: 'x' }), []);
 });
