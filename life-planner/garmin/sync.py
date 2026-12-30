@@ -6,16 +6,19 @@ todo se guarda en ~/.life-planner-garmin/.
 
     python sync.py --configurar   # primera vez: pide la clave y el inicio de sesión de Garmin
     python sync.py                # sincroniza los días que falten
+    python sync.py --nube         # prepara la sincronización en la nube (copia los dos secretos para GitHub)
 """
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from datetime import date, datetime, timedelta, timezone
 from getpass import getpass
 from pathlib import Path
@@ -356,6 +359,32 @@ def run(interactive):
     logging.info("Sincronizado: %d días, %d actividades.", len(fresh["days"]), len(fresh["activities"]))
 
 
+SECRETS_URL = "https://github.com/PauMadu/lifeplanner-garmin-sync/settings/secrets/actions/new"
+
+
+def prepare_cloud():
+    """La nube necesita su propia sesión de Garmin: si compartiera la del PC, al renovarla una anularía la otra."""
+    from garminconnect import Garmin
+
+    key = KEY_FILE.read_text(encoding="utf-8").strip()
+    target = HOME / "tokens-nube"
+    shutil.rmtree(target, ignore_errors=True)
+    try:
+        email = input("Correo de Garmin Connect: ").strip()
+        Garmin(email, getpass("Contraseña de Garmin (no se ve al escribir): "),
+               prompt_mfa=lambda: input("Código de verificación que te ha llegado: ").strip()).login(str(target))
+        tokens = (target / "garmin_tokens.json").read_text(encoding="utf-8")
+        webbrowser.open(SECRETS_URL)
+        for name, value in (("LP_CLAVE", key), ("GARMIN_TOKENS", tokens)):
+            subprocess.run(["clip"], input=value, text=True, check=True)
+            input(f"\nSe ha abierto GitHub. En «Name» escribe {name}, en «Secret» pulsa Ctrl+V y «Add secret».\n"
+                  f"Si no ves el formulario: {SECRETS_URL}\nCuando esté guardado, pulsa Intro aquí: ")
+        print("\nListo. Ahora lanza la primera sincronización desde GitHub (Actions > Sincronizar reloj > Run workflow).")
+    finally:  # no dejar copias de la sesión ni en disco ni en el portapapeles
+        shutil.rmtree(target, ignore_errors=True)
+        subprocess.run(["clip"], input="", text=True, check=False)
+
+
 def main():
     interactive = "--configurar" in sys.argv
     HOME.mkdir(exist_ok=True)
@@ -364,7 +393,7 @@ def main():
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", handlers=handlers)
     try:
-        run(interactive)
+        prepare_cloud() if "--nube" in sys.argv else run(interactive)
     except Exception as e:
         logging.error("No se ha podido sincronizar: %s: %s", type(e).__name__, e)
         sys.exit(1)
