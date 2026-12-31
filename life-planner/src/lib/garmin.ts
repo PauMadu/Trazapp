@@ -2,7 +2,7 @@
 import type { GymSession } from '../data/sample';
 import { addDays, dayKey } from './dates.ts';
 import { PRESET } from './muscles.ts';
-import { exerciseTitle, muscleLoad, type Exercise } from './strength.ts';
+import { exerciseTitle, muscleLoad, unit, type Exercise } from './strength.ts';
 
 export type Sleep = { hours: number; score?: number | null; deep: number; light: number; rem: number; awake: number };
 export type GarminDay = {
@@ -56,7 +56,7 @@ export function garminLines(data: GarminData | null | undefined, now = new Date(
     d.bbHigh != null && `Body Battery ${d.bbLow ?? '?'}–${d.bbHigh}`, d.steps != null && `${d.steps} pasos`,
   ].filter(Boolean).join(', ')}`);
   const acts = (data.activities ?? []).filter((a) => a.date >= dayKey(addDays(now, -14)))
-    .map((a) => `- Actividad ${a.date}: ${a.name}, ${a.km} km, ${a.minutes} min${a.avgHr ? `, ${a.avgHr} ppm` : ''}${(a.exercises ?? []).map((e) => `; ${exerciseTitle(e)} ${e.sets.map(([r, kg]) => (kg ? `${r}×${kg} kg` : `${r} rep`)).join(', ')}`).join('')}`);
+    .map((a) => `- Actividad ${a.date}: ${a.name}, ${a.km} km, ${a.minutes} min${a.avgHr ? `, ${a.avgHr} ppm` : ''}${(a.exercises ?? []).map((e) => `; ${exerciseTitle(e)} ${e.sets.map(([r, kg]) => (kg ? `${r}×${kg} ${unit(e.key)}` : `${r} rep`)).join(', ')}`).join('')}`);
   const r = readiness(data, now);
   return ['Datos del reloj Garmin:', ...(r ? [`Semáforo de hoy: ${ADVICE[r.level].title}. ${r.reasons.join('. ')}.`] : []), ...lines, ...acts];
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BarChart3, Dumbbell, Pencil, Plus, RotateCcw, Target, Trash2, TrendingUp, Trophy } from 'lucide-react';
 import type { GymSession } from '../data/sample';
 import { dayKey, fromKey, startOfWeek } from '../lib/dates';
-import { choices, exerciseTitle, isRecord, lastTime, nextTarget, muscleLoad, progress, replaceExercise, setsPerMuscle, type Exercise } from '../lib/strength';
+import { choices, exerciseTitle, isCardio, isRecord, lastTime, nextTarget, muscleLoad, progress, replaceExercise, setsPerMuscle, type Exercise, unit } from '../lib/strength';
 import { uid } from '../lib/store';
 import { Bar, CardTitle } from '../components/ui';
 import StravaImport from './StravaImport';
@@ -22,7 +22,7 @@ export default function Strength({ sessions, selected, setExercises, edited, sav
   const onDay = withSets.filter((s) => s.date === date);
   const current = onDay.find((s) => s.id === selected?.id) ?? onDay[0];
   const sid = current ? current.garminId ?? current.id : '';
-  const exercises = [...new Map(withSets.flatMap((s) => s.exercises!).map((e) => [e.key, e])).values()];
+  const exercises = [...new Map(withSets.flatMap((s) => s.exercises!).filter((e) => !isCardio(e.key)).map((e) => [e.key, e])).values()];
   const [pick, setPick] = useState('');
   const [editing, setEditing] = useState(false);
   const key = exercises.some((e) => e.key === pick) ? pick : exercises[0]?.key ?? '';
@@ -83,8 +83,8 @@ export default function Strength({ sessions, selected, setExercises, edited, sav
                   {isRecord(withSets, e.key, current.date) && <span className="chip ml-2 inline-flex items-center gap-1 align-middle"><Trophy size={14} aria-hidden /> Récord</span>}</p>
               )}
               <p className="text-sm text-muted">{[e.name, e.m.join(', ')].filter(Boolean).join(' · ') || 'Toca «Corregir» y elige el ejercicio'}</p>
-              {before && <p className="text-sm text-muted tabular-nums">Última vez: {before.map(([r, kg]) => `${r || '—'}×${kg ? num(kg) : '—'}`).join(' · ')}</p>}
-              {filled.some(([, kg], n) => kg !== e.sets[n][1]) && <button type="button" className="btn-ghost mt-1 min-h-10 px-3 text-sm" onClick={() => setSets(i, filled)}>Usar los pesos de la última vez</button>}
+              {before && <p className="text-sm text-muted tabular-nums">Última vez: {before.map(([r, kg]) => `${r || '—'}×${kg ? num(kg) : '—'} ${unit(e.key)}`).join(' · ')}</p>}
+              {filled.some(([, kg], n) => kg !== e.sets[n][1]) && <button type="button" className="btn-ghost mt-1 min-h-10 px-3 text-sm" onClick={() => setSets(i, filled)}>{isCardio(e.key) ? 'Usar las distancias' : 'Usar los pesos'} de la última vez</button>}
               <ul className={`mt-2 grid grid-cols-1 gap-2 ${editing ? '' : 'sm:grid-cols-2'}`}>
                 {e.sets.map(([reps, kg], n) => {
                   const of = `de la serie ${n + 1} de ${exerciseTitle(e)}`;
@@ -97,8 +97,9 @@ export default function Strength({ sessions, selected, setExercises, edited, sav
                             aria-label={`Repeticiones ${of}`} value={reps || ''} onChange={(ev) => setValue(i, n, 0, ev.target.value)} />
                         </>
                       ) : <span className="w-28 shrink-0">Serie {n + 1} · {reps || '—'} rep</span>}
-                      <input type="number" inputMode="decimal" min={0} max={500} step="any" className="field min-w-0 flex-1" placeholder="kg"
-                        aria-label={`Kilos ${of}`} value={kg ?? ''} onChange={(ev) => setValue(i, n, 1, ev.target.value)} />
+                      <input type="number" inputMode="decimal" min={0} max={isCardio(e.key) ? 100000 : 500} step="any" className="field min-w-0 flex-1" placeholder={unit(e.key)}
+                        aria-label={`${isCardio(e.key) ? 'Metros' : 'Kilos'} ${of}`} value={kg ?? ''} onChange={(ev) => setValue(i, n, 1, ev.target.value)} />
+                      <span className="text-muted" aria-hidden>{unit(e.key)}</span>
                       {editing && <button type="button" className="btn-ghost min-h-11 min-w-11 shrink-0 px-0" aria-label={`Borrar la serie ${n + 1} de ${exerciseTitle(e)}`}
                         disabled={list.length === 1 && e.sets.length === 1} onClick={() => setSets(i, e.sets.filter((_, x) => x !== n))}><Trash2 size={16} aria-hidden /></button>}
                     </li>

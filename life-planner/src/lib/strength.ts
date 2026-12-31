@@ -50,7 +50,7 @@ const PRESETS: Record<string, [string[], string[]]> = {
   SHOULDER_PRESS: [['Hombros'], ['Tríceps']], LATERAL_RAISE: [['Hombros'], []], PULL_UP: [['Espalda'], ['Bíceps']], ROW: [['Espalda'], ['Bíceps']],
   SHRUG: [['Espalda'], []], CURL: [['Bíceps'], []], TRICEPS_EXTENSION: [['Tríceps'], []], CRUNCH: [['Core'], []], PLANK: [['Core'], []],
   LEG_RAISE: [['Core'], []], SQUAT: [['Piernas'], ['Glúteos', 'Core']], LUNGE: [['Piernas'], ['Glúteos']], DEADLIFT: [['Glúteos', 'Piernas'], ['Espalda']],
-  LEG_CURL: [['Piernas'], []], CALF_RAISE: [['Piernas'], []], HIP_RAISE: [['Glúteos'], ['Piernas']],
+  CARDIO: [[], []], LEG_CURL: [['Piernas'], []], CALF_RAISE: [['Piernas'], []], HIP_RAISE: [['Glúteos'], ['Piernas']],
 };
 
 /** Los que ya has hecho (con su clave real, para no partir la progresión) y después los genéricos que falten. */
@@ -61,10 +61,15 @@ export function choices(done: Exercise[]): Omit<Exercise, 'sets'>[] {
     ...Object.entries(PRESETS).filter(([c]) => !categories.has(c)).map(([c, [m, s]]) => ({ key: `${c}/`, name: '', m, s }))];
 }
 
+// En cardio el segundo número de cada serie son metros, no kilos (como en Strava): queda fuera de récords y progresión.
+const DISTANCE = ['CARDIO', 'RUN', 'RUN_INDOOR', 'BIKE_OUTDOOR', 'INDOOR_BIKE', 'INDOOR_ROW', 'ELLIPTICAL', 'FLOOR_CLIMB', 'STAIR_STEPPER'];
+export const isCardio = (key: string) => DISTANCE.includes(key.split('/')[0]);
+export const unit = (key: string) => (isCardio(key) ? 'm' : 'kg');
+
 /** Por día: peso máximo, 1RM estimada (Epley, fiable hasta unas 12 repeticiones) y volumen (kg × repeticiones). */
 export function progress(sessions: { date: string; exercises?: Exercise[] }[], key: string) {
   const days = new Map<string, { date: string; top: number; orm: number; volume: number }>();
-  for (const s of sessions) {
+  for (const s of isCardio(key) ? [] : sessions) {
     for (const [reps, kg] of s.exercises?.find((e) => e.key === key)?.sets ?? []) {
       if (!kg || !reps) continue;
       const d = days.get(s.date) ?? { date: s.date, top: 0, orm: 0, volume: 0 };
@@ -96,7 +101,7 @@ export function isRecord(sessions: Past[], key: string, date: string): boolean {
  * si no, repite el peso y busca una repetición más. Orientativo: manda la técnica.
  */
 export function nextTarget(sessions: Past[], key: string): { kg: number; reps: number } | null {
-  const sets = lastTime(sessions, key, '9999');
+  const sets = isCardio(key) ? undefined : lastTime(sessions, key, '9999');
   const done = (sets ?? []).filter((s): s is [number, number] => !!s[0] && !!s[1]);
   if (!done.length) return null;
   const kg = Math.max(...done.map((s) => s[1]));
@@ -105,7 +110,8 @@ export function nextTarget(sessions: Past[], key: string): { kg: number; reps: n
 }
 
 export const CATEGORY: Record<string, string> = {
-  BENCH_PRESS: 'Press de banca', CALF_RAISE: 'Gemelos', CARDIO: 'Cardio', CARRY: 'Cargas', CHOP: 'Leñador', CORE: 'Core', CRUNCH: 'Abdominales',
+  BENCH_PRESS: 'Press de banca', CALF_RAISE: 'Gemelos', CARDIO: 'Cardio', RUN: 'Carrera', RUN_INDOOR: 'Cinta de correr', BIKE_OUTDOOR: 'Bici', INDOOR_BIKE: 'Bici estática',
+  INDOOR_ROW: 'Remo ergómetro', ELLIPTICAL: 'Elíptica', FLOOR_CLIMB: 'Subir escaleras', STAIR_STEPPER: 'Escaladora', CARRY: 'Cargas', CHOP: 'Leñador', CORE: 'Core', CRUNCH: 'Abdominales',
   CURL: 'Curl de bíceps', DEADLIFT: 'Peso muerto', FLYE: 'Aperturas', HIP_RAISE: 'Elevación de cadera', HIP_STABILITY: 'Estabilidad de cadera',
   HIP_SWING: 'Balanceo de cadera', HYPEREXTENSION: 'Hiperextensiones', LATERAL_RAISE: 'Elevaciones laterales', LEG_CURL: 'Curl femoral',
   LEG_RAISE: 'Elevación de piernas', LUNGE: 'Zancadas', OLYMPIC_LIFT: 'Halterofilia', PLANK: 'Plancha', PLYO: 'Pliometría', PULL_UP: 'Dominadas y jalones',
@@ -126,10 +132,13 @@ export function fromStrava(raw: unknown): Exercise[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((e): Exercise[] => {
     if (!e || typeof e !== 'object' || !Array.isArray((e as { sets?: unknown }).sets)) return [];
-    const x = e as { name?: unknown; category?: unknown; sets: { reps?: unknown; kg?: unknown }[] };
+    const x = e as { name?: unknown; category?: unknown; sets: { reps?: unknown; kg?: unknown; meters?: unknown }[] };
     const name = String(x.name ?? '').slice(0, 80);
     const category = typeof x.category === 'string' && CATEGORY[x.category] ? x.category : 'UNKNOWN';
-    const sets = x.sets.map((s): [number, number | null] => [Math.max(0, Math.round(Number(s.reps)) || 0), Number(s.kg) > 0 ? Number(s.kg) : null]);
+    const sets = x.sets.map((s): [number, number | null] => {
+      const value = Number(isCardio(category) ? s.meters ?? s.kg : s.kg);
+      return [Math.max(0, Math.round(Number(s.reps)) || 0), value > 0 ? value : null];
+    });
     return sets.length ? [{ key: `${category}/${category === 'UNKNOWN' ? name : ''}`, name, ...presetFor(category), sets }] : [];
   });
 }

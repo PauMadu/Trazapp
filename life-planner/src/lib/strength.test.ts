@@ -60,3 +60,11 @@ test('importar de Strava: categorías conocidas y desconocidas, series sin peso'
   assert.deepEqual(b.sets, [[6, 20]]);
   assert.deepEqual(fromStrava({ exercises: 'x' }), []);
 });
+
+test('cardio: metros en vez de kilos, sin récords ni progresión', () => {
+  const [c] = fromStrava({ exercises: [{ name: 'Cinta', category: 'RUN_INDOOR', sets: [{ reps: 0, meters: 1500 }] }] });
+  assert.deepEqual(c.sets, [[0, 1500]]);
+  const past = [{ date: '2027-01-01', exercises: [c] }];
+  assert.deepEqual(progress(past, c.key), []);
+  assert.equal(nextTarget(past, c.key), null);
+});

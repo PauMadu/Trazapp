@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Camera, Check, Loader2, X } from 'lucide-react';
-import { CATEGORY, exerciseTitle, fromStrava, type Exercise } from '../lib/strength';
+import { CATEGORY, exerciseTitle, fromStrava, unit, type Exercise } from '../lib/strength';
 import { askImagesJson } from '../services/ai';
 
 const SYSTEM = `Lees capturas de la app Strava con un entreno de fuerza. Devuelve SOLO JSON:
 {"exercises":[{"name":"nombre tal como sale","category":"CLAVE","sets":[{"reps":10,"kg":60}]}]}
 category debe ser exactamente una de estas claves: ${Object.keys(CATEGORY).join(', ')}. Si ninguna encaja, usa "".
-Una serie sin peso: kg null. No inventes series ni ejercicios que no se vean en las capturas.`;
+Una serie sin peso: kg null. En cardio (correr, bici, remo ergómetro, elíptica…) no pongas kg: pon "meters" con la distancia en metros (si sale en km, conviértela). No inventes series ni ejercicios que no se vean en las capturas.`;
 
 const toBase64 = (f: File) => new Promise<string>((ok, no) => {
   const r = new FileReader();
@@ -50,7 +50,7 @@ export default function StravaImport({ replaces, onSave }: { replaces: boolean; 
             {draft.map((e) => (
               <li key={e.key + e.name}>
                 <p className="font-semibold">{exerciseTitle(e)}{e.name && e.name !== exerciseTitle(e) ? <span className="font-normal text-muted"> · {e.name}</span> : null}</p>
-                <p className="text-muted">{e.sets.map(([r, kg]) => `${r || '—'}×${kg ?? '—'}`).join(' · ')}</p>
+                <p className="text-muted">{e.sets.map(([r, kg]) => `${r || '—'}×${kg ?? '—'} ${unit(e.key)}`).join(' · ')}</p>
               </li>
             ))}
           </ul>
