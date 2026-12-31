@@ -97,9 +97,11 @@ def now_of(body_battery, heart):
     bb = series_of(((body_battery or [{}])[0] or {}).get("bodyBatteryValuesArray"))
     hr = series_of((heart or {}).get("heartRateValues"))
     step = max(1, len(bb) // 48)
-    out = {"bodyBattery": [v for _, v in bb[::step]]}
-    if bb and out["bodyBattery"][-1] != bb[-1][1]:
-        out["bodyBattery"].append(bb[-1][1])
+    picked = bb[::step]
+    if bb and picked[-1][1] != bb[-1][1]:
+        picked.append(bb[-1])
+    out = {"bodyBattery": [v for _, v in picked],
+           "bodyBatteryAt": [datetime.fromtimestamp(t / 1000, timezone.utc).isoformat() for t, _ in picked]}
     if hr:
         out["hr"] = hr[-1][1]
         out["hrAt"] = datetime.fromtimestamp(hr[-1][0] / 1000, timezone.utc).isoformat()

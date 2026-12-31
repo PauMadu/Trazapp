@@ -13,7 +13,7 @@ export type GarminDay = {
 export type Activity = { id: string; name: string; type: string; date: string; km: number; minutes: number; avgHr?: number | null; kcal?: number | null; exercises?: Exercise[] };
 export type GarminData = {
   updatedAt?: string; error?: string; errorAt?: string;
-  days?: GarminDay[]; now?: { bodyBattery?: number[]; hr?: number; hrAt?: string }; activities?: Activity[];
+  days?: GarminDay[]; now?: { bodyBattery?: number[]; bodyBatteryAt?: string[]; hr?: number; hrAt?: string }; activities?: Activity[];
 };
 
 type Numeric = 'steps' | 'kcal' | 'activeKcal' | 'restingHr' | 'stress' | 'hrv' | 'vo2max' | 'intensityMin' | 'bbHigh';

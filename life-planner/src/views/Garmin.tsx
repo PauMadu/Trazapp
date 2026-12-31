@@ -11,16 +11,36 @@ const n = (v: number) => v.toLocaleString('es-ES');
 const day = (k: string) => fromKey(k).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 const HRV: Record<string, string> = { BALANCED: 'equilibrada', UNBALANCED: 'desequilibrada', LOW: 'baja', POOR: 'muy baja' };
 
-/** Línea simple; los días sin dato se saltan. */
-function Line({ points, color, label }: { points: (number | null)[]; color: string; label: string }) {
-  const vals = points.filter((v): v is number => v !== null);
-  if (vals.length < 2) return <p className="py-6 text-sm text-muted">Hacen falta al menos dos días con datos.</p>;
-  const lo = Math.min(...vals), span = Math.max(...vals) - lo || 1;
-  const path = points.flatMap((v, i) => (v === null ? [] : [`${(i / (points.length - 1)) * 300},${95 - ((v - lo) / span) * 90}`])).join(' ');
+/** Línea simple; los días sin dato se saltan. Al tocar o pasar por encima dice el valor y cuándo fue. */
+function Line({ points, names, unit, color, label }: { points: (number | null)[]; names: string[]; unit: string; color: string; label: string }) {
+  const [sel, setSel] = useState<number | null>(null);
+  const known = points.flatMap((v, i) => (v === null ? [] : [i]));
+  if (known.length < 2) return <p className="py-6 text-sm text-muted">Hacen falta al menos dos días con datos.</p>;
+  const vals = known.map((i) => points[i]!);
+  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const x = (i: number) => (i / (points.length - 1)) * 100, y = (i: number) => 95 - ((points[i]! - lo) / span) * 90;
+  const text = (i: number) => `${n(points[i]!)}${unit && ` ${unit}`}${names[i] ? ` (${names[i]})` : ''}`;
+  const at = sel !== null && points[sel] != null ? sel : null;
+  const pickAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect(), pos = ((e.clientX - box.left) / box.width) * 100;
+    setSel(known.reduce((a, b) => (Math.abs(x(b) - pos) < Math.abs(x(a) - pos) ? b : a)));
+  };
+  const step = (d: number) => setSel(known[Math.min(known.length - 1, Math.max(0, (at === null ? known.length : known.indexOf(at)) + d))]);
   return (
-    <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="h-24 w-full" role="img" aria-label={`${label}: entre ${n(lo)} y ${n(lo + span)}`}>
-      <polyline points={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <>
+      <div className="relative h-24 cursor-crosshair touch-pan-y rounded-lg" tabIndex={0} role="group"
+        aria-label={`${label}: entre ${n(lo)} y ${n(hi)}. Usa las flechas para ver cada valor.`}
+        onPointerDown={pickAt} onPointerMove={pickAt}
+        onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); } }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full" aria-hidden>
+          <polyline points={known.map((i) => `${x(i)},${y(i)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {at !== null && <span aria-hidden className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface" style={{ left: `${x(at)}%`, top: `${y(at)}%`, background: color }} />}
+      </div>
+      <p className="mt-1 text-sm font-semibold tabular-nums" aria-live="polite">
+        {at !== null ? text(at) : `Máx. ${text(known[vals.indexOf(hi)])} · mín. ${text(known[vals.indexOf(lo)])}`}
+      </p>
+    </>
   );
 }
 
@@ -66,7 +86,7 @@ export default function Garmin() {
   const trend = (title: string, icon: React.ReactNode, key: Parameters<typeof series>[1], unit: string, value: number | undefined, color: string, note?: string) => (
     <section className="card lg:col-span-6">
       <CardTitle icon={icon} title={`${title} · 30 días`} extra={<Big value={value} unit={unit} />} />
-      <Line points={series(data, key).map((p) => p.v)} color={color} label={title} />
+      <Line points={series(data, key).map((p) => p.v)} names={series(data, key).map((p) => day(p.date))} unit={unit} color={color} label={title} />
       <p className="text-sm text-muted">{[average(data, key) !== null && `Media de 7 días: ${n(average(data, key)!)} ${unit}`, note].filter(Boolean).join(' · ')}</p>
     </section>
   );
@@ -117,7 +137,8 @@ export default function Garmin() {
 
       <section className="card lg:col-span-6">
         <CardTitle icon={<BatteryMedium size={18} />} title="Body Battery" extra={<Big value={bb.at(-1)} unit="ahora" />} />
-        <Line points={bb} color="#4F6470" label="Body Battery de hoy" />
+        <Line points={bb} unit="" color="#4F6470" label="Body Battery de hoy"
+          names={(data.now?.bodyBatteryAt ?? []).map((t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))} />
         <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
           {([['Último pulso', data.now?.hr, 'ppm'], ['Calorías', kcal?.kcal, 'kcal'], ['VO₂ máx', vo2?.vo2max, '']] as const).map(([k, v, u]) => (
             <div key={k} className="rounded-xl bg-sunken p-3">
