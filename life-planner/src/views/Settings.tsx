@@ -47,7 +47,7 @@ function WatchKey() {
       <CardTitle icon={<Watch size={18} />} title="Reloj Garmin" />
       <p className="mb-3 text-sm text-muted">Tu PC sube los datos del reloj con esta clave. Da acceso a tus datos: no la envíes a nadie ni la pegues en un chat.</p>
       <button className="btn-ghost" onClick={copy}>Copiar clave para el PC</button>
-      <p className="mb-2 mt-4 text-sm text-muted">Sin encender el PC: la nube sincroniza cada 2 horas. Para hacerlo ya, abre GitHub y pulsa «Run workflow».</p>
+      <p className="mb-2 mt-4 text-sm text-muted">Sin encender el PC: la nube sincroniza varias veces al día, de noche no. Para hacerlo ya, abre GitHub y pulsa «Run workflow».</p>
       <a className="btn-ghost" href="https://github.com/PauMadu/lifeplanner-garmin-sync/actions/workflows/sincronizar.yml" target="_blank" rel="noreferrer">
         <ExternalLink size={16} aria-hidden /> Sincronizar ahora</a>
       {msg && <p role="status" className="mt-2 text-sm">{msg}</p>}
