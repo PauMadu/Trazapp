@@ -2,19 +2,26 @@ import { useState } from 'react';
 import { BarChart3, Dumbbell, Pencil, Plus, RotateCcw, Target, Trash2, TrendingUp, Trophy } from 'lucide-react';
 import type { GymSession } from '../data/sample';
 import { dayKey, fromKey, startOfWeek } from '../lib/dates';
-import { choices, exerciseTitle, isRecord, lastTime, nextTarget, progress, replaceExercise, setsPerMuscle, type Exercise } from '../lib/strength';
+import { choices, exerciseTitle, isRecord, lastTime, nextTarget, muscleLoad, progress, replaceExercise, setsPerMuscle, type Exercise } from '../lib/strength';
+import { uid } from '../lib/store';
 import { Bar, CardTitle } from '../components/ui';
+import StravaImport from './StravaImport';
 
 const day = (k: string) => fromKey(k).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 const num = (n: number) => n.toLocaleString('es-ES');
 
 const label = (e: Omit<Exercise, 'sets'>) => `${exerciseTitle(e)}${e.name ? ` (${e.name})` : ''}`;
 
-type Props = { sessions: GymSession[]; selected?: GymSession; setExercises: (activityId: string, exercises: Exercise[] | null) => void; edited: (activityId: string) => boolean };
+type Props = { sessions: GymSession[]; selected?: GymSession; setExercises: (activityId: string, exercises: Exercise[] | null) => void; edited: (activityId: string) => boolean; save: (s: GymSession) => void };
 
-export default function Strength({ sessions, selected, setExercises, edited }: Props) {
+export default function Strength({ sessions, selected, setExercises, edited, save }: Props) {
   const withSets = sessions.filter((s) => s.exercises?.length).sort((a, b) => b.date.localeCompare(a.date));
-  const current = withSets.find((s) => s.id === selected?.id) ?? withSets[0];
+  // Un solo día a la vez: el que elijas aquí o el de la sesión que toques en «Sesiones».
+  const [picked, setPicked] = useState<{ day: string; sel?: string }>();
+  const date = picked && picked.sel === selected?.id ? picked.day : selected?.date ?? withSets[0]?.date ?? dayKey();
+  const onDay = withSets.filter((s) => s.date === date);
+  const current = onDay.find((s) => s.id === selected?.id) ?? onDay[0];
+  const sid = current ? current.garminId ?? current.id : '';
   const exercises = [...new Map(withSets.flatMap((s) => s.exercises!).map((e) => [e.key, e])).values()];
   const [pick, setPick] = useState('');
   const [editing, setEditing] = useState(false);
@@ -27,17 +34,17 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
   const monday = dayKey(startOfWeek(new Date()));
   const weekly = Object.entries(setsPerMuscle(withSets.filter((s) => s.date >= monday).flatMap((s) => s.exercises!))).sort((a, b) => b[1] - a[1]);
 
-  if (!current) return (
-    <section className="card lg:col-span-12">
-      <CardTitle icon={<Dumbbell size={18} />} title="Series y pesos" />
-      <p className="text-muted">Graba un entreno con la actividad «Fuerza» del reloj. Tras la siguiente sincronización del PC saldrán aquí los ejercicios, las series y los pesos.</p>
-    </section>
-  );
+  // Las capturas van al entreno de fuerza de ese día; si no hay, se crea.
+  const importTo = (exercises: Exercise[]) => {
+    const target = current ?? sessions.find((s) => s.date === date && s.type.startsWith('Fuerza'));
+    if (target?.exercises?.length) setExercises(target.garminId ?? target.id, exercises);
+    else save({ ...(target ?? { id: uid(), date, minutes: 0, type: 'Fuerza', note: 'Importado de Strava' }), ...muscleLoad(exercises), exercises });
+  };
 
-  const list = current.exercises!;
+  const list = current?.exercises ?? [];
   const options = choices(withSets.flatMap((s) => s.exercises!));
   const unused = options.find((o) => !list.some((e) => e.key === o.key));
-  const update = (next: Exercise[]) => setExercises((current.garminId ?? current.id), next);
+  const update = (next: Exercise[]) => setExercises(sid, next);
   const setSets = (i: number, sets: Exercise['sets']) => update(sets.length ? list.map((e, n) => (n === i ? { ...e, sets } : e)) : list.filter((_, n) => n !== i));
   const setValue = (i: number, set: number, at: 0 | 1, text: string) => setSets(i, list[i].sets.map((v, n): Exercise['sets'][number] => {
     if (n !== set) return v;
@@ -47,14 +54,18 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
 
   return (
     <>
-      <section className="card lg:col-span-7">
-        <CardTitle icon={<Dumbbell size={18} />} title={`Series y pesos · ${day(current.date)}`} />
-        <p className="mb-2 text-sm text-muted">Escribe o corrige los kilos. Si el reloj se ha equivocado en algo más, toca «Corregir». Para ver otro entreno, tócalo en «Sesiones».</p>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" className="btn-ghost min-h-10 px-3 text-sm" aria-pressed={editing} onClick={() => setEditing(!editing)}><Pencil size={16} aria-hidden /> {editing ? 'Listo' : 'Corregir'}</button>
-          {editing && edited((current.garminId ?? current.id)) && <button type="button" className="btn-ghost min-h-10 px-3 text-sm"
-            onClick={() => confirm('¿Borrar tus correcciones de este entreno y volver a lo del reloj?') && setExercises((current.garminId ?? current.id), null)}><RotateCcw size={16} aria-hidden /> Volver a lo del reloj</button>}
+      <section className={`card ${withSets.length ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+        <CardTitle icon={<Dumbbell size={18} />} title="Series y pesos" />
+        <label className="label" htmlFor="st-day">Día del entreno</label>
+        <input id="st-day" type="date" className="field mb-3" value={date} max={dayKey()}
+          onChange={(e) => { if (e.target.value) { setPicked({ day: e.target.value, sel: selected?.id }); setEditing(false); } }} />
+        <div className="mb-3 flex flex-wrap items-start gap-2">
+          <StravaImport key={date} replaces={list.length > 0} onSave={importTo} />
+          {current && <button type="button" className="btn-ghost min-h-10 px-3 text-sm" aria-pressed={editing} onClick={() => setEditing(!editing)}><Pencil size={16} aria-hidden /> {editing ? 'Listo' : 'Corregir'}</button>}
+          {current && editing && edited(sid) && <button type="button" className="btn-ghost min-h-10 px-3 text-sm"
+            onClick={() => confirm('¿Borrar tus correcciones de este entreno y volver a lo del reloj?') && setExercises(sid, null)}><RotateCcw size={16} aria-hidden /> Volver a lo del reloj</button>}
         </div>
+        {!current && <p className="text-muted">Ese día no tiene ejercicios. Sube tus capturas de Strava (todas a la vez) o graba el entreno con «Fuerza» en el reloj.</p>}
         <div className="space-y-4">
           {list.map((e, i) => {
             const before = lastTime(withSets, e.key, current.date);
@@ -102,6 +113,7 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
         {editing && unused && <button type="button" className="btn-ghost mt-4 min-h-10 px-3 text-sm" onClick={() => update([...list, { ...unused, sets: [[10, null]] }])}><Plus size={16} aria-hidden /> Añadir ejercicio</button>}
       </section>
 
+      {withSets.length > 0 && <>
       <section className="card lg:col-span-5">
         <CardTitle icon={<TrendingUp size={18} />} title="Progresión" />
         <label className="label" htmlFor="st-ex">Ejercicio</label>
@@ -136,6 +148,7 @@ export default function Strength({ sessions, selected, setExercises, edited }: P
           ))}
         </ul>
       </section>
+      </>}
     </>
   );
 }

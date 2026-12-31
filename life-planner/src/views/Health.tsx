@@ -8,7 +8,6 @@ import { PRESET, musclesOf, onTypeChange } from '../lib/muscles';
 import { recovery } from '../lib/recovery';
 import Garmin from './Garmin';
 import Strength from './Strength';
-import StravaImport from './StravaImport';
 import { BodyMap } from '../components/BodyMap';
 import { Bar, CardTitle, Collapse, Segmented } from '../components/ui';
 
@@ -143,11 +142,12 @@ function Gym() {
                           {s.watch && <span className="chip ml-2 align-middle">Reloj</span>}</p>
                         <p className="truncate text-sm text-muted">{fromKey(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })} · {musclesOf(s).join(', ') || (s.watch ? 'marca los músculos con el lápiz' : '—')}{s.note && ` · ${s.note}`}</p>
                       </button>
-                      <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
+                      {/* Con series, se corrige en «Series y pesos»: un solo sitio. */}
+                      {!s.exercises?.length && <button className="icon-btn" aria-label="Editar sesión" onClick={() => {
                         setEditId(s.id);
                         setForm({ date: s.date, minutes: s.minutes, type: s.type, muscles: musclesOf(s), note: s.note ?? '' });
                         formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}><Pencil size={18} /></button>
+                      }}><Pencil size={18} /></button>}
                       <button className="icon-btn" aria-label="Borrar sesión" onClick={() => { remove(s.id); if (sel === s.id) setSel(null); if (editId === s.id) setEditId(null); }}><Trash2 size={18} /></button>
                     </li>
                     ))}
@@ -202,8 +202,7 @@ function Gym() {
         </form>
       </section>
 
-      <StravaImport save={save} />
-      <Strength sessions={done} selected={chosen} setExercises={setExercises} edited={edited} />
+      <Strength sessions={done} selected={chosen} setExercises={setExercises} edited={edited} save={save} />
     </div>
   );
 }
