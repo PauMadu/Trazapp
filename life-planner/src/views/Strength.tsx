@@ -97,9 +97,11 @@ export default function Strength({ sessions, selected, setExercises, edited, sav
                             aria-label={`Repeticiones ${of}`} value={reps || ''} onChange={(ev) => setValue(i, n, 0, ev.target.value)} />
                         </>
                       ) : <span className="w-28 shrink-0">Serie {n + 1} · {reps || '—'} rep</span>}
-                      <input type="number" inputMode="decimal" min={0} max={isCardio(e.key) ? 100000 : 500} step="any" className="field min-w-0 flex-1" placeholder={unit(e.key)}
-                        aria-label={`${isCardio(e.key) ? 'Metros' : 'Kilos'} ${of}`} value={kg ?? ''} onChange={(ev) => setValue(i, n, 1, ev.target.value)} />
-                      <span className="text-muted" aria-hidden>{unit(e.key)}</span>
+                      <span className="relative min-w-0 flex-1">
+                        <input type="number" inputMode="decimal" min={0} max={isCardio(e.key) ? 100000 : 500} step="any" className="field w-full pr-10 tabular-nums" placeholder="—"
+                          aria-label={`${isCardio(e.key) ? 'Metros' : 'Kilos'} ${of}`} value={kg ?? ''} onChange={(ev) => setValue(i, n, 1, ev.target.value)} />
+                        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted">{unit(e.key)}</span>
+                      </span>
                       {editing && <button type="button" className="btn-ghost min-h-11 min-w-11 shrink-0 px-0" aria-label={`Borrar la serie ${n + 1} de ${exerciseTitle(e)}`}
                         disabled={list.length === 1 && e.sets.length === 1} onClick={() => setSets(i, e.sets.filter((_, x) => x !== n))}><Trash2 size={16} aria-hidden /></button>}
                     </li>
